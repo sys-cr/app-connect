@@ -24,7 +24,9 @@ Funktionen erfahren sie über dieses Plugin.
 **Download:** Das installierbare Plugin-ZIP liegt bei jedem Release unter
 [Releases](https://github.com/sys-cr/app-connect/releases/latest), zusammen mit seiner SHA-256-Prüfsumme.
 
-Unterstützt: Stud.IP 6.0 bis 6.3. Für Betreiber:
+Unterstützt: Stud.IP 6.0 bis 6.3. Vor der Installation müssen die OAuth2-Schlüssel des
+Kerns auf dem Server angelegt sein; das erledigt einmalig, wer den Server betreut
+([Voraussetzungen](docs/admin/README.md#voraussetzungen)). Für Betreiber:
 [`docs/admin/README.md`](docs/admin/README.md) mit Einrichtung, allen API-Endpunkten,
 gespeicherten Daten und Aufbewahrung. Für Studierende, Lehrende und Mitarbeitende:
 [`docs/user/README.md`](docs/user/README.md). Wie die Funktionen in den Stud.IP-Kern
@@ -97,7 +99,9 @@ the OAuth2 client and the available features from this plugin.
 **Download:** the installable plugin ZIP comes with every release under
 [Releases](https://github.com/sys-cr/app-connect/releases/latest), together with its SHA-256 checksum.
 
-Supported: Stud.IP 6.0 to 6.3. Operators: see
+Supported: Stud.IP 6.0 to 6.3. Before installing, the core's OAuth2 keys must exist on the
+server; whoever runs the server creates them once
+([Requirements](docs/admin/README.md#requirements)). Operators: see
 [`docs/admin/README.md`](docs/admin/README.md) for setup, all API endpoints, stored data
 and retention. Students, teachers and staff: see [`docs/user/README.md`](docs/user/README.md). How the functions are meant to move
 into the Stud.IP core: [`docs/core/README.md`](docs/core/README.md).
