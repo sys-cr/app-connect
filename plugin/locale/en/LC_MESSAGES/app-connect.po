@@ -355,3 +355,9 @@ msgstr "The app connection stays off: the path of Stud.IP in ABSOLUTE_URI_STUDIP
 
 msgid "Alle Verbindungen der App sind beendet. Nach dem Einschalten muss jede Person die App neu verbinden."
 msgstr "All connections of the app have ended. After switching on again, everyone has to connect the app again."
+
+msgid "Die App-Verbindung bleibt aus: Die OAuth2-Schlüssel von Stud.IP fehlen oder sind nicht lesbar. Siehe Betreiberhandbuch, „Fehlerbehebung“."
+msgstr "The app connection stays off: the Stud.IP OAuth2 keys are missing or not readable. See the operator manual, \"Troubleshooting\"."
+
+msgid "Die App kann sich nicht anmelden: Die OAuth2-Schlüssel von Stud.IP fehlen oder sind nicht lesbar. Siehe Betreiberhandbuch, „Fehlerbehebung“."
+msgstr "The app cannot sign in: the Stud.IP OAuth2 keys are missing or not readable. See the operator manual, \"Troubleshooting\"."

@@ -6,6 +6,18 @@ Alle nennenswerten Änderungen an diesem Projekt stehen in dieser Datei. Das For
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/).
 
+## [Unreleased]
+
+### Behoben
+
+- Die App-Verbindung lässt sich nur einschalten, wenn die OAuth2-Schlüssel des Kerns da und
+  für den Webserver lesbar sind; sonst verweist die Meldung auf die Fehlerbehebung im
+  Betreiberhandbuch, ohne Pfade oder Dateinamen zu nennen. Ist die Verbindung schon an,
+  zeigt „Stud.App Verbindung“ root einen Hinweis. Bisher scheiterte die Anmeldung aus der
+  App erst mit „Das OAuth2-Setup dieser Stud.IP-Installation ist fehlerhaft“. README und
+  Betreiberhandbuch nennen die Schlüssel als Voraussetzung, die Einrichtungsschritte
+  beginnen mit ihrer Prüfung, und die Fehlerbehebung beschreibt Ursache und Behebung (#50).
+
 ## [1.2.1] – 2026-11-20
 
 Version 1.2.1 setzt außerdem die Befunde eines zweiten externen Audits von Version 1.2.1
@@ -255,6 +267,18 @@ Erste veröffentlichte Version.
 All notable changes to this project are documented in this file. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
+
+### [Unreleased]
+
+#### Fixed
+
+- The app connection can only be switched on while the core's OAuth2 keys exist and the
+  web server can read them; otherwise the message points to troubleshooting in the
+  operator manual, without naming paths or files. If the connection is on
+  already, "Stud.App Verbindung" shows root a notice. So far signing in from the app only
+  failed with "Das OAuth2-Setup dieser Stud.IP-Installation ist fehlerhaft". README and
+  operator manual list the keys as a requirement, the setup steps start by checking them,
+  and troubleshooting describes cause and fix (#50).
 
 ### [1.2.1] – 2026-11-20
 

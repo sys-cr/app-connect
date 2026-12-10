@@ -12,6 +12,11 @@ brauchen, kommt aus den eigenen Routen des Plugins.
 - Stud.IP 6.0 bis 6.3, PHP 8.1 oder neuer. Das Plugin-ZIP braucht zur
   Laufzeit keine Composer-Pakete.
 - HTTPS für die ganze Instanz.
+- Die OAuth2-Schlüssel des Kerns in `config/oauth2/` (`private.key`, `public.key`,
+  `encryption_key.php`), lesbar für den Webserver. Stud.IP legt sie nicht von selbst an,
+  und über die Weboberfläche lassen sie sich nicht anlegen: Wer den Server betreut, erzeugt
+  sie einmalig vor der Installation des Plugins. Ohne sie lässt sich die App-Verbindung
+  nicht einschalten. Prüfen und Schritte: [Fehlerbehebung](#fehlerbehebung).
 - Stud.IP im Wurzelpfad seines Servers (`https://studip.example.org/`) oder unter einem
   Unterpfad (`https://example.org/studip/`). Den Unterpfad tragen QR-Code und
   Verbindungslink mit; ihn verstehen nur App-Versionen, die den Basispfad kennen, ältere
@@ -36,6 +41,10 @@ brauchen, kommt aus den eigenen Routen des Plugins.
   Daten.
 
 ## App-Verbindung einschalten
+
+**Vorher:** Als `root` unter Admin → System → OAuth2 prüfen, dass alle drei Schlüssel grüne
+Haken haben (Datei existiert, lesbar, Zugriffsrechte). Sonst zuerst den Serverbetrieb die
+Schlüssel anlegen lassen, siehe [Fehlerbehebung](#fehlerbehebung).
 
 1. Das Plugin-ZIP `app-connect-<Version>.zip` aus den
    [Releases](https://github.com/sys-cr/app-connect/releases/latest) herunterladen, als `root` unter Admin → System →
@@ -196,6 +205,48 @@ Schlüssel pro Stunde (`429`). Ein vorhandener Schlüssel bleibt, bis die Person
 zurücksetzt, damit bestehende Abos weiterlaufen. Ausgeschaltet
 (`APP_CONNECT_FEATURE_ICAL_KEY`) bleibt der Weg über die Kalender-Seite im Browser.
 Einzelheiten: [`contract/ical-key.md`](../../contract/ical-key.md).
+
+## Fehlerbehebung
+
+### „Das OAuth2-Setup dieser Stud.IP-Installation ist fehlerhaft“
+
+**Was passiert:** Die App lässt sich nicht verbinden. Beim Anmelden aus der App zeigt
+Stud.IP diese Meldung. Das Plugin lässt die App-Verbindung gar nicht erst einschalten, oder
+„Stud.App Verbindung“ zeigt root einen Hinweis, dass die App sich nicht anmelden kann.
+
+**Ursache:** Meldet sich die App an, stellt Stud.IP ihr ein Zugangstoken aus und
+unterschreibt es mit einem geheimen Schlüssel. Diese Schlüssel sind drei Dateien in
+`config/oauth2/` des Stud.IP-Verzeichnisses: `private.key`, `public.key` und
+`encryption_key.php`. Stud.IP bringt sie nicht mit und legt sie auch nicht von selbst an;
+sie werden bei der Einrichtung einmal auf dem Server erzeugt. Fehlen sie oder kann der
+Webserver sie nicht lesen, stellt Stud.IP keine Tokens aus. Das betrifft jede Anwendung,
+die sich über OAuth2 bei Stud.IP anmeldet, nicht nur die Stud.App. Über die
+Weboberfläche lassen sich die Schlüssel nicht anlegen, auch nicht durch einen Client in
+der OAuth2-Verwaltung des Kerns.
+
+**Erkennen:** Admin → System → OAuth2 zeigt für jeden Schlüssel, ob die Datei existiert,
+lesbar ist und die richtigen Zugriffsrechte hat. Alle drei brauchen grüne Haken.
+
+**Beheben:** Das ist Sache des Serverbetriebs. Wer den Server betreut:
+
+1. erzeugt die Schlüssel mit dem Stud.IP-Konsolenbefehl `oauth2:keys` im
+   Stud.IP-Verzeichnis, als ein Nutzer, der in `config/oauth2/` schreiben darf;
+2. sorgt dafür, dass der Webserver die drei Dateien lesen kann. Der Befehl legt sie mit
+   den Rechten `0660` an, sie müssen also der Gruppe gehören, unter der der Webserver
+   läuft;
+3. prüft unter Admin → System → OAuth2, dass alle Haken grün sind.
+
+Danach lässt sich die App-Verbindung einschalten und die App koppeln. Neustarten oder
+das Plugin neu installieren ist nicht nötig.
+
+**Einmalig, mit zwei Hinweisen:** Die Schlüssel bleiben gültig, solange es die Dateien
+gibt.
+
+- Der Ordner `config/oauth2/` muss bei Updates und Umzügen von Stud.IP erhalten bleiben.
+  Die Versionsverwaltung von Stud.IP führt diese Dateien bewusst nicht; wer die
+  Installation durch einen frischen Stand ersetzt, verliert sie.
+- Vorhandene Schlüssel nicht neu erzeugen (Option `--force`): Neue Schlüssel machen alle
+  bestehenden Anmeldungen ungültig, alle müssten ihre App neu verbinden.
 
 ## API-Endpunkte des Plugins
 
@@ -379,6 +430,11 @@ from the plugin's own routes.
 - Stud.IP 6.0 to 6.3, PHP 8.1 or later. The plugin ZIP needs no Composer
   packages at runtime.
 - HTTPS for the whole instance.
+- The core's OAuth2 keys in `config/oauth2/` (`private.key`, `public.key`,
+  `encryption_key.php`), readable by the web server. Stud.IP does not create them by
+  itself, and they cannot be created through the web interface: whoever runs the server
+  creates them once before the plugin is installed. Without them the app connection cannot
+  be switched on. How to check, and the steps: [Troubleshooting](#troubleshooting).
 - Stud.IP at the root path of its server (`https://studip.example.org/`) or below a path
   (`https://example.org/studip/`). QR code and connect link carry the path; only app
   versions that know the base path understand it, older ones report "no Stud.App
@@ -402,6 +458,10 @@ from the plugin's own routes.
 - The Stud.IP cron worker must run: the plugin's cleanup job deletes expired data.
 
 ### Switching the app connection on
+
+**First:** as `root`, check under Admin → System → OAuth2 that all three keys have green
+checkmarks (file exists, readable, permissions). Otherwise have whoever runs the server
+create the keys first, see [Troubleshooting](#troubleshooting).
 
 1. Download the plugin ZIP `app-connect-<version>.zip` from the
    [Releases](https://github.com/sys-cr/app-connect/releases/latest), then, as `root`, upload and activate it under Admin →
@@ -555,6 +615,46 @@ existing key stays until the person resets it, so existing subscriptions keep wo
 Switched off
 (`APP_CONNECT_FEATURE_ICAL_KEY`), the way through the calendar page in the browser remains.
 Details: [`contract/ical-key.md`](../../contract/ical-key.md).
+
+### Troubleshooting
+
+#### "Das OAuth2-Setup dieser Stud.IP-Installation ist fehlerhaft"
+
+**What happens:** The app cannot connect. When signing in from the app, Stud.IP shows this
+message ("The OAuth2 setup of this Stud.IP installation is faulty"). The plugin does not let
+you switch the app connection on, or "Stud.App Verbindung" shows root a notice that the
+app cannot sign in.
+
+**Cause:** When the app signs in, Stud.IP issues it an access token and signs it with a
+secret key. These keys are three files in `config/oauth2/` of the Stud.IP directory:
+`private.key`, `public.key` and `encryption_key.php`. Stud.IP does not ship them and does
+not create them by itself; they are created once on the server during setup. If they are
+missing or the web server cannot read them, Stud.IP issues no tokens. This affects every
+application that signs in to Stud.IP via OAuth2, not only the Stud.App. The keys cannot be
+created through the web interface, not even by adding a client in the core's OAuth2
+administration.
+
+**Checking:** Admin → System → OAuth2 shows for each key whether the file exists, is
+readable and has the right permissions. All three need green checkmarks.
+
+**Fixing:** This is up to whoever runs the server. They:
+
+1. create the keys with the Stud.IP console command `oauth2:keys` in the Stud.IP
+   directory, as a user allowed to write to `config/oauth2/`;
+2. make sure the web server can read the three files. The command creates them with mode
+   `0660`, so they must belong to the group the web server runs as;
+3. check under Admin → System → OAuth2 that all checkmarks are green.
+
+Afterwards the app connection can be switched on and the app connected. No restart and no
+reinstall of the plugin is needed.
+
+**Once, with two notes:** The keys stay valid as long as the files exist.
+
+- Keep the folder `config/oauth2/` across Stud.IP updates and moves. Stud.IP's version
+  control deliberately does not track these files; replacing the installation with a
+  fresh copy loses them.
+- Do not create existing keys anew (option `--force`): new keys invalidate every existing
+  sign-in, and everyone would have to connect their app again.
 
 ### API endpoints of the plugin
 

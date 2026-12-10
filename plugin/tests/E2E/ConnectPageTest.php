@@ -48,6 +48,23 @@ final class ConnectPageTest extends E2ETestCase
         self::assertStringNotContainsString('Hochgeladen am', $this->page()->body);
     }
 
+    public function testRootIsToldWhileACoreKeyIsMissing(): void
+    {
+        self::assertStringNotContainsString('Die App kann sich nicht anmelden', $this->page()->body);
+
+        self::hideCoreKey(true, 'encryption_key.php');
+        try {
+            $page = $this->page();
+        } finally {
+            self::hideCoreKey(false, 'encryption_key.php');
+        }
+
+        self::assertStringContainsString('Die App kann sich nicht anmelden', $page->body);
+        self::assertStringNotContainsString('encryption_key.php', $page->body, 'no file names on the page');
+        self::assertStringNotContainsString('config/oauth2', $page->body, 'no paths on the page');
+        self::assertStringContainsString('Fehlerbehebung', $page->body);
+    }
+
     public function testANewCodeCountsDownFromTheController(): void
     {
         $created = self::request('POST', self::url('plugins.php/appconnect/connect/create_code'), [

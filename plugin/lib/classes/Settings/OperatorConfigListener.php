@@ -15,6 +15,7 @@ use AppConnect\Devices\TokenLedger;
 use AppConnect\Help;
 use AppConnect\Logo\LogoStatusText;
 use AppConnect\OAuth2\ClientProvisioner;
+use AppConnect\OAuth2\CoreKeys;
 use AppConnect\Runtime;
 use AppConnect\Translation;
 
@@ -58,17 +59,30 @@ final class OperatorConfigListener
         }
     }
 
-    /** Provides the app client, unless the base path cannot go into the connect link. */
+    /**
+     * Provides the app client, unless the base path cannot go into the
+     * connect link or the core's OAuth2 keys are missing.
+     */
     private function switchedOn(): void
     {
         if (ConnectLink::basePathOf(Runtime::baseUrl()) === null) {
-            // Switching back off calls the hook again, which revokes.
-            \Config::get()->store(OperatorConfig::ENABLED, false);
-            \PageLayout::postError(Translation::text('Die App-Verbindung bleibt aus: Der Pfad von Stud.IP in ABSOLUTE_URI_STUDIP lässt sich nicht in den Verbindungslink übernehmen. Erlaubt sind bis zu acht Abschnitte aus Buchstaben, Ziffern und den Zeichen - . _ ~, etwa https://example.org/studip/.'));
+            $this->staysOff(Translation::text('Die App-Verbindung bleibt aus: Der Pfad von Stud.IP in ABSOLUTE_URI_STUDIP lässt sich nicht in den Verbindungslink übernehmen. Erlaubt sind bis zu acht Abschnitte aus Buchstaben, Ziffern und den Zeichen - . _ ~, etwa https://example.org/studip/.'));
+            return;
+        }
+        $missingKeys = CoreKeys::currentProblems();
+        if ($missingKeys !== []) {
+            $this->staysOff(CoreKeys::switchOnRefused());
             return;
         }
         (new ClientProvisioner(Runtime::settings()))->provision(Runtime::baseUrl() . '/');
         $this->allowRequestsWithoutSession();
+    }
+
+    /** Switches back off, which calls the hook again and revokes, and says why. */
+    private function staysOff(string $reason): void
+    {
+        \Config::get()->store(OperatorConfig::ENABLED, false);
+        \PageLayout::postError(htmlReady($reason));
     }
 
     /**
