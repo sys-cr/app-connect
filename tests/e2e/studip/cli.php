@@ -214,6 +214,12 @@ switch ($args[0] ?? '') {
     case 'user-id':
         out(['id' => user((string) $args[1])->id]);
         break;
+    case 'usage':
+        // The counts of the app's requests of today.
+        out(['routes' => DBManager::get()->fetchAll(
+            'SELECT `method`, `route`, `status`, `platform`, `calls` FROM `app_connect_usage` WHERE `day` = CURDATE() ORDER BY `route`, `method`, `status`'
+        )]);
+        break;
     case 'block':
         // Only the entry, without ending the tokens: what a token issued after the block meets.
         DBManager::get()->execute(

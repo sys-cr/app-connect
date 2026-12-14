@@ -7,31 +7,43 @@ declare(strict_types=1);
 
 namespace AppConnect\Account;
 
+use AppConnect\AfterResponse;
 use AppConnect\Devices\TokenLedger;
 use AppConnect\OAuth2\AccessTokenClaims;
 use AppConnect\Runtime;
+use AppConnect\Usage\RouteLabel;
+use AppConnect\Usage\UsageRetention;
+use AppConnect\Usage\UsageStore;
+use Psr\Http\Message\ServerRequestInterface;
+use Slim\Interfaces\RouteInterface;
+use Slim\Routing\RouteContext;
 
 /**
- * Looks at every JSON:API request before the core handles it. When it
- * carries a valid access token of the app client for a person root has
- * blocked for the app ({@see AppBlockList}), the token is revoked and the
- * request refused with 403. So blocking takes effect at once, also for a
- * token the app got through the browser sign-in after the block, and for
- * the core's routes, which the plugin does not answer itself.
+ * Looks at every JSON:API request before the core handles it. A request
+ * counts as the app's when it carries a valid access token of the app
+ * client, or when it goes to one of app-connect's own routes, which only the
+ * app calls. For those requests:
  *
- * Requests of other clients and of the browser are not touched. A failure
- * here never breaks the request.
+ * - a token of a person root has blocked for the app ({@see AppBlockList})
+ *   is revoked and the request refused with 403. So blocking takes effect
+ *   at once, also for a token the app got through the browser sign-in after
+ *   the block, and for the core's routes, which the plugin does not answer
+ *   itself;
+ * - otherwise the request is counted after the response, anonymously, with
+ *   the route pattern the JSON:API matched, the status it answered and the
+ *   platform of the device ({@see UsageStore}).
+ *
+ * Requests of other clients and of the browser are neither counted nor
+ * touched. A failure here never breaks the request.
  */
 final class AppRequestGate
 {
     public const BLOCKED_CODE = 'app-connect-access-blocked';
 
-    private const JSONAPI = '/jsonapi.php/';
-
     public static function apply(): void
     {
         $path = parse_url(is_string($_SERVER['REQUEST_URI'] ?? null) ? $_SERVER['REQUEST_URI'] : '', PHP_URL_PATH);
-        if (!is_string($path) || !str_contains($path, self::JSONAPI)) {
+        if (!is_string($path) || !RouteLabel::isJsonApi($path)) {
             return;
         }
         try {
@@ -39,9 +51,13 @@ final class AppRequestGate
         } catch (\Throwable $exception) {
             return;
         }
+        if ($claims === null && !RouteLabel::isOwnRoute($path)) {
+            return;
+        }
         if ($claims !== null && self::isBlocked($claims)) {
             self::refuseAndExit();
         }
+        self::count($claims);
     }
 
     /** The claims of the request's access token, if it is one of the app client. */
@@ -100,6 +116,62 @@ final class AppRequestGate
             return false;
         }
         return true;
+    }
+
+    private static function count(?AccessTokenClaims $claims): void
+    {
+        try {
+            $days = UsageRetention::configured();
+            if ($days === 0) {
+                return;
+            }
+            $platform = $claims !== null ? self::platform($claims->tokenId) : '';
+        } catch (\Throwable $exception) {
+            return;
+        }
+        $method = RouteLabel::method($_SERVER['REQUEST_METHOD'] ?? null);
+        $now = time();
+        AfterResponse::run(static function () use ($method, $platform, $now): void {
+            try {
+                $status = http_response_code();
+                (new UsageStore())->record(
+                    date('Y-m-d', $now),
+                    $method,
+                    RouteLabel::of(self::matchedPattern()),
+                    is_int($status) ? $status : 0,
+                    $platform
+                );
+            } catch (\Throwable $exception) {
+                // Counting must never disturb the app.
+            }
+        });
+    }
+
+    /** The platform of the device the token is bound to; "" without one. Nothing else of the device is kept. */
+    private static function platform(string $accessTokenId): string
+    {
+        $platform = \DBManager::get()->fetchColumn(
+            'SELECT `platform` FROM `app_connect_devices`
+              WHERE `access_token_id` = ? AND `revoked_at` IS NULL ORDER BY `id` DESC LIMIT 1',
+            [$accessTokenId]
+        );
+        return is_string($platform) ? $platform : '';
+    }
+
+    /** The route pattern Slim matched, read from the request the JSON:API keeps in its container. */
+    private static function matchedPattern(): ?string
+    {
+        try {
+            $container = app();
+            $request = $container->has('request') ? $container->get('request') : null;
+        } catch (\Throwable $exception) {
+            return null;
+        }
+        if (!$request instanceof ServerRequestInterface) {
+            return null;
+        }
+        $route = $request->getAttribute(RouteContext::ROUTE);
+        return $route instanceof RouteInterface ? $route->getPattern() : null;
     }
 
     private static function refuseAndExit(): never

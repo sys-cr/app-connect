@@ -241,8 +241,8 @@ msgstr "“Devices connected with the app” lists every device that has access 
 msgid "app-connect: Aufräumen"
 msgstr "app-connect: cleanup"
 
-msgid "Löscht abgelaufene Kopplungscodes, Web-Anmeldelinks und Gerätezeilen der App-Anbindung nach Ablauf ihrer Aufbewahrungsfrist und lädt das Logo der Hochschule neu."
-msgstr "Deletes expired pairing codes, web sign-in links and device rows of the app connection once their retention period has passed, and fetches the institution logo again."
+msgid "Löscht abgelaufene Kopplungscodes, Web-Anmeldelinks, Gerätezeilen und Statistiktage der App-Anbindung nach Ablauf ihrer Aufbewahrungsfrist und lädt das Logo der Hochschule neu."
+msgstr "Deletes expired pairing codes, web sign-in links, device rows and statistics days of the app connection once their retention period has passed, and fetches the institution logo again."
 
 msgid "Logo für die App"
 msgstr "Logo for the app"
@@ -364,8 +364,17 @@ msgstr "The app cannot sign in: the Stud.IP OAuth2 keys are missing or not reada
 msgid "Stud.App"
 msgstr "Stud.App"
 
+msgid "Statistik"
+msgstr "Statistics"
+
 msgid "Gesperrte Personen"
 msgstr "Blocked people"
+
+msgid "Zeitraum"
+msgstr "Period"
+
+msgid "Letzte %u Tage"
+msgstr "Last %u days"
 
 msgid "Wählen Sie eine Person aus der Suche aus."
 msgstr "Choose a person from the search."
@@ -379,8 +388,56 @@ msgstr "%s is already blocked for the app."
 msgid "%s kann die App wieder nutzen und muss sie neu verbinden."
 msgstr "%s can use the app again and has to connect it anew."
 
+msgid "Die Zählung der App-Aufrufe ist ausgeschaltet (APP_CONNECT_STATISTICS_RETENTION_DAYS ist 0)."
+msgstr "Counting the app's requests is switched off (APP_CONNECT_STATISTICS_RETENTION_DAYS is 0)."
+
+msgid "Überblick"
+msgstr "Overview"
+
+msgid "Letzte %1$u Tage: %2$s Aufrufe der App, davon %3$s mit Fehler (Status 400 und höher)."
+msgstr "Last %1$u days: %2$s requests of the app, %3$s of them failed (status 400 and up)."
+
+msgid "Aufrufe nach Art"
+msgstr "Requests by kind"
+
+msgid "Methode"
+msgstr "Method"
+
+msgid "Route"
+msgstr "Route"
+
+msgid "Aufrufe"
+msgstr "Requests"
+
+msgid "davon mit Fehler"
+msgstr "of them failed"
+
+msgid "Im Zeitraum wurde nichts gezählt."
+msgstr "Nothing was counted in this period."
+
+msgid "keine passende Route"
+msgstr "no matching route"
+
+msgid "Aufrufe nach Status"
+msgstr "Requests by status"
+
+msgid "Status"
+msgstr "Status"
+
 msgid "unbekannt"
 msgstr "unknown"
+
+msgid "Aufrufe je Tag"
+msgstr "Requests per day"
+
+msgid "Tag"
+msgstr "Day"
+
+msgid "ohne Gerät"
+msgstr "without device"
+
+msgid "Gesamt"
+msgstr "Total"
 
 msgid "Person"
 msgstr "Person"
@@ -423,3 +480,9 @@ msgstr "Lift Stud.App block"
 
 msgid "Für die Stud.App sperren"
 msgstr "Block for the Stud.App"
+
+msgid "Verbunden sind zurzeit %1$s Geräte mit iOS und %2$s mit Android."
+msgstr "Currently %1$s devices with iOS and %2$s with Android are connected."
+
+msgid "Gezählt werden Aufrufe mit dem Zugangstoken der App und Aufrufe der eigenen Routen des Plugins, anonym: ohne Person und ohne einzelnes Gerät, nur mit der Plattform. Die Statistik bleibt %u Tage gespeichert."
+msgstr "Counted are requests with the app's access token and requests to the plugin's own routes, anonymously: without a person and without a single device, only with the platform. The statistics are kept for %u days."

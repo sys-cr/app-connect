@@ -81,6 +81,7 @@ Schlüssel anlegen lassen, siehe [Fehlerbehebung](#fehlerbehebung).
    | `APP_CONNECT_WEB_LOGIN_PRIVILEGED` | Anmeldung im Web aus der App auch für admin und root (ab Werk aus) |
    | `APP_CONNECT_FEATURE_ICAL_KEY` | Kalender aus der App abonnieren (ab Werk an, siehe [Kalender-Schlüssel](#kalender-schlüssel)) |
    | `APP_CONNECT_FEATURE_USER_EVENTS` | Kalender der Person in einem Abruf mit den Farben der Veranstaltungen (ab Werk an); aus setzt die App ihn aus den Routen des Kerns zusammen |
+   | `APP_CONNECT_STATISTICS_RETENTION_DAYS` | Tage, die die Statistik der App-Aufrufe aufbewahrt wird (ab Werk 90, höchstens 3650); 0 schaltet die Zählung aus, siehe [Statistik und Sperren](#statistik-und-sperren) |
 
    Adressen müssen mit `https://` beginnen, die Support-Adresse muss eine E-Mail-Adresse
    sein, die Farbe `#RRGGBB` und die OpenMensa-IDs Zahlen. Der Editor des Kerns nimmt alles
@@ -206,11 +207,30 @@ zurücksetzt, damit bestehende Abos weiterlaufen. Ausgeschaltet
 (`APP_CONNECT_FEATURE_ICAL_KEY`) bleibt der Weg über die Kalender-Seite im Browser.
 Einzelheiten: [`contract/ical-key.md`](../../contract/ical-key.md).
 
-## Personen für die App sperren
+## Statistik und Sperren
 
-root kann eine Person für die App sperren: unter Admin → System → **Stud.App** über die
-Personensuche oder unter Admin → Benutzer → „Person verwalten“ in der Seitenleiste („Für
-die Stud.App sperren“). Die Sperre
+Unter Admin → System → **Stud.App** findet root zwei Seiten.
+
+**Statistik:** Das Plugin zählt die Aufrufe der App an der JSON:API. Als Aufruf der App
+gilt eine Anfrage mit einem gültigen Zugangstoken der App, an den Kern oder an das Plugin,
+und jede Anfrage an die eigenen Routen des Plugins (`app-connect/…`), die nur die App
+aufruft. Anfragen anderer Anwendungen und des Browsers zählt das Plugin nicht. Gezählt wird
+nach der Antwort, je Tag und anonym: nach Methode, Route, wie die JSON:API sie kennt (etwa
+`/v1/courses/{id}/memberships`, nie die Adresse mit Kennungen), Status der Antwort und
+Plattform (iOS, Android oder ohne Gerät). Person, Gerät und Token werden nicht gespeichert;
+vom Gerät bleibt nur die Plattform.
+
+Die Seite zeigt die Summen nach Art, nach Status und je Tag für 7, 30, 90 oder 365 Tage,
+höchstens für die Aufbewahrungsfrist, und wie viele Geräte je Plattform zurzeit verbunden
+sind. Wie lange die Statistik bleibt, legt
+`APP_CONNECT_STATISTICS_RETENTION_DAYS` fest (ab Werk 90 Tage, höchstens 3650); 0 schaltet
+die Zählung aus, und der nächste Aufräumlauf löscht, was gezählt wurde. Jede gezählte
+Anfrage kostet zwei kurze Schreibzugriffe auf die Datenbank, nachdem die Antwort gesendet
+ist.
+
+**Gesperrte Personen:** root kann eine Person für die App sperren: auf dieser Seite über
+die Personensuche oder unter Admin → Benutzer → „Person verwalten“ in der Seitenleiste
+(„Für die Stud.App sperren“). Die Sperre
 
 - trennt sofort alle Geräte der Person und widerruft ihre Tokens der App, auch die ohne
   Gerätezuordnung, und verwirft einen offenen QR-Code;
@@ -321,7 +341,8 @@ Ein Cronjob „app-connect: Aufräumen“ (vom Plugin angelegt und eingeschaltet
 - Kopplungscodes einen Tag nach Ablauf,
 - Links für die Anmeldung im Web einen Tag nach Ausstellung,
 - Gerätezeilen einen Monat nach Ablauf des Refresh-Tokens des Geräts – entfernte Geräte
-  ebenso wie Geräte, die nicht mehr genutzt wurden.
+  ebenso wie Geräte, die nicht mehr genutzt wurden,
+- Tage der Statistik nach `APP_CONNECT_STATISTICS_RETENTION_DAYS` (ab Werk 90 Tage).
 
 Derselbe Job ruft das Logo neu ab (siehe [Logo](#logo)).
 
@@ -329,9 +350,10 @@ Wird ein Konto gelöscht, verschwinden seine Geräte, Codes, Links und eine Sper
 Die Personendaten von Stud.IP (Benutzerverwaltung → Aktionen → „Anzeige Personendaten“
 bzw. „Export Personendaten als CSV“) enthalten Geräte, Kopplungscodes und Links einer
 Person mit Zeitpunkten und den IDs der zugehörigen Tokens, ohne die Hashes der Codes und
-Links, dazu eine Sperre. Ereignisprotokoll-Einträge zu Web-Anmeldungen, zum
-Kalender-Schlüssel und zu Sperren löscht der Kern nach 90 Tagen; die übrigen Einträge des
-Plugins folgen euren Einstellungen des Ereignisprotokolls.
+Links, dazu eine Sperre; die Statistik enthält keine Personendaten.
+Ereignisprotokoll-Einträge zu Web-Anmeldungen, zum Kalender-Schlüssel und zu Sperren
+löscht der Kern nach 90 Tagen; die übrigen Einträge des Plugins folgen euren Einstellungen
+des Ereignisprotokolls.
 
 | Daten | Ort | Form |
 |---|---|---|
@@ -344,6 +366,7 @@ Plugins folgen euren Einstellungen des Ereignisprotokolls.
 | Fehlversuche beim Koppeln | `app_connect_counters` | Zähler je Adresse, 10 Minuten |
 | Widerrufe von Tokens | `app_connect_counters` | Zähler je Adresse, 10 Minuten |
 | Falsche Passwörter bei der Anmeldung im Web | `app_connect_counters` | Zähler je Person (verschlüsselte Kennung), 15 Minuten |
+| Statistik der App-Aufrufe | `app_connect_usage` | Tag, Methode, Route, Status, Plattform, Anzahl; keine Person, kein Gerät, kein Token |
 | Gesperrte Personen | `app_connect_blocked_users` | Person, wer gesperrt hat, Zeitpunkt; bis root die Sperre aufhebt oder das Konto gelöscht wird |
 
 Die Zähler liegen in der Datenbank, damit gleichzeitige Anfragen alle gezählt werden und
@@ -366,6 +389,7 @@ oder Schlüssel.
 Die Nutzung der App ist eine Verarbeitung **eurer Hochschule**, nicht des Herausgebers der
 App. Ergänzt eure Datenschutzerklärung; ersetzt die Platzhalter, streicht die Absätze in
 eckigen Klammern, deren Funktion bei euch aus ist, und lasst den Text prüfen.
+`{{SPEICHERDAUER-STATISTIK}}` ist der Wert von `APP_CONNECT_STATISTICS_RETENTION_DAYS`.
 `{{SUPPORT-ADRESSE}}` ist der Wert von `APP_CONNECT_SUPPORT_EMAIL`; ist er leer, gehen
 Meldungen an support@studapp2.de, und der Satz lautet dann nur „Sie geht an
 support@studapp2.de (Projekt Stud.App).“
@@ -407,6 +431,11 @@ damit unmittelbar bei uns ab, auch wenn Sie sich in der App abmelden; dabei vera
 Ihre IP-Adresse in den Server-Protokollen. Sie können den Schlüssel in der App zurücksetzen,
 womit jedes Abo darauf endet. Das Anlegen und Zurücksetzen halten wir im Ereignisprotokoll
 fest und löschen diese Einträge nach 90 Tagen.
+
+[Wenn die Statistik der App-Aufrufe eingeschaltet ist:] Für den Betrieb zählen wir anonym,
+wie oft die App welche Schnittstelle unserer Instanz aufruft, je Tag und nach Plattform
+(iOS, Android). Dabei speichern wir weder Ihre Person noch Ihr Gerät noch Inhalte der
+Aufrufe; die Zahlen löschen wir nach {{SPEICHERDAUER-STATISTIK}} Tagen.
 
 Wir können den Zugang zur App für ein Konto sperren, etwa bei Missbrauch. Dann trennen wir
 die verbundenen Geräte, und die App lässt sich nicht mehr verbinden, bis wir die Sperre
@@ -524,6 +553,7 @@ create the keys first, see [Troubleshooting](#troubleshooting).
    | `APP_CONNECT_WEB_LOGIN_PRIVILEGED` | web login from the app also for admin and root (off by default) |
    | `APP_CONNECT_FEATURE_ICAL_KEY` | subscribing to the calendar from the app (on by default, see [Calendar key](#calendar-key)) |
    | `APP_CONNECT_FEATURE_USER_EVENTS` | the person's calendar in one call with the course colours (on by default); when off, the app builds it from the core routes |
+   | `APP_CONNECT_STATISTICS_RETENTION_DAYS` | days the statistics of the app's requests are kept (90 by default, at most 3650); 0 switches counting off, see [Statistics and blocking](#statistics-and-blocking) |
 
    Addresses must start with `https://`, the support address must be an e-mail address,
    the colour `#RRGGBB` and the OpenMensa ids numbers; the core editor accepts anything, so
@@ -642,9 +672,27 @@ Switched off
 (`APP_CONNECT_FEATURE_ICAL_KEY`), the way through the calendar page in the browser remains.
 Details: [`contract/ical-key.md`](../../contract/ical-key.md).
 
-### Blocking people for the app
+### Statistics and blocking
 
-root can block a person for the app: under Admin → System → **Stud.App** with the person
+Under Admin → System → **Stud.App** root finds two pages.
+
+**Statistics:** the plugin counts the app's requests at the JSON:API. A request counts as
+the app's when it carries a valid access token of the app, to the core or to the plugin,
+and any request to the plugin's own routes (`app-connect/…`), which only the app calls.
+Requests of other applications and of the browser are not counted. Counting happens after
+the response, per day and anonymously: by method, the route as the JSON:API knows it (such
+as `/v1/courses/{id}/memberships`, never the address with ids), status of the response and
+platform (iOS, Android or without device). Person, device and token are not stored; of the
+device only the platform remains.
+
+The page shows the totals by kind, by status and per day for 7, 30, 90 or 365 days, at
+most for the retention period, and how many devices per platform are connected right
+now. `APP_CONNECT_STATISTICS_RETENTION_DAYS` sets how long the statistics are kept (90
+days by default, at most 3650); 0 switches counting off, and the next cleanup deletes what
+was counted. Each counted request costs two short database writes after the response has
+been sent.
+
+**Blocked people:** root can block a person for the app: on this page with the person
 search, or under Admin → Benutzer → "Person verwalten" in the sidebar ("Für die Stud.App
 sperren"). The block
 
@@ -753,7 +801,9 @@ on by the plugin, daily at 03:17; Admin → System → Cronjobs) deletes
 - pairing codes a day after they expired,
 - web login links a day after they were issued,
 - device rows a month after the device's refresh token expired – removed devices as well
-  as devices that were not used again.
+  as devices that were not used again,
+- days of the statistics after `APP_CONNECT_STATISTICS_RETENTION_DAYS` (90 days by
+  default).
 
 The same job fetches the logo again (see [Logo](#logo-1)).
 
@@ -761,7 +811,8 @@ When an account is deleted, its devices, codes, web login links and a block are 
 once. The Stud.IP personal data view and export (user administration →
 actions → "Anzeige Personendaten" / "Export Personendaten als CSV") contain a person's
 devices, pairing codes and web login links with their times and the ids of the related
-tokens, without the hashes of codes and links, plus a block.
+tokens, without the hashes of codes and links, plus a block. The statistics hold no
+personal data.
 Event log entries about web logins, the calendar key and blocks are deleted by the core
 after 90 days; the other entries of the plugin follow your event log settings.
 
@@ -776,6 +827,7 @@ after 90 days; the other entries of the plugin follow your event log settings.
 | failed pairing attempts | `app_connect_counters` | counter per address, 10 minutes |
 | token revocations | `app_connect_counters` | counter per address, 10 minutes |
 | wrong passwords at the web login | `app_connect_counters` | counter per person (keyed id), 15 minutes |
+| statistics of the app's requests | `app_connect_usage` | day, method, route, status, platform, count; no person, no device, no token |
 | blocked people | `app_connect_blocked_users` | person, who blocked, time; until root lifts the block or the account is deleted |
 
 The counters live in the database, so concurrent requests are all counted and every web
@@ -798,6 +850,7 @@ Using the app is processing by **your university**, not by the app's publisher. 
 paragraph to your privacy policy; replace the placeholders, drop the paragraphs in square
 brackets whose feature is off on your instance, and have the text reviewed. The German
 section above carries the wording for a German policy; this is the same text in English.
+`{{STATISTICS-RETENTION}}` is the value of `APP_CONNECT_STATISTICS_RETENTION_DAYS`.
 `{{SUPPORT-ADDRESS}}` is the value of `APP_CONNECT_SUPPORT_EMAIL`; if it is empty, reports
 go to support@studapp2.de, and the sentence then only reads "It goes to support@studapp2.de
 (the Stud.App project)."
@@ -837,6 +890,11 @@ directly from us, even after you sign out of the app; we process your IP address
 server logs when it does. You can reset the key in the app, which ends every subscription
 built on it. We record creating and resetting the key in the event log and delete these
 entries after 90 days.
+
+[If the statistics of app requests are switched on:] For operating the service we count
+anonymously how often the app calls which interface of our instance, per day and by
+platform (iOS, Android). We store neither your person nor your device nor the content of
+the requests; we delete the numbers after {{STATISTICS-RETENTION}} days.
 
 We can block an account's access to the app, for example in case of misuse. We then
 disconnect the connected devices, and the app cannot be connected again until we lift the

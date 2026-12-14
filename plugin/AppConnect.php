@@ -42,7 +42,7 @@ class AppConnect extends StudIPPlugin implements SystemPlugin, JsonApiPlugin, Pr
     /** Settings entry of the page "Stud.App Verbindung". */
     public const NAVIGATION_PATH = '/profile/settings/app_connect';
 
-    /** Admin → System → "Stud.App": the block list, for root. */
+    /** Admin → System → "Stud.App": statistics and block list, for root. */
     public const ADMIN_NAVIGATION_PATH = '/admin/config/app_connect';
 
     public function __construct()
@@ -53,8 +53,8 @@ class AppConnect extends StudIPPlugin implements SystemPlugin, JsonApiPlugin, Pr
         // a device always reaches its current tokens.
         CoreRefreshGuard::apply(static fn (): ?string => Runtime::settings()->clientId());
 
-        // Requests with the app's token at the JSON:API are refused for
-        // people root has blocked for the app.
+        // Requests of the app at the JSON:API: counted for the statistics,
+        // refused for people root has blocked for the app.
         AppRequestGate::apply();
 
         // A deleted account leaves nothing behind in the plugin tables.
@@ -83,7 +83,7 @@ class AppConnect extends StudIPPlugin implements SystemPlugin, JsonApiPlugin, Pr
         if ($perm->have_perm('root') && Navigation::hasItem('/admin/config')) {
             Navigation::addItem(
                 self::ADMIN_NAVIGATION_PATH,
-                new Navigation($this->_('Stud.App'), PluginEngine::getURL($this, [], 'manage/blocked'))
+                new Navigation($this->_('Stud.App'), PluginEngine::getURL($this, [], 'manage/statistics'))
             );
         }
         if ($perm->have_perm('autor') && Navigation::hasItem('/profile/settings') && $this->profileEntryIsOn()) {

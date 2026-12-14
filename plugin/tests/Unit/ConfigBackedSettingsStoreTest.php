@@ -110,14 +110,14 @@ final class ConfigBackedSettingsStoreTest extends TestCase
                 OperatorConfig::INSTANCE_NAME, OperatorConfig::INSTANCE_SHORT_NAME, OperatorConfig::PRIVACY_POLICY_URL,
                 OperatorConfig::ROOM_FINDER_PROPERTY, OperatorConfig::SUPPORT_EMAIL, OperatorConfig::LOGO_URL,
                 OperatorConfig::ACCENT_COLOR, OperatorConfig::MENSA_OPENMENSA_IDS, OperatorConfig::MENSA_URL,
-                OperatorConfig::WEB_LOGIN_PRIVILEGED],
+                OperatorConfig::WEB_LOGIN_PRIVILEGED, OperatorConfig::STATISTICS_RETENTION_DAYS],
             array_values(OperatorConfig::LINK_FIELDS),
             array_values(OperatorConfig::STORE_FIELDS),
             array_values(OperatorConfig::FEATURE_FIELDS)
         );
         self::assertEqualsCanonicalizing($fields, array_keys(OperatorConfig::definitions()));
         foreach (OperatorConfig::definitions() as $definition) {
-            self::assertContains($definition['type'], ['boolean', 'string']);
+            self::assertContains($definition['type'], ['boolean', 'string', 'integer']);
             self::assertNotSame('', $definition['description']);
             self::assertLessThanOrEqual(255, mb_strlen($definition['description']));
         }
