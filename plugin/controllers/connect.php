@@ -11,6 +11,7 @@ use AppConnect\Devices\DeviceService;
 use AppConnect\Devices\TokenLedger;
 use AppConnect\Help;
 use AppConnect\Logo\LogoBox;
+use AppConnect\OAuth2\CoreKeys;
 use AppConnect\Pairing\PairingService;
 use AppConnect\Runtime;
 use AppConnect\Settings\Settings;
@@ -68,6 +69,10 @@ class ConnectController extends PluginController
         $supportEmail = $this->settings->arrayValue(Settings::INSTANCE)['supportEmail'] ?? null;
         if ($GLOBALS['perm']->have_perm('root') && !is_string($supportEmail)) {
             PageLayout::postInfo(htmlReady(Help::missingSupportAddress()));
+        }
+        $missingKeys = $GLOBALS['perm']->have_perm('root') ? CoreKeys::currentProblems() : [];
+        if ($missingKeys !== []) {
+            PageLayout::postError(htmlReady(CoreKeys::signInFails()));
         }
         $this->logo = $GLOBALS['perm']->have_perm('root') ? LogoBox::data() : null;
     }

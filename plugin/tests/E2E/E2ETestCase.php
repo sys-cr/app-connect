@@ -70,6 +70,24 @@ abstract class E2ETestCase extends TestCase
     }
 
     /**
+     * Moves one of the core's OAuth2 keys away (true) or back (false), as
+     * root in the container. Stud.IP lies in /var/www/studip there.
+     */
+    protected static function hideCoreKey(bool $hide, string $file = 'public.key'): void
+    {
+        $dir = '/var/www/studip/config/oauth2/';
+        [$from, $to] = $hide ? [$dir . $file, $dir . $file . '.hidden'] : [$dir . $file . '.hidden', $dir . $file];
+        $process = proc_open(
+            ['docker', 'exec', '-u', 'root', (string) getenv('APP_CONNECT_E2E_CONTAINER'), 'mv', $from, $to],
+            [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+            $pipes
+        );
+        self::assertIsResource($process);
+        $error = (string) stream_get_contents($pipes[2]);
+        self::assertSame(0, proc_close($process), 'mv ' . $from . ': ' . $error);
+    }
+
+    /**
      * One HTTP request. $body is sent form-encoded (array) or as is (string).
      *
      * @param array<string, string>|string|null $body
