@@ -10,6 +10,11 @@ Alle nennenswerten Änderungen an diesem Projekt stehen in dieser Datei. Das For
 
 ### Neu
 
+- Anonyme Statistik der App-Aufrufe unter Admin → System → Stud.App: Aufrufe der App an der
+  JSON:API je Tag nach Methode, Route, Status und Plattform, ohne Person und ohne einzelnes
+  Gerät, dazu die verbundenen Geräte je Plattform. Aufbewahrt nach
+  `APP_CONNECT_STATISTICS_RETENTION_DAYS` (ab Werk 90 Tage; 0 schaltet die Zählung aus)
+  (#53).
 - root kann Personen für die App sperren und die Sperre wieder aufheben, unter Admin →
   System → Stud.App oder in der Seitenleiste von „Person verwalten“. Die Sperre trennt
   sofort alle Geräte, verhindert neues Verbinden und lehnt Tokens der App an der JSON:API
@@ -280,6 +285,11 @@ All notable changes to this project are documented in this file. The format foll
 
 #### Added
 
+- Anonymous statistics of the app's requests under Admin → System → Stud.App: the app's
+  requests at the JSON:API per day by method, route, status and platform, without a person
+  or a single device, plus the connected devices per platform. Kept for
+  `APP_CONNECT_STATISTICS_RETENTION_DAYS` (90 days by default; 0 switches counting off)
+  (#53).
 - root can block people for the app and lift the block again, under Admin → System →
   Stud.App or in the sidebar of "Person verwalten". The block disconnects all devices at
   once, prevents connecting again and refuses the app's tokens at the JSON:API; Stud.IP in

@@ -8,11 +8,14 @@ declare(strict_types=1);
 use AppConnect\Account\AppBlockList;
 use AppConnect\Attribution;
 use AppConnect\Runtime;
+use AppConnect\Usage\UsageReport;
+use AppConnect\Usage\UsageRetention;
+use AppConnect\Usage\UsageStore;
 
 /**
- * Admin → System → "Stud.App", for root: the people blocked for the app.
- * Blocking ends the person's app access at once; Stud.IP in the browser
- * stays open to them.
+ * Admin → System → "Stud.App", for root: the statistics of the app's
+ * requests and the people blocked for the app. Blocking ends the person's
+ * app access at once; Stud.IP in the browser stays open to them.
  *
  * Trails passes the undeclared properties to the view. The core's
  * Trails\Controller does not allow them, so from PHP 8.2 on the attribute
@@ -32,6 +35,41 @@ class ManageController extends PluginController
         }
         PageLayout::setTitle($this->_('Stud.App'));
         Attribution::addToHelpbar();
+
+        $views = new ViewsWidget();
+        $views->addLink($this->_('Statistik'), $this->url_for('manage/statistics'))
+            ->setActive($action === 'statistics');
+        $views->addLink($this->_('Gesperrte Personen'), $this->url_for('manage/blocked'))
+            ->setActive($action === 'blocked');
+        Sidebar::get()->addWidget($views);
+    }
+
+    public function statistics_action()
+    {
+        $this->retention = UsageRetention::configured();
+        $this->periods = UsageReport::periods($this->retention);
+        $requested = Request::int('days', 30);
+        $this->days = in_array($requested, $this->periods, true) ? $requested : (end($this->periods) ?: 0);
+        $from = UsageStore::firstDay($this->days, new DateTimeImmutable('today'));
+        $store = new UsageStore();
+        $this->routes = $store->routes($from);
+        $this->statuses = $store->statuses($from);
+        $this->day_rows = UsageReport::byDay($store->days($from));
+        $this->connected = $store->connectedDevices();
+        $this->total = array_sum(array_column($this->routes, 'calls'));
+        $this->failed = array_sum(array_column($this->routes, 'errors'));
+
+        if ($this->periods !== []) {
+            $select = new SelectWidget($this->_('Zeitraum'), $this->url_for('manage/statistics'), 'days');
+            foreach ($this->periods as $period) {
+                $select->addElement(new SelectElement(
+                    (string) $period,
+                    sprintf($this->_('Letzte %u Tage'), $period),
+                    $period === $this->days
+                ));
+            }
+            Sidebar::get()->addWidget($select);
+        }
     }
 
     public function blocked_action()

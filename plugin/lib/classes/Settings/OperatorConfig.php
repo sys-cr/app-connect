@@ -50,6 +50,7 @@ final class OperatorConfig
     public const LINK_IT_HELP = 'APP_CONNECT_LINK_IT_HELP';
     public const MENSA_OPENMENSA_IDS = 'APP_CONNECT_MENSA_OPENMENSA_IDS';
     public const MENSA_URL = 'APP_CONNECT_MENSA_URL';
+    public const STATISTICS_RETENTION_DAYS = 'APP_CONNECT_STATISTICS_RETENTION_DAYS';
 
     /** Optional app feature id → configuration field. */
     public const FEATURE_FIELDS = [
@@ -149,6 +150,8 @@ final class OperatorConfig
                 'Link zum Web-Speiseplan, wenn die Mensen nicht bei OpenMensa stehen, beginnend mit https://.'],
             self::ROOM_FINDER_PROPERTY => ['type' => 'string', 'value' => '', 'description' =>
                 'Name der Raum-Eigenschaft der Raumverwaltung, die einen Link zum Raumfinder der Hochschule enthält (z. B. „Lageplan“). Die App zeigt nur https-Links. Leer: kein Link.'],
+            self::STATISTICS_RETENTION_DAYS => ['type' => 'integer', 'value' => 90, 'description' =>
+                'Tage, die die Statistik der App-Aufrufe aufbewahrt wird (Admin → System → Stud.App). 0 schaltet die Zählung aus und löscht beim nächsten Aufräumen, was gezählt wurde. Höchstens 3650.'],
         ];
     }
 
