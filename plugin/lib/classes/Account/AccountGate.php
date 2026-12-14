@@ -13,7 +13,8 @@ namespace AppConnect\Account;
  * account can neither connect a device nor keep one running. These are the
  * account checks of the core password login (StudipAuthAbstract); the IP
  * range and the maintenance mode stay with the web login, because the app
- * is used outside the university network on purpose.
+ * is used outside the university network on purpose. A person root has
+ * blocked for the app ({@see AppBlockList}) is refused as well.
  */
 final class AccountGate
 {
@@ -28,7 +29,8 @@ final class AccountGate
             (bool) $user->locked,
             $user->isExpired(),
             (string) $user->validation_key,
-            (string) $user->perms
+            (string) $user->perms,
+            AppBlockList::isBlocked((string) $user->id)
         );
     }
 
@@ -39,10 +41,11 @@ final class AccountGate
         bool $locked,
         bool $expired,
         string $validationKey,
-        string $perms
+        string $perms,
+        bool $blocked = false
     ): bool {
         return $userId !== '' && $userId !== 'nobody' && $username !== ''
-            && !$locked && !$expired && $validationKey === ''
+            && !$locked && !$expired && $validationKey === '' && !$blocked
             && in_array($perms, self::ROLES, true);
     }
 

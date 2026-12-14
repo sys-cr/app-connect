@@ -23,9 +23,8 @@ namespace AppConnect\OAuth2;
 final class TokenInspector
 {
     /** Longer values are no token of the core. */
-    public const MAX_LENGTH = 8192;
+    public const MAX_LENGTH = AccessTokenClaims::MAX_LENGTH;
 
-    private const JWT = '/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/';
     private const ENCRYPTED = '/^[0-9a-f]+$/';
 
     /**
@@ -46,7 +45,7 @@ final class TokenInspector
         if ($token === '' || strlen($token) > self::MAX_LENGTH) {
             return null;
         }
-        if (preg_match(self::JWT, $token) === 1) {
+        if (AccessTokenClaims::looksLikeJwt($token)) {
             return $this->accessToken($token);
         }
         if (preg_match(self::ENCRYPTED, $token) === 1) {
@@ -57,23 +56,8 @@ final class TokenInspector
 
     private function accessToken(string $jwt): ?RevocableToken
     {
-        [$header, $payload, $signature] = explode('.', $jwt);
-        $headerData = self::decodeJson(self::base64UrlDecode($header));
-        if (($headerData['alg'] ?? null) !== 'RS256') {
-            return null;
-        }
-        $rawSignature = self::base64UrlDecode($signature);
-        $key = openssl_pkey_get_public($this->publicKey);
-        if ($rawSignature === null || $key === false
-            || openssl_verify($header . '.' . $payload, $rawSignature, $key, OPENSSL_ALGO_SHA256) !== 1) {
-            return null;
-        }
-        $claims = self::decodeJson(self::base64UrlDecode($payload));
-        $id = $claims['jti'] ?? null;
-        if (!is_string($id) || $id === '' || !$this->isAudience($claims['aud'] ?? null)) {
-            return null;
-        }
-        return new RevocableToken($id, null);
+        $claims = AccessTokenClaims::verify($jwt, $this->publicKey, $this->clientId);
+        return $claims === null ? null : new RevocableToken($claims->tokenId, null);
     }
 
     private function refreshToken(string $encrypted): ?RevocableToken
@@ -90,21 +74,6 @@ final class TokenInspector
             return null;
         }
         return new RevocableToken($accessTokenId, $refreshTokenId);
-    }
-
-    /** The core writes a single audience as a string, some versions as a list of one. */
-    private function isAudience(mixed $audience): bool
-    {
-        if (is_array($audience)) {
-            return count($audience) === 1 && (string) reset($audience) === $this->clientId;
-        }
-        return is_scalar($audience) && (string) $audience === $this->clientId;
-    }
-
-    private static function base64UrlDecode(string $value): ?string
-    {
-        $decoded = base64_decode(strtr($value, '-_', '+/'), true);
-        return $decoded === false ? null : $decoded;
     }
 
     /** @return array<string, mixed>|null */

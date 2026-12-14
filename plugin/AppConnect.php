@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/bootstrap.php';
 
+use AppConnect\Account\AdminUserSidebar;
+use AppConnect\Account\AppRequestGate;
 use AppConnect\Devices\DeviceRetention;
 use AppConnect\OAuth2\ClientProvisioner;
 use AppConnect\OAuth2\CoreRefreshGuard;
@@ -40,6 +42,9 @@ class AppConnect extends StudIPPlugin implements SystemPlugin, JsonApiPlugin, Pr
     /** Settings entry of the page "Stud.App Verbindung". */
     public const NAVIGATION_PATH = '/profile/settings/app_connect';
 
+    /** Admin → System → "Stud.App": the block list, for root. */
+    public const ADMIN_NAVIGATION_PATH = '/admin/config/app_connect';
+
     public function __construct()
     {
         parent::__construct();
@@ -47,6 +52,10 @@ class AppConnect extends StudIPPlugin implements SystemPlugin, JsonApiPlugin, Pr
         // The app client refreshes only at the plugin's endpoint, so removing
         // a device always reaches its current tokens.
         CoreRefreshGuard::apply(static fn (): ?string => Runtime::settings()->clientId());
+
+        // Requests with the app's token at the JSON:API are refused for
+        // people root has blocked for the app.
+        AppRequestGate::apply();
 
         // A deleted account leaves nothing behind in the plugin tables.
         NotificationCenter::on('UserDidDelete', static function ($event, $user): void {
@@ -68,6 +77,15 @@ class AppConnect extends StudIPPlugin implements SystemPlugin, JsonApiPlugin, Pr
         }
         // Own entry in the settings navigation, right above "Drittanwendungen";
         // connected apps appear in the core list there by themselves.
+        if ($perm->have_perm('root')) {
+            AdminUserSidebar::register(fn (string $to, array $params): string => PluginEngine::getURL($this, $params, $to));
+        }
+        if ($perm->have_perm('root') && Navigation::hasItem('/admin/config')) {
+            Navigation::addItem(
+                self::ADMIN_NAVIGATION_PATH,
+                new Navigation($this->_('Stud.App'), PluginEngine::getURL($this, [], 'manage/blocked'))
+            );
+        }
         if ($perm->have_perm('autor') && Navigation::hasItem('/profile/settings') && $this->profileEntryIsOn()) {
             $entry = new Navigation($this->_('Stud.App Verbindung'), PluginEngine::getURL($this, [], 'connect'));
             if (Navigation::hasItem('/profile/settings/oauth2')) {

@@ -7,11 +7,13 @@ declare(strict_types=1);
 
 namespace AppConnect\Privacy;
 
+use AppConnect\Account\AppBlockList;
 use AppConnect\Translation;
 
 /**
  * What app-connect keeps about a person, for the core's data export
- * (`PrivacyPlugin`): connected devices, pairing codes and web-login tickets.
+ * (`PrivacyPlugin`): connected devices, pairing codes, web-login tickets
+ * and a block for the app.
  *
  * Every column is named. The hashes of codes and tickets stay out: they are
  * no usable secret, but they tell the person nothing either. The ids of the
@@ -43,6 +45,11 @@ final class UserDataExport
             Translation::text('Links zur Web-Anmeldung'),
             'app_connect_web_login_tickets',
             self::rows('app_connect_web_login_tickets', self::TICKET_COLUMNS, 'created_at', $userId)
+        );
+        $storage->addTabularData(
+            Translation::text('Sperre für die App'),
+            'app_connect_blocked_users',
+            AppBlockList::exportRows($userId)
         );
     }
 

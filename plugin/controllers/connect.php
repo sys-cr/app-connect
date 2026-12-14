@@ -5,6 +5,7 @@
 
 declare(strict_types=1);
 
+use AppConnect\Account\AppBlockList;
 use AppConnect\Attribution;
 use AppConnect\Connect\ConnectLink;
 use AppConnect\Devices\DeviceService;
@@ -60,7 +61,8 @@ class ConnectController extends PluginController
     public function index_action()
     {
         $this->plugin->addPageScript('connect.js');
-        $this->pairing_enabled = $this->settings->isPairingEnabled();
+        $this->blocked = AppBlockList::isBlocked($this->userId);
+        $this->pairing_enabled = $this->settings->isPairingEnabled() && !$this->blocked;
         $this->device_list = $this->devices->activeDevices($this->userId);
         $this->unassigned_count = count($this->devices->unassignedTokens($this->userId));
         $this->status_url = $this->url_for('connect/status');
@@ -80,7 +82,7 @@ class ConnectController extends PluginController
     public function create_code_action()
     {
         CSRFProtection::verifyUnsafeRequest();
-        if (!$this->settings->isPairingEnabled()) {
+        if (!$this->settings->isPairingEnabled() || AppBlockList::isBlocked($this->userId)) {
             $this->redirect('connect/index');
             return;
         }

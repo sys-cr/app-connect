@@ -36,3 +36,8 @@ them. A new switch uses `app-connect-feature-off`.
 Refusals: `401 app-connect-sign-in-required` without authentication, `401
 app-connect-token-required` when the app's token is required and missing or
 invalid, `403 app-connect-wrong-client` for a token of another client.
+
+A person root has blocked for the app gets `403 app-connect-access-blocked` for any
+request with a token of the app client at the JSON:API, core routes included; the token is
+revoked with that answer. Pairing, refresh and the web login refuse the person as a locked
+account (`invalid_grant`).

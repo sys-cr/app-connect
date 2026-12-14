@@ -206,6 +206,25 @@ zurücksetzt, damit bestehende Abos weiterlaufen. Ausgeschaltet
 (`APP_CONNECT_FEATURE_ICAL_KEY`) bleibt der Weg über die Kalender-Seite im Browser.
 Einzelheiten: [`contract/ical-key.md`](../../contract/ical-key.md).
 
+## Personen für die App sperren
+
+root kann eine Person für die App sperren: unter Admin → System → **Stud.App** über die
+Personensuche oder unter Admin → Benutzer → „Person verwalten“ in der Seitenleiste („Für
+die Stud.App sperren“). Die Sperre
+
+- trennt sofort alle Geräte der Person und widerruft ihre Tokens der App, auch die ohne
+  Gerätezuordnung, und verwirft einen offenen QR-Code;
+- verhindert neues Verbinden per QR-Code und per Anmeldung im Browser, das Erneuern von
+  Tokens und die Anmeldung im Web aus der App;
+- lehnt jede Anfrage mit einem Token der App für diese Person an der JSON:API mit `403` und
+  dem Code `app-connect-access-blocked` ab und widerruft das Token.
+
+Stud.IP im Browser bleibt der Person offen; wer auch das sperren will, nutzt die
+Kontosperre des Kerns. Auf „Stud.App Verbindung“ sieht die Person einen Hinweis statt des
+QR-Codes. Aufgehoben wird die Sperre in der Liste oder in der Seitenleiste von „Person
+verwalten“ („Stud.App-Sperre aufheben“); danach verbindet die Person die App neu. Sperren
+und Aufheben stehen im Ereignisprotokoll.
+
 ## Fehlerbehebung
 
 ### „Das OAuth2-Setup dieser Stud.IP-Installation ist fehlerhaft“
@@ -306,13 +325,13 @@ Ein Cronjob „app-connect: Aufräumen“ (vom Plugin angelegt und eingeschaltet
 
 Derselbe Job ruft das Logo neu ab (siehe [Logo](#logo)).
 
-Wird ein Konto gelöscht, verschwinden seine Geräte, Codes und Links sofort. Die
-Personendaten von Stud.IP (Benutzerverwaltung → Aktionen → „Anzeige Personendaten“ bzw.
-„Export Personendaten als CSV“) enthalten Geräte, Kopplungscodes und Links einer Person
-mit Zeitpunkten und den IDs der zugehörigen Tokens, ohne die Hashes der Codes und Links.
-Ereignisprotokoll-Einträge zu Web-Anmeldungen und zum Kalender-Schlüssel löscht der Kern
-nach 90 Tagen; die übrigen Einträge des Plugins folgen euren Einstellungen des
-Ereignisprotokolls.
+Wird ein Konto gelöscht, verschwinden seine Geräte, Codes, Links und eine Sperre sofort.
+Die Personendaten von Stud.IP (Benutzerverwaltung → Aktionen → „Anzeige Personendaten“
+bzw. „Export Personendaten als CSV“) enthalten Geräte, Kopplungscodes und Links einer
+Person mit Zeitpunkten und den IDs der zugehörigen Tokens, ohne die Hashes der Codes und
+Links, dazu eine Sperre. Ereignisprotokoll-Einträge zu Web-Anmeldungen, zum
+Kalender-Schlüssel und zu Sperren löscht der Kern nach 90 Tagen; die übrigen Einträge des
+Plugins folgen euren Einstellungen des Ereignisprotokolls.
 
 | Daten | Ort | Form |
 |---|---|---|
@@ -325,6 +344,7 @@ Ereignisprotokolls.
 | Fehlversuche beim Koppeln | `app_connect_counters` | Zähler je Adresse, 10 Minuten |
 | Widerrufe von Tokens | `app_connect_counters` | Zähler je Adresse, 10 Minuten |
 | Falsche Passwörter bei der Anmeldung im Web | `app_connect_counters` | Zähler je Person (verschlüsselte Kennung), 15 Minuten |
+| Gesperrte Personen | `app_connect_blocked_users` | Person, wer gesperrt hat, Zeitpunkt; bis root die Sperre aufhebt oder das Konto gelöscht wird |
 
 Die Zähler liegen in der Datenbank, damit gleichzeitige Anfragen alle gezählt werden und
 alle Webserver dieselben Werte sehen; der Aufräum-Cronjob löscht abgelaufene. Sie enthalten
@@ -336,9 +356,10 @@ entsteht bei der ersten Anfrage und liegt nur in `app_connect_settings`.
 ## Ereignisprotokoll
 
 Ein- und Ausschalten, Anlegen oder Wiederverwenden des Clients, geänderte Einstellungen,
-Anmeldungen im Web (angefordert, angemeldet, abgelehnt) sowie Anlegen und Zurücksetzen des
-Kalender-Schlüssels stehen im Ereignisprotokoll von Stud.IP (Aktionen `APPCONNECT_*`) – mit
-der Person, nie mit Link oder Schlüssel.
+Anmeldungen im Web (angefordert, angemeldet, abgelehnt), Anlegen und Zurücksetzen des
+Kalender-Schlüssels sowie Sperren und Freigeben einer Person für die App stehen im
+Ereignisprotokoll von Stud.IP (Aktionen `APPCONNECT_*`) – mit der Person, nie mit Link
+oder Schlüssel.
 
 ## Datenschutz-Textbaustein
 
@@ -386,6 +407,11 @@ damit unmittelbar bei uns ab, auch wenn Sie sich in der App abmelden; dabei vera
 Ihre IP-Adresse in den Server-Protokollen. Sie können den Schlüssel in der App zurücksetzen,
 womit jedes Abo darauf endet. Das Anlegen und Zurücksetzen halten wir im Ereignisprotokoll
 fest und löschen diese Einträge nach 90 Tagen.
+
+Wir können den Zugang zur App für ein Konto sperren, etwa bei Missbrauch. Dann trennen wir
+die verbundenen Geräte, und die App lässt sich nicht mehr verbinden, bis wir die Sperre
+aufheben; Stud.IP im Browser bleibt nutzbar. Sperren und Aufheben halten wir im
+Ereignisprotokoll fest und löschen diese Einträge nach 90 Tagen.
 
 Inhalte melden: Melden Sie in der App einen Inhalt (z. B. eine Nachricht oder einen
 Blubber-Beitrag), bereitet die App eine E-Mail in Ihrem Mail-Programm vor. Sie geht an
@@ -616,6 +642,25 @@ Switched off
 (`APP_CONNECT_FEATURE_ICAL_KEY`), the way through the calendar page in the browser remains.
 Details: [`contract/ical-key.md`](../../contract/ical-key.md).
 
+### Blocking people for the app
+
+root can block a person for the app: under Admin → System → **Stud.App** with the person
+search, or under Admin → Benutzer → "Person verwalten" in the sidebar ("Für die Stud.App
+sperren"). The block
+
+- disconnects all of the person's devices at once and revokes their app tokens, also
+  those without a device, and discards an open QR code;
+- prevents connecting again by QR code or by signing in through the browser, refreshing
+  tokens and the web login from the app;
+- refuses any request with an app token of this person at the JSON:API with `403` and the
+  code `app-connect-access-blocked`, and revokes the token.
+
+Stud.IP in the browser stays open to the person; to close that as well, use the core's
+account lock. On "Stud.App Verbindung" the person sees a notice instead of the QR code.
+The block is lifted in the list or in the sidebar of "Person verwalten" ("Stud.App-Sperre
+aufheben"); the person then connects the app again. Blocking and lifting are recorded in
+the event log.
+
 ### Troubleshooting
 
 #### "Das OAuth2-Setup dieser Stud.IP-Installation ist fehlerhaft"
@@ -712,13 +757,13 @@ on by the plugin, daily at 03:17; Admin → System → Cronjobs) deletes
 
 The same job fetches the logo again (see [Logo](#logo-1)).
 
-When an account is deleted, its devices, codes and web login links are removed at once.
-The Stud.IP personal data view and export (user administration → actions → "Anzeige
-Personendaten" / "Export Personendaten als CSV") contain a person's devices, pairing
-codes and web login links with their times and the ids of the related tokens, without
-the hashes of codes and links.
-Event log entries about web logins and the calendar key are deleted by the core after 90
-days; the other entries of the plugin follow your event log settings.
+When an account is deleted, its devices, codes, web login links and a block are removed at
+once. The Stud.IP personal data view and export (user administration →
+actions → "Anzeige Personendaten" / "Export Personendaten als CSV") contain a person's
+devices, pairing codes and web login links with their times and the ids of the related
+tokens, without the hashes of codes and links, plus a block.
+Event log entries about web logins, the calendar key and blocks are deleted by the core
+after 90 days; the other entries of the plugin follow your event log settings.
 
 | Data | Where | Form |
 |---|---|---|
@@ -731,6 +776,7 @@ days; the other entries of the plugin follow your event log settings.
 | failed pairing attempts | `app_connect_counters` | counter per address, 10 minutes |
 | token revocations | `app_connect_counters` | counter per address, 10 minutes |
 | wrong passwords at the web login | `app_connect_counters` | counter per person (keyed id), 15 minutes |
+| blocked people | `app_connect_blocked_users` | person, who blocked, time; until root lifts the block or the account is deleted |
 
 The counters live in the database, so concurrent requests are all counted and every web
 server sees the same values; the cleanup cronjob deletes expired ones. They hold no IP
@@ -742,9 +788,9 @@ request and lives only in `app_connect_settings`.
 ### Event log
 
 Switching on and off, creating or reusing the client, changing settings, web logins
-(requested, signed in, refused) and creating or resetting the calendar key are recorded in
-the Stud.IP event log (actions `APPCONNECT_*`) – with the person, never the link or the
-key.
+(requested, signed in, refused), creating or resetting the calendar key, and blocking or
+unblocking a person for the app are recorded in the Stud.IP event log (actions
+`APPCONNECT_*`) – with the person, never the link or the key.
 
 ### Privacy paragraph for your policy
 
@@ -791,6 +837,11 @@ directly from us, even after you sign out of the app; we process your IP address
 server logs when it does. You can reset the key in the app, which ends every subscription
 built on it. We record creating and resetting the key in the event log and delete these
 entries after 90 days.
+
+We can block an account's access to the app, for example in case of misuse. We then
+disconnect the connected devices, and the app cannot be connected again until we lift the
+block; Stud.IP in the browser remains usable. We record blocking and lifting in the event
+log and delete these entries after 90 days.
 
 Reporting content: when you report content in the app (for example a message or a Blubber
 post), the app prepares an e-mail in your mail program. It goes to {{SUPPORT-ADDRESS}} or,

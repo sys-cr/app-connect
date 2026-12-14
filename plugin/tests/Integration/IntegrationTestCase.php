@@ -21,6 +21,7 @@ abstract class IntegrationTestCase extends TestCase
         '002_create_devices_and_pairing_codes.php',
         '009_add_web_login.php',
         '017_count_limits_in_the_database.php',
+        '018_block_people_for_the_app.php',
     ];
 
     public static function setUpBeforeClass(): void
@@ -36,7 +37,8 @@ abstract class IntegrationTestCase extends TestCase
         \DBManager::reconnect();
         $db = \DBManager::get();
         foreach (['app_connect_devices', 'app_connect_pairing_codes', 'app_connect_web_login_tickets',
-            'app_connect_counters', 'oauth2_refresh_tokens', 'oauth2_access_tokens'] as $table) {
+            'app_connect_counters', 'app_connect_blocked_users',
+            'oauth2_refresh_tokens', 'oauth2_access_tokens'] as $table) {
             $db->exec("DROP TABLE IF EXISTS `$table`");
         }
         foreach (self::MIGRATIONS as $file) {

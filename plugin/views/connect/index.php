@@ -4,6 +4,7 @@
 // Additional terms under GPL-3.0 section 7: see SUPPLEMENTAL-TERMS.txt
 /**
  * @var ConnectController $controller
+ * @var bool $blocked root has blocked this person for the app
  * @var bool $pairing_enabled
  * @var list<\AppConnect\Devices\DeviceRecord> $device_list
  * @var int $unassigned_count
@@ -13,6 +14,9 @@
  * @var array{configured: ?string, status: ?\AppConnect\Logo\StoredLogo, messages: list<array{0: string, 1: string}>, preview: ?string}|null $logo for root, see views/logo/_box.php
  */
 ?>
+<? if ($blocked) : ?>
+    <?= MessageBox::info($_('Ihr Zugang zur Stud.App ist an dieser Hochschule gesperrt. Stud.IP im Browser können Sie weiter nutzen. Fragen dazu beantwortet der Support Ihrer Hochschule.')) ?>
+<? endif ?>
 <? if ($pairing_enabled) : ?>
 <section class="contentbox app-connect-pairing">
     <header><h2 style="<?= \AppConnect\ContentBox::HEADING_STYLE ?>"><?= $_('App mit Ihrem Konto verbinden') ?></h2></header>
