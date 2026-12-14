@@ -24,6 +24,8 @@ final class EventLog
     public const WEB_LOGIN_REJECT = 'APPCONNECT_WEB_LOGIN_REJECT';
     public const ICAL_KEY_CREATE = 'APPCONNECT_ICAL_KEY_CREATE';
     public const ICAL_KEY_RESET = 'APPCONNECT_ICAL_KEY_RESET';
+    public const USER_BLOCK = 'APPCONNECT_USER_BLOCK';
+    public const USER_UNBLOCK = 'APPCONNECT_USER_UNBLOCK';
 
     /** Actions about a web login from the app; they carry the person, never the ticket. */
     public const WEB_LOGIN_ACTIONS = [self::WEB_LOGIN_ISSUE, self::WEB_LOGIN_REDEEM, self::WEB_LOGIN_REJECT];
@@ -34,6 +36,9 @@ final class EventLog
      * a line – and like the web login they name the person, never the key.
      */
     public const ICAL_KEY_ACTIONS = [self::ICAL_KEY_CREATE, self::ICAL_KEY_RESET];
+
+    /** Root blocks or unblocks a person for the app; these entries name the person. */
+    public const BLOCK_ACTIONS = [self::USER_BLOCK, self::USER_UNBLOCK];
 
     /** The core deletes web-login entries after this time (`log_actions.expires`). */
     public const WEB_LOGIN_RETENTION_SECONDS = 90 * 86400;
@@ -52,12 +57,20 @@ final class EventLog
         self::WEB_LOGIN_REJECT => ['Web-Anmeldung aus der App abgelehnt', 'Eine Anmeldung von %user aus der App im Web wird abgelehnt.'],
         self::ICAL_KEY_CREATE => ['Kalender-Schlüssel aus der App erzeugt', '%user lässt aus der App einen Kalender-Schlüssel erzeugen.'],
         self::ICAL_KEY_RESET => ['Kalender-Schlüssel aus der App zurückgesetzt', '%user setzt aus der App den Kalender-Schlüssel zurück.'],
+        self::USER_BLOCK => ['Person für die App gesperrt', '%user sperrt %user(%affected) für die App.'],
+        self::USER_UNBLOCK => ['Person für die App freigegeben', '%user gibt die App für %user(%affected) wieder frei.'],
     ];
 
     /** Writes one entry; $info is a short, non-personal note such as a client id. */
     public static function record(string $action, ?string $info = null): void
     {
         \StudipLog::log($action, null, null, $info);
+    }
+
+    /** Writes one entry about $affectedUserId; the acting person is the one signed in. */
+    public static function recordAbout(string $action, string $affectedUserId): void
+    {
+        \StudipLog::log($action, $affectedUserId);
     }
 
     /** Writes one entry with $userId as the acting and affected person. */

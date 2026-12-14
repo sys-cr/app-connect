@@ -86,6 +86,17 @@ if (!class_exists('DBManager', false)) {
             return $statement->fetchAll(PDO::FETCH_COLUMN);
         }
 
+        /**
+         * @param list<mixed> $params
+         * @return list<array<string, mixed>>
+         */
+        public function fetchAll(string $sql, array $params = []): array
+        {
+            $statement = $this->pdo->prepare($sql);
+            $statement->execute($params);
+            return $statement->fetchAll(PDO::FETCH_ASSOC);
+        }
+
         public function beginTransaction(): bool
         {
             return $this->pdo->beginTransaction();

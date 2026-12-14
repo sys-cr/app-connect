@@ -39,6 +39,7 @@ const E2E_USERS = [
     'e2e_locked' => ['autor', 'Lars', 'Gesperrt'],
     'e2e_web' => ['autor', 'Wiebke', 'Weblogin'],
     'e2e_password' => ['autor', 'Paul', 'Passwort'],
+    'e2e_blocked' => ['autor', 'Berta', 'Gesperrt'],
 ];
 
 /** The hash of the password "testing", as for root@studip in db/studip-root-user.sql. */
@@ -209,6 +210,21 @@ switch ($args[0] ?? '') {
             'content' => 'Ausfall',
         ])->store();
         out(['course' => $course->id, 'name' => (string) $course->getFullName(), 'cycle' => (string) $cycle->toString()]);
+        break;
+    case 'user-id':
+        out(['id' => user((string) $args[1])->id]);
+        break;
+    case 'block':
+        // Only the entry, without ending the tokens: what a token issued after the block meets.
+        DBManager::get()->execute(
+            'REPLACE INTO `app_connect_blocked_users` (`user_id`, `blocked_by`, `blocked_at`) VALUES (?, ?, ?)',
+            [user((string) $args[1])->id, '', time()]
+        );
+        out(['blocked' => true]);
+        break;
+    case 'unblock':
+        DBManager::get()->execute('DELETE FROM `app_connect_blocked_users` WHERE `user_id` = ?', [user((string) $args[1])->id]);
+        out(['blocked' => false]);
         break;
     case 'reset-limits':
         DBManager::get()->exec('DELETE FROM `app_connect_counters`');

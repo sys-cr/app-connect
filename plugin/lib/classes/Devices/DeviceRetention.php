@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace AppConnect\Devices;
 
+use AppConnect\Account\AppBlockList;
 use AppConnect\WebLogin\DatabaseTicketStore;
 
 /**
@@ -46,5 +47,6 @@ final class DeviceRetention
         $db->execute('DELETE FROM `app_connect_pairing_codes` WHERE `user_id` = ?', [$userId]);
         \AppConnect\RateLimit\DatabaseCounterStore::forgetUser($userId);
         (new DatabaseTicketStore())->deleteForUser($userId);
+        AppBlockList::forgetUser($userId);
     }
 }

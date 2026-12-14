@@ -239,4 +239,26 @@ abstract class E2ETestCase extends TestCase
         self::assertContains($response->status, [400, 401], $response->body);
         self::assertContains($response->json()['error'] ?? null, ['invalid_request', 'invalid_grant'], $response->body);
     }
+
+    /** Signs root in on the web through the web login of the app; the session goes into $cookieJar. */
+    protected static function signInAsRoot(string $cookieJar): void
+    {
+        $link = self::request('POST', self::url('jsonapi.php/v1/app-connect/web-login'), '{}', [
+            'Content-Type: application/json',
+            'Authorization: Bearer ' . self::pair(self::ROOT)['access_token'],
+        ]);
+        self::assertSame(201, $link->status, $link->body);
+        [$enterUrl, $ticket] = explode('#', (string) $link->json()['data']['url'], 2);
+        $enter = self::request('GET', $enterUrl, null, [], $cookieJar);
+        $confirm = self::request('POST', self::url('plugins.php/appconnect/web/redeem'), [
+            'security_token' => $enter->csrfToken(),
+            'ticket' => $ticket,
+            'redeem' => '',
+        ], [], $cookieJar);
+        $signedIn = self::request('POST', self::url('plugins.php/appconnect/web/confirm'), [
+            'security_token' => $confirm->csrfToken(),
+            'confirm' => '',
+        ], [], $cookieJar);
+        self::assertSame(303, $signedIn->status, $signedIn->body);
+    }
 }

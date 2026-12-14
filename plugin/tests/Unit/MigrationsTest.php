@@ -63,7 +63,7 @@ final class MigrationsTest extends TestCase
     public function testEventLogActionsMatchTheCode(): void
     {
         $registered = [];
-        foreach (['001', '009', '011'] as $prefix) {
+        foreach (['001', '009', '011', '018'] as $prefix) {
             foreach ($this->migration($prefix)::ACTIONS as $name => $action) {
                 self::assertArrayNotHasKey($name, $registered);
                 $registered[$name] = $action;
@@ -81,6 +81,8 @@ final class MigrationsTest extends TestCase
         self::assertSame(EventLog::WEB_LOGIN_ACTIONS, $this->migration('010')::ACTIONS);
         self::assertSame(EventLog::WEB_LOGIN_RETENTION_SECONDS, $this->migration('011')::RETENTION_SECONDS);
         self::assertSame(EventLog::ICAL_KEY_ACTIONS, array_keys($this->migration('011')::ACTIONS));
+        self::assertSame(EventLog::WEB_LOGIN_RETENTION_SECONDS, $this->migration('018')::RETENTION_SECONDS);
+        self::assertSame(EventLog::BLOCK_ACTIONS, array_keys($this->migration('018')::ACTIONS));
     }
 
     public function testTheClientLinksToTheSameWebsite(): void

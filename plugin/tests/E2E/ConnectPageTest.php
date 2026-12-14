@@ -19,7 +19,7 @@ final class ConnectPageTest extends E2ETestCase
     {
         $this->cookieJar = (string) tempnam(sys_get_temp_dir(), 'app-connect-e2e');
         self::helper('config', 'APP_CONNECT_WEB_LOGIN_PRIVILEGED', 'true');
-        $this->signInAsRoot();
+        self::signInAsRoot($this->cookieJar);
     }
 
     protected function tearDown(): void
@@ -109,24 +109,4 @@ final class ConnectPageTest extends E2ETestCase
     }
 
     /** A web session of root through the web login of the app. */
-    private function signInAsRoot(): void
-    {
-        $link = self::request('POST', self::url('jsonapi.php/v1/app-connect/web-login'), '{}', [
-            'Content-Type: application/json',
-            'Authorization: Bearer ' . self::pair(self::ROOT)['access_token'],
-        ]);
-        self::assertSame(201, $link->status, $link->body);
-        [$enterUrl, $ticket] = explode('#', (string) $link->json()['data']['url'], 2);
-        $enter = self::request('GET', $enterUrl, null, [], $this->cookieJar);
-        $confirm = self::request('POST', self::url('plugins.php/appconnect/web/redeem'), [
-            'security_token' => $enter->csrfToken(),
-            'ticket' => $ticket,
-            'redeem' => '',
-        ], [], $this->cookieJar);
-        $signedIn = self::request('POST', self::url('plugins.php/appconnect/web/confirm'), [
-            'security_token' => $confirm->csrfToken(),
-            'confirm' => '',
-        ], [], $this->cookieJar);
-        self::assertSame(303, $signedIn->status, $signedIn->body);
-    }
 }

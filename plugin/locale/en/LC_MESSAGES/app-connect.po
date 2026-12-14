@@ -220,7 +220,6 @@ msgstr "You may convey it under these terms; there is no warranty."
 msgid "Lizenz (GPLv3)"
 msgstr "License (GPLv3)"
 
-
 msgid "Über diese Seite kommen Sie zur Stud.App, der App für Stud.IP auf iPhone und Android-Geräten."
 msgstr "This page takes you to the Stud.App, the app for Stud.IP on iPhone and Android devices."
 
@@ -361,3 +360,66 @@ msgstr "The app connection stays off: the Stud.IP OAuth2 keys are missing or not
 
 msgid "Die App kann sich nicht anmelden: Die OAuth2-Schlüssel von Stud.IP fehlen oder sind nicht lesbar. Siehe Betreiberhandbuch, „Fehlerbehebung“."
 msgstr "The app cannot sign in: the Stud.IP OAuth2 keys are missing or not readable. See the operator manual, \"Troubleshooting\"."
+
+msgid "Stud.App"
+msgstr "Stud.App"
+
+msgid "Gesperrte Personen"
+msgstr "Blocked people"
+
+msgid "Wählen Sie eine Person aus der Suche aus."
+msgstr "Choose a person from the search."
+
+msgid "%s ist für die App gesperrt. Verbundene Geräte sind getrennt; Stud.IP im Browser bleibt nutzbar."
+msgstr "%s is blocked for the app. Connected devices are disconnected; Stud.IP in the browser remains usable."
+
+msgid "%s ist bereits für die App gesperrt."
+msgstr "%s is already blocked for the app."
+
+msgid "%s kann die App wieder nutzen und muss sie neu verbinden."
+msgstr "%s can use the app again and has to connect it anew."
+
+msgid "unbekannt"
+msgstr "unknown"
+
+msgid "Person"
+msgstr "Person"
+
+msgid "Alle Geräte dieser Person werden getrennt, und sie kann die App nicht mehr nutzen, bis Sie die Sperre aufheben. Stud.IP im Browser bleibt nutzbar. Fortfahren?"
+msgstr "All devices of this person are disconnected, and they cannot use the app until you lift the block. Stud.IP in the browser remains usable. Continue?"
+
+msgid "Person für die App sperren"
+msgstr "Block a person for the app"
+
+msgid "Die Person kann die App nicht mehr verbinden und nutzen. Ihre verbundenen Geräte werden sofort getrennt. Stud.IP im Browser bleibt nutzbar."
+msgstr "The person can no longer connect and use the app. Their connected devices are disconnected at once. Stud.IP in the browser remains usable."
+
+msgid "Sperren"
+msgstr "Block"
+
+msgid "Gesperrt am"
+msgstr "Blocked on"
+
+msgid "Gesperrt von"
+msgstr "Blocked by"
+
+msgid "Niemand ist für die App gesperrt."
+msgstr "Nobody is blocked for the app."
+
+msgid "Sperre aufheben"
+msgstr "Lift block"
+
+msgid "Die Person kann die App danach wieder verbinden. Fortfahren?"
+msgstr "The person can then connect the app again. Continue?"
+
+msgid "Ihr Zugang zur Stud.App ist an dieser Hochschule gesperrt. Stud.IP im Browser können Sie weiter nutzen. Fragen dazu beantwortet der Support Ihrer Hochschule."
+msgstr "Your access to the Stud.App is blocked at this university. You can keep using Stud.IP in the browser. Your university's support answers questions about this."
+
+msgid "Sperre für die App"
+msgstr "App block"
+
+msgid "Stud.App-Sperre aufheben"
+msgstr "Lift Stud.App block"
+
+msgid "Für die Stud.App sperren"
+msgstr "Block for the Stud.App"

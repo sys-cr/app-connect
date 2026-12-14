@@ -53,6 +53,11 @@ Verbindung (per QR-Code, per Browser-Anmeldung) und letzter Nutzung.
 Jede neue Verbindung meldet eine Mail an dein Konto mit Gerätename, Plattform und Uhrzeit.
 Warst du es nicht, entferne das Gerät auf „Stud.App Verbindung“ und ändere dein Passwort.
 
+Deine Hochschule kann den Zugang zur App für dein Konto sperren. Dann sind deine Geräte
+getrennt, „Stud.App Verbindung“ zeigt einen Hinweis statt des QR-Codes, und die App lässt
+sich erst wieder verbinden, wenn die Sperre aufgehoben ist. Stud.IP im Browser kannst du
+weiter nutzen; Fragen dazu beantwortet der Support deiner Hochschule.
+
 ## Stud.IP-Seiten aus der App öffnen
 
 Manche Seiten öffnen sich im Browser, zum Beispiel das Eintragen in eine Veranstaltung. Die
@@ -143,6 +148,11 @@ connected (per QR-Code, per Browser-Anmeldung) and when it was used last.
 Every new connection sends a mail to your account with the device name, the platform and
 the time. If it was not you, remove the device on "Stud.App connection" and change your
 password.
+
+Your university can block your account's access to the app. Your devices are then
+disconnected, "Stud.App connection" shows a notice instead of the QR code, and the app can
+only be connected again once the block is lifted. You can keep using Stud.IP in the
+browser; your university's support answers questions about this.
 
 ### Opening Stud.IP pages from the app
 

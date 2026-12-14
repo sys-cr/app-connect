@@ -35,6 +35,18 @@ final class AccountGateTest extends TestCase
         self::assertFalse(AccountGate::allows('u1', 'name', false, false, '', 'user'));
     }
 
+    public function testABlockedPersonMayNot(): void
+    {
+        self::assertFalse(AccountGate::allows('u1', 'name', false, false, '', 'autor', true));
+        self::assertTrue(AccountGate::allows('u1', 'name', false, false, '', 'autor', false));
+    }
+
+    public function testTheGateAsksTheBlockList(): void
+    {
+        $source = (string) file_get_contents(__DIR__ . '/../../lib/classes/Account/AccountGate.php');
+        self::assertStringContainsString('AppBlockList::isBlocked(', $source);
+    }
+
     /** Every place that hands out or renews access asks the gate. */
     public function testPairingRefreshAndWebLoginAskTheGate(): void
     {

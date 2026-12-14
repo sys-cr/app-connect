@@ -8,6 +8,14 @@ Alle nennenswerten Änderungen an diesem Projekt stehen in dieser Datei. Das For
 
 ## [Unreleased]
 
+### Neu
+
+- root kann Personen für die App sperren und die Sperre wieder aufheben, unter Admin →
+  System → Stud.App oder in der Seitenleiste von „Person verwalten“. Die Sperre trennt
+  sofort alle Geräte, verhindert neues Verbinden und lehnt Tokens der App an der JSON:API
+  ab; Stud.IP im Browser bleibt nutzbar. Betreiberhandbuch, Benutzeranleitung und
+  Datenschutz-Textbaustein sind ergänzt (#52).
+
 ### Behoben
 
 - Die App-Verbindung lässt sich nur einschalten, wenn die OAuth2-Schlüssel des Kerns da und
@@ -269,6 +277,14 @@ All notable changes to this project are documented in this file. The format foll
 [Semantic Versioning](https://semver.org/).
 
 ### [Unreleased]
+
+#### Added
+
+- root can block people for the app and lift the block again, under Admin → System →
+  Stud.App or in the sidebar of "Person verwalten". The block disconnects all devices at
+  once, prevents connecting again and refuses the app's tokens at the JSON:API; Stud.IP in
+  the browser remains usable. Operator manual, user guide and privacy paragraph are
+  extended (#52).
 
 #### Fixed
 
