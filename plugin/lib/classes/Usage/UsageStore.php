@@ -66,6 +66,28 @@ final class UsageStore
     }
 
     /**
+     * Every stored row since $from (Y-m-d), as kept: day, method, route,
+     * status, platform and the number of calls. For the CSV export.
+     *
+     * @return list<array{day: string, method: string, route: string, status: int, platform: string, calls: int}>
+     */
+    public function rows(string $from): array
+    {
+        return array_map(static fn (array $row): array => [
+            'day' => (string) $row['day'],
+            'method' => (string) $row['method'],
+            'route' => (string) $row['route'],
+            'status' => (int) $row['status'],
+            'platform' => (string) $row['platform'],
+            'calls' => (int) $row['calls'],
+        ], \DBManager::get()->fetchAll(
+            'SELECT `day`, `method`, `route`, `status`, `platform`, `calls` FROM `app_connect_usage`
+              WHERE `day` >= ? ORDER BY `day`, `method`, `route`, `status`, `platform`',
+            [$from]
+        ));
+    }
+
+    /**
      * Calls per status since $from.
      *
      * @return list<array{status: int, calls: int}>

@@ -81,4 +81,31 @@ final class UsageTest extends TestCase
             ['day' => '2026-12-13', 'platform' => 'android', 'calls' => 4],
         ]));
     }
+
+    public function testThePeriodShownIsTheRequestedOneOrTheLongest(): void
+    {
+        self::assertSame(30, UsageReport::period(30, [7, 30, 90]));
+        self::assertSame(90, UsageReport::period(31, [7, 30, 90]));
+        self::assertSame(0, UsageReport::period(30, []));
+    }
+
+    public function testTheCsvHoldsTheStoredRowsWithAHeaderAndPlatformWords(): void
+    {
+        self::assertSame([
+            ['Tag', 'Methode', 'Route', 'Status', 'Plattform', 'Aufrufe'],
+            ['2026-12-14', 'GET', '/v1/users/{id}', 200, 'iOS', 3],
+            ['2026-12-14', 'POST', '', 401, 'ohne Gerät', 1],
+        ], UsageReport::csv(
+            [
+                ['day' => '2026-12-14', 'method' => 'GET', 'route' => '/v1/users/{id}', 'status' => 200, 'platform' => 'ios', 'calls' => 3],
+                ['day' => '2026-12-14', 'method' => 'POST', 'route' => '', 'status' => 401, 'platform' => '', 'calls' => 1],
+            ],
+            ['Tag', 'Methode', 'Route', 'Status', 'Plattform', 'Aufrufe'],
+            ['ios' => 'iOS', 'android' => 'Android', 'none' => 'ohne Gerät']
+        ));
+        self::assertSame(
+            'app-connect-statistik-2026-11-16-bis-2026-12-15.csv',
+            UsageReport::csvFilename('2026-11-16', '2026-12-15')
+        );
+    }
 }

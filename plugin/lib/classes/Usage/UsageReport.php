@@ -29,6 +29,47 @@ final class UsageReport
     }
 
     /**
+     * The period shown: the requested one if offered, else the longest.
+     *
+     * @param list<int> $periods
+     */
+    public static function period(int $requested, array $periods): int
+    {
+        return in_array($requested, $periods, true) ? $requested : (end($periods) ?: 0);
+    }
+
+    /**
+     * The rows of the CSV export, header first. The platform is written as
+     * a word; an empty route (no route matched) stays empty.
+     *
+     * @param list<array{day: string, method: string, route: string, status: int, platform: string, calls: int}> $rows
+     * @param list<string> $header six column names
+     * @param array{ios: string, android: string, none: string} $platforms
+     * @return list<list<string|int>>
+     */
+    public static function csv(array $rows, array $header, array $platforms): array
+    {
+        $csv = [$header];
+        foreach ($rows as $row) {
+            $csv[] = [
+                $row['day'],
+                $row['method'],
+                $row['route'],
+                $row['status'],
+                $platforms[$row['platform']] ?? $platforms['none'],
+                $row['calls'],
+            ];
+        }
+        return $csv;
+    }
+
+    /** The file name of the export for the period from $from to $to (Y-m-d). */
+    public static function csvFilename(string $from, string $to): string
+    {
+        return sprintf('app-connect-statistik-%s-bis-%s.csv', $from, $to);
+    }
+
+    /**
      * One row per day with the calls of each platform.
      *
      * @param list<array{day: string, platform: string, calls: int}> $rows

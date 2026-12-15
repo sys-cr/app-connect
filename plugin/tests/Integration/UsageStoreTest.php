@@ -52,6 +52,22 @@ final class UsageStoreTest extends IntegrationTestCase
         ], $store->days('2026-12-01'));
     }
 
+    public function testTheExportGetsEveryRowOfThePeriodInOrder(): void
+    {
+        $store = new UsageStore();
+        $store->record('2026-12-14', 'GET', '/v1/b', 200, 'ios');
+        $store->record('2026-12-13', 'GET', '/v1/a', 200, '');
+        $store->record('2026-12-14', 'GET', '/v1/a', 404, 'android');
+        $store->record('2026-12-14', 'GET', '/v1/a', 404, 'android');
+        $store->record('2026-11-01', 'GET', '/v1/a', 200, 'ios');
+
+        self::assertSame([
+            ['day' => '2026-12-13', 'method' => 'GET', 'route' => '/v1/a', 'status' => 200, 'platform' => '', 'calls' => 1],
+            ['day' => '2026-12-14', 'method' => 'GET', 'route' => '/v1/a', 'status' => 404, 'platform' => 'android', 'calls' => 2],
+            ['day' => '2026-12-14', 'method' => 'GET', 'route' => '/v1/b', 'status' => 200, 'platform' => 'ios', 'calls' => 1],
+        ], $store->rows('2026-12-01'));
+    }
+
     public function testOnlyThePeriodIsKept(): void
     {
         $store = new UsageStore();
