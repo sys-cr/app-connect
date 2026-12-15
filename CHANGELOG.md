@@ -32,6 +32,12 @@ Alle nennenswerten Änderungen an diesem Projekt stehen in dieser Datei. Das For
   App erst mit „Das OAuth2-Setup dieser Stud.IP-Installation ist fehlerhaft“. README und
   Betreiberhandbuch nennen die Schlüssel als Voraussetzung, die Einrichtungsschritte
   beginnen mit ihrer Prüfung, und die Fehlerbehebung beschreibt Ursache und Behebung (#50).
+- Der Cronjob „app-connect: Aufräumen“ scheiterte mit dem Datenbankfehler 1267 („Illegal
+  mix of collations“), wenn die OAuth2-Tabellen des Kerns in einer anderen Sortierung
+  angelegt sind als die des Plugins, etwa `utf8mb4_general_ci`. Stud.IP schaltet den
+  Cronjob danach ab. Eine Migration stellt die Token-IDs des Plugins auf `latin1_bin` um;
+  der Vergleich gelingt nun mit jeder Sortierung. Nach dem Update `plugin:migrate`
+  ausführen und den Cronjob unter Admin → System → Cronjobs wieder aktivieren (#58).
 
 ## [1.2.1] – 2026-11-20
 
@@ -309,6 +315,12 @@ All notable changes to this project are documented in this file. The format foll
   failed with "Das OAuth2-Setup dieser Stud.IP-Installation ist fehlerhaft". README and
   operator manual list the keys as a requirement, the setup steps start by checking them,
   and troubleshooting describes cause and fix (#50).
+- The cron job "app-connect: Aufräumen" failed with database error 1267 ("Illegal mix of
+  collations") where the core's OAuth2 tables have another collation than the plugin's,
+  such as `utf8mb4_general_ci`. Stud.IP then switches the cron job off. A migration moves
+  the plugin's token ids to `latin1_bin`; the comparison now works with any collation.
+  After the update run `plugin:migrate` and switch the cron job back on under Admin →
+  System → Cronjobs (#58).
 
 ### [1.2.1] – 2026-11-20
 

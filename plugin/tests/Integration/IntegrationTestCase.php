@@ -23,6 +23,7 @@ abstract class IntegrationTestCase extends TestCase
         '017_count_limits_in_the_database.php',
         '018_block_people_for_the_app.php',
         '019_count_app_requests.php',
+        '020_compare_token_ids_on_any_collation.php',
     ];
 
     public static function setUpBeforeClass(): void
