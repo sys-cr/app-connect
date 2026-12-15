@@ -6,7 +6,7 @@ Alle nennenswerten Änderungen an diesem Projekt stehen in dieser Datei. Das For
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/).
 
-## [Unreleased]
+## [1.2.2] – 2026-12-15
 
 ### Neu
 
@@ -289,7 +289,7 @@ All notable changes to this project are documented in this file. The format foll
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
-### [Unreleased]
+### [1.2.2] – 2026-12-15
 
 #### Added
 
