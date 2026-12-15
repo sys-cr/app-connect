@@ -222,7 +222,9 @@ vom Gerät bleibt nur die Plattform.
 
 Die Seite zeigt die Summen nach Art, nach Status und je Tag für 7, 30, 90 oder 365 Tage,
 höchstens für die Aufbewahrungsfrist, und wie viele Geräte je Plattform zurzeit verbunden
-sind. Wie lange die Statistik bleibt, legt
+sind. „Als CSV exportieren“ in der Seitenleiste liefert die gespeicherten Zeilen des
+Zeitraums für eigene Auswertungen: je Tag, Methode, Route, Status und Plattform die Anzahl
+der Aufrufe, als UTF-8 mit Semikolon wie die übrigen Exporte von Stud.IP. Wie lange die Statistik bleibt, legt
 `APP_CONNECT_STATISTICS_RETENTION_DAYS` fest (ab Werk 90 Tage, höchstens 3650); 0 schaltet
 die Zählung aus, und der nächste Aufräumlauf löscht, was gezählt wurde. Jede gezählte
 Anfrage kostet zwei kurze Schreibzugriffe auf die Datenbank, nachdem die Antwort gesendet
@@ -687,7 +689,9 @@ device only the platform remains.
 
 The page shows the totals by kind, by status and per day for 7, 30, 90 or 365 days, at
 most for the retention period, and how many devices per platform are connected right
-now. `APP_CONNECT_STATISTICS_RETENTION_DAYS` sets how long the statistics are kept (90
+now. "Als CSV exportieren" in the sidebar returns the stored rows of the period for your
+own analyses: per day, method, route, status and platform the number of requests, as UTF-8
+with semicolons like Stud.IP's other exports. `APP_CONNECT_STATISTICS_RETENTION_DAYS` sets how long the statistics are kept (90
 days by default, at most 3650); 0 switches counting off, and the next cleanup deletes what
 was counted. Each counted request costs two short database writes after the response has
 been sent.

@@ -15,6 +15,8 @@ Alle nennenswerten Änderungen an diesem Projekt stehen in dieser Datei. Das For
   Gerät, dazu die verbundenen Geräte je Plattform. Aufbewahrt nach
   `APP_CONNECT_STATISTICS_RETENTION_DAYS` (ab Werk 90 Tage; 0 schaltet die Zählung aus)
   (#53).
+- Die Statistik lässt sich als CSV exportieren: die gespeicherten Zeilen des gewählten
+  Zeitraums, im Format der übrigen Exporte von Stud.IP (#56).
 - root kann Personen für die App sperren und die Sperre wieder aufheben, unter Admin →
   System → Stud.App oder in der Seitenleiste von „Person verwalten“. Die Sperre trennt
   sofort alle Geräte, verhindert neues Verbinden und lehnt Tokens der App an der JSON:API
@@ -290,6 +292,8 @@ All notable changes to this project are documented in this file. The format foll
   or a single device, plus the connected devices per platform. Kept for
   `APP_CONNECT_STATISTICS_RETENTION_DAYS` (90 days by default; 0 switches counting off)
   (#53).
+- The statistics can be exported as CSV: the stored rows of the chosen period, in the
+  format of Stud.IP's other exports (#56).
 - root can block people for the app and lift the block again, under Admin → System →
   Stud.App or in the sidebar of "Person verwalten". The block disconnects all devices at
   once, prevents connecting again and refuses the app's tokens at the JSON:API; Stud.IP in

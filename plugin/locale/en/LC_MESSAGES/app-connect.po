@@ -486,3 +486,9 @@ msgstr "Currently %1$s devices with iOS and %2$s with Android are connected."
 
 msgid "Gezählt werden Aufrufe mit dem Zugangstoken der App und Aufrufe der eigenen Routen des Plugins, anonym: ohne Person und ohne einzelnes Gerät, nur mit der Plattform. Die Statistik bleibt %u Tage gespeichert."
 msgstr "Counted are requests with the app's access token and requests to the plugin's own routes, anonymously: without a person and without a single device, only with the platform. The statistics are kept for %u days."
+
+msgid "Als CSV exportieren"
+msgstr "Export as CSV"
+
+msgid "Plattform"
+msgstr "Platform"

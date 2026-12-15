@@ -49,7 +49,7 @@ class ManageController extends PluginController
         $this->retention = UsageRetention::configured();
         $this->periods = UsageReport::periods($this->retention);
         $requested = Request::int('days', 30);
-        $this->days = in_array($requested, $this->periods, true) ? $requested : (end($this->periods) ?: 0);
+        $this->days = UsageReport::period($requested, $this->periods);
         $from = UsageStore::firstDay($this->days, new DateTimeImmutable('today'));
         $store = new UsageStore();
         $this->routes = $store->routes($from);
@@ -69,7 +69,35 @@ class ManageController extends PluginController
                 ));
             }
             Sidebar::get()->addWidget($select);
+
+            $export = new ExportWidget();
+            $export->addLink(
+                $this->_('Als CSV exportieren'),
+                $this->url_for('manage/statistics_csv', ['days' => $this->days]),
+                Icon::create('file-excel')
+            );
+            Sidebar::get()->addWidget($export);
         }
+    }
+
+    /**
+     * The stored rows of the chosen period as CSV, in the format of the
+     * core's exports: UTF-8 with BOM, semicolons, a header row.
+     */
+    public function statistics_csv_action()
+    {
+        $days = UsageReport::period(Request::int('days', 30), UsageReport::periods(UsageRetention::configured()));
+        $today = new DateTimeImmutable('today');
+        $from = UsageStore::firstDay($days, $today);
+        $this->response->add_header('Cache-Control', 'no-store');
+        $this->render_csv(
+            UsageReport::csv(
+                (new UsageStore())->rows($from),
+                [$this->_('Tag'), $this->_('Methode'), $this->_('Route'), $this->_('Status'), $this->_('Plattform'), $this->_('Aufrufe')],
+                ['ios' => 'iOS', 'android' => 'Android', 'none' => $this->_('ohne Gerät')]
+            ),
+            UsageReport::csvFilename($from, $today->format('Y-m-d'))
+        );
     }
 
     public function blocked_action()

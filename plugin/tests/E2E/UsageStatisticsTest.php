@@ -68,6 +68,15 @@ final class UsageStatisticsTest extends E2ETestCase
         self::assertStringContainsString('users/me', $page->body);
         self::assertMatchesRegularExpression('/Verbunden sind zurzeit \d+ Geräte mit iOS/', $page->body);
         self::assertStringNotContainsString('Anna Autorin', $page->body, 'the statistics name no person');
+        self::assertStringContainsString('Als CSV exportieren', $page->body);
+
+        $csv = self::request('GET', self::url('plugins.php/appconnect/manage/statistics_csv?days=7'), null, [], $this->cookieJar);
+        self::assertSame(200, $csv->status);
+        self::assertStringStartsWith('text/csv', (string) $csv->header('Content-Type'));
+        self::assertMatchesRegularExpression('/attachment;.*app-connect-statistik-\d{4}-\d\d-\d\d-bis-\d{4}-\d\d-\d\d\.csv/', (string) $csv->header('Content-Disposition'));
+        self::assertStringStartsWith("\xEF\xBB\xBFTag;Methode;Route;Status;Plattform;Aufrufe", $csv->body);
+        self::assertMatchesRegularExpression('~\n\d{4}-\d\d-\d\d;GET;"?/v1/users/me"?;200;iOS;\d+~', $csv->body);
+        self::assertStringNotContainsString('Anna Autorin', $csv->body);
     }
 
     /** @return array{routes: list<array<string, mixed>>} */
