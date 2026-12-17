@@ -6,6 +6,18 @@ Alle nennenswerten Änderungen an diesem Projekt stehen in dieser Datei. Das For
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/).
 
+## [1.2.3] – 2026-12-17
+
+### Behoben
+
+- `APP_CONNECT_WEB_LOGIN_PRIVILEGED` wirkt jetzt auf die gesamte App-Verbindung von admin-
+  und root-Konten, nicht mehr nur auf die Anmeldung im Web. Aus (Vorgabe) blendet den
+  Profileintrag „Stud.App Verbindung“ aus, lehnt die Kopplung ab und trennt bereits
+  verbundene Geräte dieser Konten an der JSON:API (`403 app-connect-access-privileged`) und
+  beim Token-Refresh. Die Sperre ist umkehrbar: wieder eingeschaltet, arbeiten dieselben
+  Tokens weiter. Bisher zeigte das Profil trotz „Aus“ einen QR-Code, und eine Verbindung war
+  möglich (#60).
+
 ## [1.2.2] – 2026-12-15
 
 ### Neu
@@ -288,6 +300,17 @@ Erste veröffentlichte Version.
 All notable changes to this project are documented in this file. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
+
+### [1.2.3] – 2026-12-17
+
+#### Fixed
+
+- `APP_CONNECT_WEB_LOGIN_PRIVILEGED` now governs the whole app connection of admin and root
+  accounts, not only the web login. Off (the default) hides the profile entry "Stud.App
+  Verbindung", refuses pairing, and cuts already connected devices of these accounts at the
+  JSON:API (`403 app-connect-access-privileged`) and on the token refresh. The block is
+  reversible: switched back on, the same tokens keep working. Until now the profile showed a
+  QR code despite "off", and a connection was possible (#60).
 
 ### [1.2.2] – 2026-12-15
 

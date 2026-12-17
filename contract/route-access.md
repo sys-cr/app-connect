@@ -41,3 +41,10 @@ A person root has blocked for the app gets `403 app-connect-access-blocked` for 
 request with a token of the app client at the JSON:API, core routes included; the token is
 revoked with that answer. Pairing, refresh and the web login refuse the person as a locked
 account (`invalid_grant`).
+
+Where the operator keeps admin and root out of the app
+(`APP_CONNECT_WEB_LOGIN_PRIVILEGED` off, the default), a token of such an account gets
+`403 app-connect-access-privileged` for any request at the JSON:API, core routes included,
+and pairing, refresh and the web login refuse it. Unlike a block this is a reversible
+policy: the token is not revoked, so turning the switch back on lets the same token work
+again. The profile entry "Stud.App Verbindung" is hidden for these accounts as well.

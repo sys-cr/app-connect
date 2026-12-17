@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace AppConnect\WebLogin;
 
 use AppConnect\Account\AccountGate;
+use AppConnect\Account\PrivilegedAccess;
 use AppConnect\Devices\DeviceRecord;
 use AppConnect\Devices\TokenLedger;
 use AppConnect\Runtime;
@@ -52,7 +53,7 @@ final class WebSignIn
      */
     public static function roleMayUseWebLogin(string $perms, bool $privilegedAllowed): bool
     {
-        return $privilegedAllowed || !in_array($perms, ['admin', 'root'], true);
+        return PrivilegedAccess::roleMayUse($perms, $privilegedAllowed);
     }
 
     /**

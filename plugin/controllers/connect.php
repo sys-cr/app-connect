@@ -6,6 +6,7 @@
 declare(strict_types=1);
 
 use AppConnect\Account\AppBlockList;
+use AppConnect\Account\PrivilegedAccess;
 use AppConnect\Attribution;
 use AppConnect\Connect\ConnectLink;
 use AppConnect\Devices\DeviceService;
@@ -46,6 +47,12 @@ class ConnectController extends PluginController
         $this->settings = Runtime::settings();
         if (!$this->settings->isConnected() || !$this->settings->isProfileEntryEnabled()) {
             throw new AccessDeniedException($this->_('Die Verbindung mit der App ist an dieser Hochschule nicht eingeschaltet.'));
+        }
+        // admin and root may connect only when the operator allows privileged
+        // accounts (APP_CONNECT_WEB_LOGIN_PRIVILEGED). Second layer behind the
+        // hidden navigation entry: it also stops a direct URL and the actions.
+        if (!PrivilegedAccess::allows(User::findCurrent())) {
+            throw new AccessDeniedException($this->_('Konten mit den Rollen Admin oder Root können die App an dieser Hochschule nicht verbinden.'));
         }
         $this->userId = (string) User::findCurrent()?->id;
         $this->devices = new DeviceService(new TokenLedger(), (string) $this->settings->clientId());

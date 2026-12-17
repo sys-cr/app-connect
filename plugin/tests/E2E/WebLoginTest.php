@@ -66,15 +66,61 @@ final class WebLoginTest extends E2ETestCase
 
     public function testRootGetsNoWebLoginUnlessPrivilegedAccountsAreAllowed(): void
     {
-        $tokens = self::pair(self::ROOT);
-
-        $refused = $this->openLink($tokens['access_token']);
-        self::assertStringContainsString('abgelaufen oder ungültig', $refused->body);
-        self::assertStringNotContainsString('anmelden?', $refused->body);
-
+        // With privileged accounts allowed, root pairs and the web login works.
         self::helper('config', 'APP_CONNECT_WEB_LOGIN_PRIVILEGED', 'true');
+        $tokens = self::pair(self::ROOT);
         $allowed = $this->openLink($tokens['access_token']);
         self::assertStringContainsString('anmelden?', $allowed->body);
+
+        // Switched off, the root token no longer reaches the web-login route
+        // either: the request gate refuses it like any other call (#60).
+        self::helper('config', 'APP_CONNECT_WEB_LOGIN_PRIVILEGED', 'false');
+        $refused = self::request('POST', self::url('jsonapi.php/v1/app-connect/web-login'), '{}', [
+            'Content-Type: application/json',
+            'Authorization: Bearer ' . $tokens['access_token'],
+        ]);
+        self::assertSame(403, $refused->status, $refused->body);
+        self::assertSame('app-connect-access-privileged', $refused->json()['errors'][0]['code']);
+    }
+
+    public function testRootCannotPairOrOpenTheProfileUnlessPrivilegedAccountsAreAllowed(): void
+    {
+        // Switch off (the default): a root pairing code is refused at the token
+        // endpoint, so no device connects (#60).
+        $refused = self::redeem(self::pairingCode(self::ROOT), self::deviceId());
+        self::assertOAuthError('invalid_grant', $refused);
+
+        // And the profile entry's page is denied for root: no QR, no code.
+        self::helper('config', 'APP_CONNECT_WEB_LOGIN_PRIVILEGED', 'true');
+        $cookieJar = (string) tempnam(sys_get_temp_dir(), 'app-connect-e2e');
+        try {
+            self::signInAsRoot($cookieJar);
+            self::helper('config', 'APP_CONNECT_WEB_LOGIN_PRIVILEGED', 'false');
+            $denied = self::request('GET', self::url('plugins.php/appconnect/connect'), null, [], $cookieJar);
+            self::assertSame(403, $denied->status, $denied->body);
+        } finally {
+            @unlink($cookieJar);
+        }
+    }
+
+    public function testAPairedRootLosesAppAccessWhenPrivilegedAccountsAreTurnedOff(): void
+    {
+        // Pair root while privileged accounts are allowed; the token reaches the API.
+        self::helper('config', 'APP_CONNECT_WEB_LOGIN_PRIVILEGED', 'true');
+        $tokens = self::pair(self::ROOT);
+        self::assertSame(200, self::me($tokens['access_token'])->status);
+
+        // Turn it off: the existing token is refused at the JSON:API, the refresh fails (#60).
+        self::helper('config', 'APP_CONNECT_WEB_LOGIN_PRIVILEGED', 'false');
+        $refused = self::me($tokens['access_token']);
+        self::assertSame(403, $refused->status, $refused->body);
+        self::assertSame('app-connect-access-privileged', $refused->json()['errors'][0]['code']);
+        self::assertRefreshRefused(self::refresh($tokens['refresh_token']));
+
+        // Reversible: back on, the same tokens work again, so the refusal did not revoke them.
+        self::helper('config', 'APP_CONNECT_WEB_LOGIN_PRIVILEGED', 'true');
+        self::assertSame(200, self::me($tokens['access_token'])->status, 'the token was refused, not revoked');
+        self::assertSame(200, self::refresh($tokens['refresh_token'])->status, 'the refresh works again');
     }
 
     public function testAWebLoginNeedsTheTokenOfTheApp(): void

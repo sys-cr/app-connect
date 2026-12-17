@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace AppConnect\OAuth2;
 
 use AppConnect\Account\AccountGate;
+use AppConnect\Account\PrivilegedAccess;
 use AppConnect\Connect\PairingCode;
 use AppConnect\Devices\DeviceInput;
 use AppConnect\Devices\DeviceRecord;
@@ -132,6 +133,7 @@ final class PairingGrant extends AbstractGrant
 
     private function mayConnect(string $userId): bool
     {
-        return AccountGate::mayUseApp(\User::find($userId));
+        $user = \User::find($userId);
+        return AccountGate::mayUseApp($user) && PrivilegedAccess::allows($user);
     }
 }

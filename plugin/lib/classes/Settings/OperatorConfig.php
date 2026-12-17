@@ -125,7 +125,7 @@ final class OperatorConfig
             self::FEATURE_WEB_LOGIN => ['type' => 'boolean', 'value' => true, 'description' =>
                 'Öffnet Stud.IP-Seiten aus der App ohne erneute Anmeldung im Browser (einmaliger Link, 60 Sekunden gültig). Ein zweiter Faktor des Identity Providers wird dabei nicht abgefragt.'],
             self::WEB_LOGIN_PRIVILEGED => ['type' => 'boolean', 'value' => false, 'description' =>
-                'Erlaubt die Anmeldung im Web aus der App auch für Konten mit den Rollen admin und root. Aus (Vorgabe): Diese Konten melden sich im Browser wie gewohnt an.'],
+                'Erlaubt Konten mit den Rollen admin und root, die App zu verbinden und sich aus der App im Web anzumelden. Aus (Vorgabe): kein Eintrag „Stud.App Verbindung“ im Profil, keine Kopplung, kein Web-Login aus der App; Anmeldung im Browser wie gewohnt.'],
             self::FEATURE_ICAL_KEY => ['type' => 'boolean', 'value' => true, 'description' =>
                 'Kalender aus der App abonnieren: die App holt den iCal-Schlüssel der Person und übergibt die webcal-Adresse an den Systemkalender. Wer den Schlüssel kennt, kann den Kalender lesen. Ausgeschaltet bleibt der Weg über die Kalender-Seite im Browser.'],
             self::FEATURE_USER_EVENTS => ['type' => 'boolean', 'value' => true, 'description' =>
