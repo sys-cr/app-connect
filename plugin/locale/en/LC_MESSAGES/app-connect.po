@@ -492,3 +492,6 @@ msgstr "Export as CSV"
 
 msgid "Plattform"
 msgstr "Platform"
+
+msgid "Konten mit den Rollen Admin oder Root können die App an dieser Hochschule nicht verbinden."
+msgstr "Accounts with the admin or root role cannot connect the app at this institution."

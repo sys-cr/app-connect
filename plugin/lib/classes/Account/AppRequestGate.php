@@ -39,6 +39,7 @@ use Slim\Routing\RouteContext;
 final class AppRequestGate
 {
     public const BLOCKED_CODE = 'app-connect-access-blocked';
+    public const PRIVILEGED_CODE = 'app-connect-access-privileged';
 
     public static function apply(): void
     {
@@ -55,7 +56,10 @@ final class AppRequestGate
             return;
         }
         if ($claims !== null && self::isBlocked($claims)) {
-            self::refuseAndExit();
+            self::refuseAndExit(self::BLOCKED_CODE, 'App access is blocked for this account');
+        }
+        if ($claims !== null && self::privilegedRefused($claims)) {
+            self::refuseAndExit(self::PRIVILEGED_CODE, 'App access needs the operator to allow privileged accounts');
         }
         self::count($claims);
     }
@@ -118,6 +122,22 @@ final class AppRequestGate
         return true;
     }
 
+    /**
+     * Whether the person is admin or root while the operator keeps privileged
+     * accounts out of the app (APP_CONNECT_WEB_LOGIN_PRIVILEGED off). Unlike a
+     * block, this does not revoke the token: it is a reversible policy, so
+     * turning the switch back on lets the device work again. A failure here
+     * never refuses the request.
+     */
+    private static function privilegedRefused(AccessTokenClaims $claims): bool
+    {
+        try {
+            return !PrivilegedAccess::allows(\User::find($claims->userId));
+        } catch (\Throwable $exception) {
+            return false;
+        }
+    }
+
     private static function count(?AccessTokenClaims $claims): void
     {
         try {
@@ -174,15 +194,15 @@ final class AppRequestGate
         return $route instanceof RouteInterface ? $route->getPattern() : null;
     }
 
-    private static function refuseAndExit(): never
+    private static function refuseAndExit(string $code, string $title): never
     {
         http_response_code(403);
         header('Content-Type: application/vnd.api+json');
         header('Cache-Control: no-store');
         echo json_encode(['errors' => [[
             'status' => '403',
-            'code' => self::BLOCKED_CODE,
-            'title' => 'App access is blocked for this account',
+            'code' => $code,
+            'title' => $title,
         ]]]);
         exit;
     }

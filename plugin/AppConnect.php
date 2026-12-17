@@ -9,6 +9,7 @@ require_once __DIR__ . '/bootstrap.php';
 
 use AppConnect\Account\AdminUserSidebar;
 use AppConnect\Account\AppRequestGate;
+use AppConnect\Account\PrivilegedAccess;
 use AppConnect\Devices\DeviceRetention;
 use AppConnect\OAuth2\ClientProvisioner;
 use AppConnect\OAuth2\CoreRefreshGuard;
@@ -86,7 +87,14 @@ class AppConnect extends StudIPPlugin implements SystemPlugin, JsonApiPlugin, Pr
                 new Navigation($this->_('Stud.App'), PluginEngine::getURL($this, [], 'manage/statistics'))
             );
         }
-        if ($perm->have_perm('autor') && Navigation::hasItem('/profile/settings') && $this->profileEntryIsOn()) {
+        // admin and root only see the entry when the operator allows privileged
+        // accounts in the app (APP_CONNECT_WEB_LOGIN_PRIVILEGED); otherwise the
+        // entry stays hidden and pairing is refused in the controller.
+        $mayConnect = PrivilegedAccess::roleMayUse(
+            (string) ($GLOBALS['user']->perms ?? ''),
+            PrivilegedAccess::privilegedAllowed()
+        );
+        if ($perm->have_perm('autor') && $mayConnect && Navigation::hasItem('/profile/settings') && $this->profileEntryIsOn()) {
             $entry = new Navigation($this->_('Stud.App Verbindung'), PluginEngine::getURL($this, [], 'connect'));
             if (Navigation::hasItem('/profile/settings/oauth2')) {
                 Navigation::insertItem(self::NAVIGATION_PATH, $entry, 'oauth2');
