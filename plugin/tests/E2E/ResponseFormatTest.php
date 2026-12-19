@@ -40,9 +40,15 @@ final class ResponseFormatTest extends E2ETestCase
         ]);
         self::assertSame(422, $error->status, $error->body);
         self::assertSame('application/vnd.api+json', $error->header('Content-Type'));
+        $document = $error->json();
+        self::assertCount(1, $document['errors']);
+        $entry = $document['errors'][0];
+        // A problem carries a random reference in its id (the app can show it).
+        self::assertMatchesRegularExpression('/^[0-9a-f]{10}$/', (string) ($entry['id'] ?? ''));
+        unset($entry['id']);
         self::assertSame(
-            ['errors' => [['status' => '422', 'code' => 'app-connect-invalid-device', 'title' => 'device-id, device-name and platform are required']]],
-            $error->json()
+            ['status' => '422', 'code' => 'app-connect-invalid-device', 'title' => 'device-id, device-name and platform are required'],
+            $entry
         );
 
         $revoke = self::request('POST', self::url('jsonapi.php/v1/app-connect/revoke'), ['client_id' => 'other', 'token' => 'x']);

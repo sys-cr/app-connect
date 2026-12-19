@@ -220,6 +220,21 @@ switch ($args[0] ?? '') {
             'SELECT `method`, `route`, `status`, `platform`, `calls` FROM `app_connect_usage` WHERE `day` = CURDATE() ORDER BY `route`, `method`, `status`'
         )]);
         break;
+    case 'breakdown':
+        // The counts of today broken down by reason.
+        out(['rows' => DBManager::get()->fetchAll(
+            'SELECT `method`, `route`, `status`, `reason`, `platform`, `calls` FROM `app_connect_usage`
+              WHERE `day` = CURDATE() ORDER BY `route`, `method`, `status`, `reason`'
+        )]);
+        break;
+    case 'errors':
+        // The anonymous error log, newest first.
+        out(['errors' => DBManager::get()->fetchAll(
+            'SELECT `at`, `method`, `route`, `status`, `reason`, `platform`, `app_version`,
+                    `core_version`, `plugin_version`, `title`, `reference`
+               FROM `app_connect_errors` ORDER BY `at` DESC, `id` DESC'
+        )]);
+        break;
     case 'block':
         // Only the entry, without ending the tokens: what a token issued after the block meets.
         DBManager::get()->execute(

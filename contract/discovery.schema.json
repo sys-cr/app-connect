@@ -19,7 +19,18 @@
         "jsonApiUrl": { "$ref": "#/$defs/instanceUrl" },
         "studipVersion": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+" },
         "pluginVersion": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+" },
-        "locale": { "type": "string", "pattern": "^[a-z]{2}_[A-Z]{2}$" }
+        "locale": { "type": "string", "pattern": "^[a-z]{2}_[A-Z]{2}$" },
+        "disclaimer": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "A notice the operator configured (e.g. that the app is a third-party application), shown once in the app and confirmed; re-shown when 'version' changes. Left out when no notice is configured.",
+          "required": ["de", "en", "version"],
+          "properties": {
+            "de": { "type": "string", "minLength": 1, "maxLength": 2000 },
+            "en": { "type": "string", "minLength": 1, "maxLength": 2000 },
+            "version": { "type": "string", "minLength": 1, "maxLength": 64 }
+          }
+        }
       }
     },
     "oauth2": {

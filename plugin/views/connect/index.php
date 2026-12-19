@@ -12,8 +12,12 @@
  * @var string $index_url
  * @var array{landing_url: string, expires_in: int}|null $new_code
  * @var array{configured: ?string, status: ?\AppConnect\Logo\StoredLogo, messages: list<array{0: string, 1: string}>, preview: ?string}|null $logo for root, see views/logo/_box.php
+ * @var ?string $disclaimer the operator's free notice (e.g. "third-party app"), shown when set
  */
 ?>
+<? if ($disclaimer) : ?>
+    <?= MessageBox::info(htmlReady($disclaimer)) ?>
+<? endif ?>
 <? if ($blocked) : ?>
     <?= MessageBox::info($_('Ihr Zugang zur Stud.App ist an dieser Hochschule gesperrt. Stud.IP im Browser können Sie weiter nutzen. Fragen dazu beantwortet der Support Ihrer Hochschule.')) ?>
 <? endif ?>

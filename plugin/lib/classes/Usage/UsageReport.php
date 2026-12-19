@@ -40,10 +40,11 @@ final class UsageReport
 
     /**
      * The rows of the CSV export, header first. The platform is written as
-     * a word; an empty route (no route matched) stays empty.
+     * a word; an empty route (no route matched) and an empty reason stay
+     * empty.
      *
-     * @param list<array{day: string, method: string, route: string, status: int, platform: string, calls: int}> $rows
-     * @param list<string> $header six column names
+     * @param list<array{day: string, method: string, route: string, status: int, reason: string, platform: string, calls: int}> $rows
+     * @param list<string> $header seven column names
      * @param array{ios: string, android: string, none: string} $platforms
      * @return list<list<string|int>>
      */
@@ -56,6 +57,7 @@ final class UsageReport
                 $row['method'],
                 $row['route'],
                 $row['status'],
+                $row['reason'],
                 $platforms[$row['platform']] ?? $platforms['none'],
                 $row['calls'],
             ];

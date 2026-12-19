@@ -51,6 +51,8 @@ final class ConfigBackedSettingsStore implements SettingsStore
                 'name' => OperatorConfig::INSTANCE_NAME,
                 'shortName' => OperatorConfig::INSTANCE_SHORT_NAME,
                 'supportEmail' => OperatorConfig::SUPPORT_EMAIL,
+                'disclaimer' => OperatorConfig::DISCLAIMER,
+                'disclaimerEn' => OperatorConfig::DISCLAIMER_EN,
             ], $array),
             Settings::PRIVACY_POLICY_URL => $this->config->set(
                 OperatorConfig::PRIVACY_POLICY_URL,
@@ -72,6 +74,8 @@ final class ConfigBackedSettingsStore implements SettingsStore
             'name' => $this->text(OperatorConfig::INSTANCE_NAME),
             'shortName' => $this->text(OperatorConfig::INSTANCE_SHORT_NAME),
             'supportEmail' => OperatorConfig::isEmail($email) ? $email : null,
+            'disclaimer' => $this->text(OperatorConfig::DISCLAIMER),
+            'disclaimerEn' => $this->text(OperatorConfig::DISCLAIMER_EN),
         ], static fn (?string $value): bool => $value !== null);
         return $instance === [] ? null : $instance;
     }

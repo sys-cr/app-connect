@@ -75,7 +75,12 @@ class ConnectController extends PluginController
         $this->status_url = $this->url_for('connect/status');
         $this->index_url = $this->url_for('connect/index');
         $this->new_code = $this->new_code ?? null;
-        $supportEmail = $this->settings->arrayValue(Settings::INSTANCE)['supportEmail'] ?? null;
+        $instance = $this->settings->arrayValue(Settings::INSTANCE);
+        $disclaimerDe = is_string($instance['disclaimer'] ?? null) ? $instance['disclaimer'] : null;
+        $disclaimerEn = is_string($instance['disclaimerEn'] ?? null) ? $instance['disclaimerEn'] : null;
+        $english = str_starts_with((string) ($GLOBALS['user']->preferred_language ?? ''), 'en');
+        $this->disclaimer = ($english && $disclaimerEn !== null) ? $disclaimerEn : $disclaimerDe;
+        $supportEmail = $instance['supportEmail'] ?? null;
         if ($GLOBALS['perm']->have_perm('root') && !is_string($supportEmail)) {
             PageLayout::postInfo(htmlReady(Help::missingSupportAddress()));
         }

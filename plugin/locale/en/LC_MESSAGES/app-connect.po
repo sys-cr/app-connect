@@ -394,9 +394,6 @@ msgstr "Counting the app's requests is switched off (APP_CONNECT_STATISTICS_RETE
 msgid "Überblick"
 msgstr "Overview"
 
-msgid "Letzte %1$u Tage: %2$s Aufrufe der App, davon %3$s mit Fehler (Status 400 und höher)."
-msgstr "Last %1$u days: %2$s requests of the app, %3$s of them failed (status 400 and up)."
-
 msgid "Aufrufe nach Art"
 msgstr "Requests by kind"
 
@@ -495,3 +492,72 @@ msgstr "Platform"
 
 msgid "Konten mit den Rollen Admin oder Root können die App an dieser Hochschule nicht verbinden."
 msgstr "Accounts with the admin or root role cannot connect the app at this institution."
+
+msgid "In den letzten %1$u Tagen neu gekoppelt: %2$s mit iOS und %3$s mit Android."
+msgstr "Newly connected in the last %1$u days: %2$s with iOS and %3$s with Android."
+
+msgid "Summe"
+msgstr "Total"
+
+msgid "Aufrufe nach Route, Status und Grund"
+msgstr "Calls by route, status and reason"
+
+msgid "Grund"
+msgstr "Reason"
+
+msgid "Einordnung"
+msgstr "Category"
+
+msgid "ok"
+msgstr "ok"
+
+msgid "korrekt abgelehnt"
+msgstr "correctly refused"
+
+msgid "Fehler"
+msgstr "error"
+
+msgid "unklar"
+msgstr "unclear"
+
+msgid "Fehler-Log"
+msgstr "Error log"
+
+msgid "App %s"
+msgstr "App %s"
+
+msgid "Stud.IP %s"
+msgstr "Stud.IP %s"
+
+msgid "Plugin %s"
+msgstr "Plugin %s"
+
+msgid "Die Zählung der App-Aufrufe ist ausgeschaltet (APP_CONNECT_STATISTICS_RETENTION_DAYS ist 0). Es wird nichts protokolliert."
+msgstr "Counting of app requests is switched off (APP_CONNECT_STATISTICS_RETENTION_DAYS is 0). Nothing is logged."
+
+msgid "Hier stehen die App-Aufrufe, die wahrscheinlich ein Problem sind: Serverfehler (5xx) des Kerns oder des Plugins und Aufrufe, die das Plugin wegen falscher Angaben der App abgelehnt hat. Korrekt abgelehnte Aufrufe (etwa ein ausgeschaltetes Feature) und sonstige 4xx der Kernrouten stehen nur in der Statistik, nicht hier."
+msgstr "These are the app requests that are likely a problem: server errors (5xx) of the core or the plugin, and requests the plugin refused because the app sent something wrong. Correctly refused requests (such as a switched-off feature) and other 4xx of the core routes are only in the statistics, not here."
+
+msgid "Protokolliert wird anonym: ohne Person, ohne einzelnes Gerät, ohne Token. Die Referenz zeigt die App der nutzenden Person an; damit lässt sich eine gemeldete Störung hier wiederfinden."
+msgstr "Logging is anonymous: without a person, without a single device, without a token. The app shows the reference to the person using it, so a reported problem can be found again here."
+
+msgid "Gespeichert bleibt der Log %1$u Tage. Zurzeit sind %2$s Einträge gespeichert."
+msgstr "The log is kept for %1$u days. %2$s entries are stored right now."
+
+msgid "Abgelehnte und fehlgeschlagene Aufrufe"
+msgstr "Refused and failed calls"
+
+msgid "Zeitpunkt"
+msgstr "Time"
+
+msgid "Ursache"
+msgstr "Cause"
+
+msgid "Versionen"
+msgstr "Versions"
+
+msgid "Referenz"
+msgstr "Reference"
+
+msgid "Es sind keine Fehler protokolliert."
+msgstr "No errors are logged."

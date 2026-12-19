@@ -28,6 +28,18 @@ final class ConnectPageTest extends E2ETestCase
         @unlink($this->cookieJar);
     }
 
+    public function testTheConfiguredDisclaimerShowsOnThePage(): void
+    {
+        $notice = 'Die Stud.App ist eine Drittanwendung und keine Einrichtung der Hochschule.';
+        self::assertStringNotContainsString($notice, $this->page()->body, 'no notice without configuration');
+        self::helper('config', 'APP_CONNECT_DISCLAIMER', $notice);
+        try {
+            self::assertStringContainsString($notice, $this->page()->body);
+        } finally {
+            self::helper('config', 'APP_CONNECT_DISCLAIMER', '');
+        }
+    }
+
     public function testTheLogoBoxFollowsAnUploadAndItsRemoval(): void
     {
         $page = $this->page();

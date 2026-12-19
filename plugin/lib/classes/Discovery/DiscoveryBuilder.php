@@ -112,7 +112,29 @@ final class DiscoveryBuilder
         if (preg_match('/^[a-z]{2}_[A-Z]{2}$/', $instance->locale) === 1) {
             $block['locale'] = $instance->locale;
         }
+        $disclaimer = self::disclaimerBlock($configured);
+        if ($disclaimer !== null) {
+            $block['disclaimer'] = $disclaimer;
+        }
         return $block;
+    }
+
+    /**
+     * The disclaimer for the app in both languages, plus a version that changes
+     * with the text so the app re-asks for confirmation after a change. Null
+     * when the German text is empty; English falls back to German.
+     *
+     * @param array<string, mixed> $configured
+     * @return array{de: string, en: string, version: string}|null
+     */
+    private static function disclaimerBlock(array $configured): ?array
+    {
+        $de = self::text($configured['disclaimer'] ?? null, 2000);
+        if ($de === null) {
+            return null;
+        }
+        $en = self::text($configured['disclaimerEn'] ?? null, 2000) ?? $de;
+        return ['de' => $de, 'en' => $en, 'version' => substr(sha1($de . "\0" . $en), 0, 12)];
     }
 
     /** @return array<string, array<string, int|string>|false> */
