@@ -9,11 +9,24 @@
  * @var int $total
  * @var int $failed
  * @var list<array{method: string, route: string, calls: int, errors: int}> $routes
+ * @var list<array{method: string, route: string, status: int, reason: string, calls: int}> $breakdown
  * @var list<array{status: int, calls: int}> $statuses
  * @var list<array{day: string, ios: int, android: int, other: int, total: int}> $day_rows
  * @var array{ios: int, android: int} $connected devices connected right now
+ * @var array{ios: int, android: int} $newly devices newly paired in the period
  */
 $number = static fn (int $value): string => number_format($value, 0, ',', '.');
+$reasonLabel = static fn (string $reason): string => $reason === ''
+    ? ''
+    : (string) preg_replace('/^app-connect-/', '', $reason);
+$categoryLabel = static function (int $status, string $reason) use ($_): string {
+    return match (\AppConnect\Usage\Classification::of($status, $reason)) {
+        \AppConnect\Usage\Classification::OK => $_('ok'),
+        \AppConnect\Usage\Classification::REFUSED => $_('korrekt abgelehnt'),
+        \AppConnect\Usage\Classification::ERROR => $_('Fehler'),
+        default => $_('unklar'),
+    };
+};
 ?>
 <? if ($retention === 0) : ?>
     <?= MessageBox::info($_('Die Zählung der App-Aufrufe ist ausgeschaltet (APP_CONNECT_STATISTICS_RETENTION_DAYS ist 0).')) ?>
@@ -23,18 +36,18 @@ $number = static fn (int $value): string => number_format($value, 0, ',', '.');
     <header><h2 style="<?= \AppConnect\ContentBox::HEADING_STYLE ?>"><?= $_('Überblick') ?></h2></header>
     <section>
         <p>
-            <?= sprintf(
-                htmlReady($_('Letzte %1$u Tage: %2$s Aufrufe der App, davon %3$s mit Fehler (Status 400 und höher).')),
-                $days,
-                $number($total),
-                $number($failed)
-            ) ?>
-        </p>
-        <p>
             <?= htmlReady(sprintf(
                 $_('Verbunden sind zurzeit %1$s Geräte mit iOS und %2$s mit Android.'),
                 $number($connected['ios']),
                 $number($connected['android'])
+            )) ?>
+        </p>
+        <p>
+            <?= htmlReady(sprintf(
+                $_('In den letzten %1$u Tagen neu gekoppelt: %2$s mit iOS und %3$s mit Android.'),
+                $days,
+                $number($newly['ios']),
+                $number($newly['android'])
             )) ?>
         </p>
         <p>
@@ -69,6 +82,50 @@ $number = static fn (int $value): string => number_format($value, 0, ',', '.');
             </td>
             <td class="actions"><?= $number($row['calls']) ?></td>
             <td class="actions"><?= $number($row['errors']) ?></td>
+        </tr>
+    <? endforeach ?>
+    </tbody>
+    <? if ($routes) : ?>
+    <tfoot>
+        <tr>
+            <th colspan="2"><?= $_('Summe') ?></th>
+            <td class="actions"><?= $number($total) ?></td>
+            <td class="actions"><?= $number($failed) ?></td>
+        </tr>
+    </tfoot>
+    <? endif ?>
+</table>
+
+<table class="default">
+    <caption><?= $_('Aufrufe nach Route, Status und Grund') ?></caption>
+    <thead>
+        <tr>
+            <th><?= $_('Methode') ?></th>
+            <th><?= $_('Route') ?></th>
+            <th><?= $_('Status') ?></th>
+            <th><?= $_('Grund') ?></th>
+            <th><?= $_('Einordnung') ?></th>
+            <th class="actions"><?= $_('Aufrufe') ?></th>
+        </tr>
+    </thead>
+    <tbody>
+    <? if (!$breakdown) : ?>
+        <tr><td colspan="6"><?= $_('Im Zeitraum wurde nichts gezählt.') ?></td></tr>
+    <? endif ?>
+    <? foreach ($breakdown as $row) : ?>
+        <tr>
+            <td><?= htmlReady($row['method']) ?></td>
+            <td>
+                <? if ($row['route'] === '') : ?>
+                    <?= $_('keine passende Route') ?>
+                <? else : ?>
+                    <code><?= htmlReady($row['route']) ?></code>
+                <? endif ?>
+            </td>
+            <td><?= $row['status'] === 0 ? $_('unbekannt') : (int) $row['status'] ?></td>
+            <td><?= $row['reason'] === '' ? '' : '<code>' . htmlReady($reasonLabel($row['reason'])) . '</code>' ?></td>
+            <td><?= htmlReady($categoryLabel($row['status'], $row['reason'])) ?></td>
+            <td class="actions"><?= $number($row['calls']) ?></td>
         </tr>
     <? endforeach ?>
     </tbody>

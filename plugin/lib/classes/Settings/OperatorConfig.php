@@ -42,6 +42,8 @@ final class OperatorConfig
     public const FEATURE_ICAL_KEY = 'APP_CONNECT_FEATURE_ICAL_KEY';
     public const FEATURE_USER_EVENTS = 'APP_CONNECT_FEATURE_USER_EVENTS';
     public const SUPPORT_EMAIL = 'APP_CONNECT_SUPPORT_EMAIL';
+    public const DISCLAIMER = 'APP_CONNECT_DISCLAIMER';
+    public const DISCLAIMER_EN = 'APP_CONNECT_DISCLAIMER_EN';
     public const LOGO_URL = 'APP_CONNECT_LOGO_URL';
     public const ACCENT_COLOR = 'APP_CONNECT_ACCENT_COLOR';
     public const LINK_HOMEPAGE = 'APP_CONNECT_LINK_HOMEPAGE';
@@ -132,6 +134,10 @@ final class OperatorConfig
                 'Liefert der App den Kalender der Person in einem Abruf, mit den Farben der Veranstaltungen wie im Web-Kalender. Ausgeschaltet setzt die App den Kalender aus den Routen des Kerns zusammen.'],
             self::SUPPORT_EMAIL => ['type' => 'string', 'value' => '', 'description' =>
                 'E-Mail-Adresse des Supports der Hochschule für Hilfe und Meldungen von Inhalten in der App. Bitte eintragen: Ohne Adresse gehen Meldungen an support@studapp2.de (Projekt Stud.App).'],
+            self::DISCLAIMER => ['type' => 'string', 'value' => '', 'description' =>
+                'Freier Hinweistext (deutsch) auf der Seite „Stud.App Verbindung" und in der App, z. B. dass die Stud.App eine Drittanwendung und kein Angebot der Hochschule ist. Leer: kein Hinweis.'],
+            self::DISCLAIMER_EN => ['type' => 'string', 'value' => '', 'description' =>
+                'Englische Fassung des Hinweistextes. Leer: Es wird der deutsche Text verwendet.'],
             self::LOGO_URL => ['type' => 'string', 'value' => '', 'description' =>
                 'Adresse des Hochschul-Logos für die App, beginnend mit https://. Das Bild wird vom Plugin abgerufen und auf diesem Server ausgeliefert; PNG, JPEG oder WebP, höchstens 512 KB, 32 bis 2048 Pixel je Seite.'],
             self::ACCENT_COLOR => ['type' => 'string', 'value' => '', 'description' =>

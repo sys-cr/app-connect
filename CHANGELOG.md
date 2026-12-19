@@ -6,6 +6,41 @@ Alle nennenswerten Änderungen an diesem Projekt stehen in dieser Datei. Das For
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/).
 
+## [1.3.0] – 2026-12-19
+
+Diese Version bündelt mehrere Erweiterungen rund um Transparenz, Statistik und Fehlersuche
+(#60 ist bereits mit 1.2.3 erschienen).
+
+### Neu
+
+- Konfigurierbarer Hinweistext auf der Seite „Stud.App Verbindung“ (`APP_CONNECT_DISCLAIMER`,
+  zweisprachig mit `APP_CONNECT_DISCLAIMER_EN`): Eine Hochschule kann damit klarstellen, dass
+  die Stud.App eine Drittanwendung und kein Angebot der Hochschule ist. Leer: kein Hinweis. Der
+  Text wird der App über die Discovery mitgegeben, damit sie ihn bei der ersten Nutzung einmalig
+  anzeigen und bestätigen lassen kann (#62, #66).
+- Die Statistik der App-Aufrufe (Admin → System → Stud.App) schlüsselt Aufrufe jetzt nach
+  Route, Status und Grund auf und ordnet sie ein (ok, korrekt abgelehnt, Fehler, unklar), damit
+  erkennbar wird, ob ein 4xx/5xx ein echtes Instanz-Problem oder eine korrekt abgelehnte Anfrage
+  ist. Der Grund ist der Fehlercode des Plugins; Kernrouten zeigen nur den Status (#65).
+- Neuer anonymer Fehler-Log (eigene Unterseite): ein Eintrag je Aufruf, der wahrscheinlich ein
+  Problem ist (5xx sowie vom Plugin wegen falscher App-Angaben abgelehnte 4xx), mit Zeit,
+  Methode, Route-Schablone, Grund, Plattform, App-, Core- und Plugin-Version, kurzer Ursache und
+  einer zufälligen Referenz, die die App anzeigt. Ohne Person, Gerät oder Token. Aufbewahrung wie
+  die Statistik (`APP_CONNECT_STATISTICS_RETENTION_DAYS`) (#65).
+- Jeder protokollierte Fehler bekommt eine Referenz, auch ein Kern-5xx ohne Plugin-Fehlercode,
+  und das Plugin schreibt dazu je eine Zeile ins Server-Log (`app-connect error [Referenz]
+  Status Methode Route`). So lässt sich ein gemeldeter Fehler über die Referenz im Server-Log
+  wiederfinden, bei einem Kern-5xx direkt neben dem Stacktrace des Kerns (#65).
+- Die App sendet ihre Version anonym im Kopf `X-App-Version` mit; sie erscheint nur im Fehler-Log
+  und benennt den Build, nicht das Gerät oder die Person (#65).
+
+### Geändert
+
+- Statistik-Seite (Admin → System → Stud.App): Der Überblick nennt jetzt zuerst die aktuell
+  gekoppelten Geräte je Plattform und, wie viele im gewählten Zeitraum neu gekoppelt wurden.
+  Die missverständliche Zeile „Aufrufe der App" entfällt; die Tabelle „Aufrufe nach Art"
+  bekommt eine Summenzeile (#64).
+
 ## [1.2.3] – 2026-12-17
 
 ### Behoben
@@ -300,6 +335,40 @@ Erste veröffentlichte Version.
 All notable changes to this project are documented in this file. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
+
+### [1.3.0] – 2026-12-19
+
+This version bundles several extensions around transparency, statistics and debugging (#60
+already shipped with 1.2.3).
+
+#### Added
+
+- Configurable notice on the "Stud.App Verbindung" page (`APP_CONNECT_DISCLAIMER`, bilingual
+  with `APP_CONNECT_DISCLAIMER_EN`): a university can state that the Stud.App is a third-party
+  application and not an offering of the university. Empty: no notice. The text is announced to
+  the app through the discovery, so the app can show it once on first use and have it confirmed
+  (#62, #66).
+- The statistics of the app's requests (Admin → System → Stud.App) now break requests down by
+  route, status and reason and sort each into a category (ok, correctly refused, error, unclear),
+  so it is visible whether a 4xx/5xx is a real instance problem or a correctly refused request.
+  The reason is the plugin's error code; core routes show only the status (#65).
+- A new anonymous error log (its own sub-page): one row per request that is likely a problem (any
+  5xx, and 4xx the plugin refused because the app sent something wrong), with the time, method,
+  route pattern, reason, platform, app, core and plugin version, a short cause and a random
+  reference the app shows. Without a person, device or token. Kept as long as the statistics
+  (`APP_CONNECT_STATISTICS_RETENTION_DAYS`) (#65).
+- Every logged error gets a reference, a core 5xx without a plugin error code included, and the
+  plugin writes one line per error to the server log (`app-connect error [reference] status
+  method route`). A reported error can thus be found again by its reference in the server log,
+  for a core 5xx right next to the core's stack trace (#65).
+- The app sends its version anonymously in the `X-App-Version` header; it appears only in the
+  error log and names the build, not the device or the person (#65).
+
+#### Changed
+
+- Statistics page (Admin → System → Stud.App): the overview now leads with the currently
+  connected devices per platform and how many were newly connected in the chosen period. The
+  misleading "requests of the app" line is gone; the per-type call table gets a sum row (#64).
 
 ### [1.2.3] – 2026-12-17
 

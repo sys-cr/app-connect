@@ -92,15 +92,15 @@ final class UsageTest extends TestCase
     public function testTheCsvHoldsTheStoredRowsWithAHeaderAndPlatformWords(): void
     {
         self::assertSame([
-            ['Tag', 'Methode', 'Route', 'Status', 'Plattform', 'Aufrufe'],
-            ['2026-12-14', 'GET', '/v1/users/{id}', 200, 'iOS', 3],
-            ['2026-12-14', 'POST', '', 401, 'ohne Gerät', 1],
+            ['Tag', 'Methode', 'Route', 'Status', 'Grund', 'Plattform', 'Aufrufe'],
+            ['2026-12-14', 'GET', '/v1/users/{id}', 200, '', 'iOS', 3],
+            ['2026-12-14', 'GET', '/v1/app-connect/user-events', 422, 'app-connect-invalid-timestamp', 'ohne Gerät', 1],
         ], UsageReport::csv(
             [
-                ['day' => '2026-12-14', 'method' => 'GET', 'route' => '/v1/users/{id}', 'status' => 200, 'platform' => 'ios', 'calls' => 3],
-                ['day' => '2026-12-14', 'method' => 'POST', 'route' => '', 'status' => 401, 'platform' => '', 'calls' => 1],
+                ['day' => '2026-12-14', 'method' => 'GET', 'route' => '/v1/users/{id}', 'status' => 200, 'reason' => '', 'platform' => 'ios', 'calls' => 3],
+                ['day' => '2026-12-14', 'method' => 'GET', 'route' => '/v1/app-connect/user-events', 'status' => 422, 'reason' => 'app-connect-invalid-timestamp', 'platform' => '', 'calls' => 1],
             ],
-            ['Tag', 'Methode', 'Route', 'Status', 'Plattform', 'Aufrufe'],
+            ['Tag', 'Methode', 'Route', 'Status', 'Grund', 'Plattform', 'Aufrufe'],
             ['ios' => 'iOS', 'android' => 'Android', 'none' => 'ohne Gerät']
         ));
         self::assertSame(

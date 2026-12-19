@@ -8,6 +8,7 @@ declare(strict_types=1);
 use AppConnect\Account\AppBlockList;
 use AppConnect\Attribution;
 use AppConnect\Runtime;
+use AppConnect\Usage\ErrorLog;
 use AppConnect\Usage\UsageReport;
 use AppConnect\Usage\UsageRetention;
 use AppConnect\Usage\UsageStore;
@@ -39,6 +40,8 @@ class ManageController extends PluginController
         $views = new ViewsWidget();
         $views->addLink($this->_('Statistik'), $this->url_for('manage/statistics'))
             ->setActive($action === 'statistics');
+        $views->addLink($this->_('Fehler-Log'), $this->url_for('manage/errors'))
+            ->setActive($action === 'errors');
         $views->addLink($this->_('Gesperrte Personen'), $this->url_for('manage/blocked'))
             ->setActive($action === 'blocked');
         Sidebar::get()->addWidget($views);
@@ -53,9 +56,11 @@ class ManageController extends PluginController
         $from = UsageStore::firstDay($this->days, new DateTimeImmutable('today'));
         $store = new UsageStore();
         $this->routes = $store->routes($from);
+        $this->breakdown = $store->breakdown($from);
         $this->statuses = $store->statuses($from);
         $this->day_rows = UsageReport::byDay($store->days($from));
         $this->connected = $store->connectedDevices();
+        $this->newly = $store->newlyPairedDevices($from);
         $this->total = array_sum(array_column($this->routes, 'calls'));
         $this->failed = array_sum(array_column($this->routes, 'errors'));
 
@@ -93,11 +98,32 @@ class ManageController extends PluginController
         $this->render_csv(
             UsageReport::csv(
                 (new UsageStore())->rows($from),
-                [$this->_('Tag'), $this->_('Methode'), $this->_('Route'), $this->_('Status'), $this->_('Plattform'), $this->_('Aufrufe')],
+                [
+                    $this->_('Tag'),
+                    $this->_('Methode'),
+                    $this->_('Route'),
+                    $this->_('Status'),
+                    $this->_('Grund'),
+                    $this->_('Plattform'),
+                    $this->_('Aufrufe'),
+                ],
                 ['ios' => 'iOS', 'android' => 'Android', 'none' => $this->_('ohne Gerät')]
             ),
             UsageReport::csvFilename($from, $today->format('Y-m-d'))
         );
+    }
+
+    /**
+     * The anonymous error log: the app requests that likely went wrong,
+     * newest first. Correct rejections and core 4xx are not here, only in the
+     * statistics. The log is kept for as many days as the statistics.
+     */
+    public function errors_action()
+    {
+        $this->retention = UsageRetention::configured();
+        $log = new ErrorLog();
+        $this->entries = $log->recent(200);
+        $this->stored = $log->count();
     }
 
     public function blocked_action()

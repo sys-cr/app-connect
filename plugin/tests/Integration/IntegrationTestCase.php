@@ -24,6 +24,7 @@ abstract class IntegrationTestCase extends TestCase
         '018_block_people_for_the_app.php',
         '019_count_app_requests.php',
         '020_compare_token_ids_on_any_collation.php',
+        '024_break_down_app_errors.php',
     ];
 
     public static function setUpBeforeClass(): void
@@ -39,7 +40,7 @@ abstract class IntegrationTestCase extends TestCase
         \DBManager::reconnect();
         $db = \DBManager::get();
         foreach (['app_connect_devices', 'app_connect_pairing_codes', 'app_connect_web_login_tickets',
-            'app_connect_counters', 'app_connect_usage', 'app_connect_blocked_users',
+            'app_connect_counters', 'app_connect_usage', 'app_connect_errors', 'app_connect_blocked_users',
             'oauth2_refresh_tokens', 'oauth2_access_tokens'] as $table) {
             $db->exec("DROP TABLE IF EXISTS `$table`");
         }

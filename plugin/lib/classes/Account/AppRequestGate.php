@@ -11,6 +11,10 @@ use AppConnect\AfterResponse;
 use AppConnect\Devices\TokenLedger;
 use AppConnect\OAuth2\AccessTokenClaims;
 use AppConnect\Runtime;
+use AppConnect\Usage\Classification;
+use AppConnect\Usage\ErrorContext;
+use AppConnect\Usage\ErrorLog;
+use AppConnect\Usage\ErrorReference;
 use AppConnect\Usage\RouteLabel;
 use AppConnect\Usage\UsageRetention;
 use AppConnect\Usage\UsageStore;
@@ -150,21 +154,56 @@ final class AppRequestGate
             return;
         }
         $method = RouteLabel::method($_SERVER['REQUEST_METHOD'] ?? null);
+        $appVersion = self::appVersion();
         $now = time();
-        AfterResponse::run(static function () use ($method, $platform, $now): void {
+        AfterResponse::run(static function () use ($method, $platform, $appVersion, $now): void {
             try {
-                $status = http_response_code();
-                (new UsageStore())->record(
-                    date('Y-m-d', $now),
-                    $method,
-                    RouteLabel::of(self::matchedPattern()),
-                    is_int($status) ? $status : 0,
-                    $platform
-                );
+                $code = http_response_code();
+                $status = is_int($code) ? $code : 0;
+                $route = RouteLabel::of(self::matchedPattern());
+                $reason = ErrorContext::code();
+                (new UsageStore())->record(date('Y-m-d', $now), $method, $route, $status, $platform, $reason);
+                if (Classification::isError($status, $reason)) {
+                    // The plugin's own errors already carry a reference; a core
+                    // error has none, so give it one here. The marker in the
+                    // server log lets the operator find the core's stack trace.
+                    $reference = ErrorContext::reference();
+                    if ($reference === '') {
+                        $reference = ErrorReference::generate();
+                    }
+                    error_log(ErrorLog::marker($reference, $status, $method, $route));
+                    (new ErrorLog())->record(
+                        $now,
+                        $method,
+                        $route,
+                        $status,
+                        $reason,
+                        $platform,
+                        $appVersion,
+                        (string) ($GLOBALS['SOFTWARE_VERSION'] ?? ''),
+                        Runtime::pluginVersion(),
+                        ErrorContext::title(),
+                        $reference
+                    );
+                }
             } catch (\Throwable $exception) {
                 // Counting must never disturb the app.
             }
         });
+    }
+
+    /**
+     * The app version the request announced in the X-App-Version header, a
+     * plain string of at most 32 characters, "" when absent. It names the
+     * build, not the device or the person.
+     */
+    private static function appVersion(): string
+    {
+        $value = $_SERVER['HTTP_X_APP_VERSION'] ?? null;
+        if (!is_string($value)) {
+            return '';
+        }
+        return mb_substr((string) preg_replace('/[^A-Za-z0-9.+_\- ]/', '', $value), 0, 32);
     }
 
     /** The platform of the device the token is bound to; "" without one. Nothing else of the device is kept. */

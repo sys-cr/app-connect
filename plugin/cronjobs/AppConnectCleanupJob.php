@@ -12,6 +12,7 @@ use AppConnect\Pairing\PairingService;
 use AppConnect\RateLimit\DatabaseCounterStore;
 use AppConnect\Runtime;
 use AppConnect\Translation;
+use AppConnect\Usage\ErrorLog;
 use AppConnect\Usage\UsageRetention;
 use AppConnect\Usage\UsageStore;
 use AppConnect\WebLogin\DatabaseTicketStore;
@@ -50,13 +51,22 @@ class AppConnectCleanupJob extends CronJob
         (new WebLoginService(new DatabaseTicketStore()))->purge();
         DatabaseCounterStore::purge(time());
         $removed = (new DeviceRetention())->purge(time());
-        $statistics = (new UsageStore())->purge(UsageRetention::configured(), new DateTimeImmutable('today'));
+        $retention = UsageRetention::configured();
+        $today = new DateTimeImmutable('today');
+        $statistics = (new UsageStore())->purge($retention, $today);
+        $errors = (new ErrorLog())->purge($retention, $today);
         $logo = Runtime::logo()->refresh(Runtime::configuredLogoUrl());
         $logoState = match (true) {
             $logo === null => 'no logo',
             $logo->problem === null => 'logo fetched',
             default => 'logo refresh failed: ' . $logo->problem,
         };
-        return sprintf('%d device rows removed, %d statistics rows removed, %s', $removed, $statistics, $logoState);
+        return sprintf(
+            '%d device rows removed, %d statistics rows removed, %d error rows removed, %s',
+            $removed,
+            $statistics,
+            $errors,
+            $logoState
+        );
     }
 }

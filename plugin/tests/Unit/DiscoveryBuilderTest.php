@@ -107,6 +107,25 @@ final class DiscoveryBuilderTest extends TestCase
         self::assertSame(['blubberChannel' => 20], $payload['pollIntervals']);
     }
 
+    public function testTheDisclaimerIsPublishedInBothLanguagesWithAVersion(): void
+    {
+        $payload = $this->build([
+            Settings::INSTANCE => ['disclaimer' => 'Drittanwendung.', 'disclaimerEn' => 'Third-party app.'],
+        ]);
+        $disclaimer = $payload['instance']['disclaimer'];
+        self::assertSame('Drittanwendung.', $disclaimer['de']);
+        self::assertSame('Third-party app.', $disclaimer['en']);
+        self::assertNotSame('', $disclaimer['version']);
+
+        // English falls back to German when not set, and the version follows the text.
+        $fallback = $this->build([Settings::INSTANCE => ['disclaimer' => 'Nur Deutsch.']]);
+        self::assertSame('Nur Deutsch.', $fallback['instance']['disclaimer']['en']);
+        self::assertNotSame($disclaimer['version'], $fallback['instance']['disclaimer']['version']);
+
+        // No text, no block.
+        self::assertArrayNotHasKey('disclaimer', $this->build([])['instance']);
+    }
+
     public function testTheLogoPointsToThePluginRouteOnlyWithAValidCopy(): void
     {
         $settings = new Settings(new InMemorySettingsStore([
