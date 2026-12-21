@@ -574,5 +574,11 @@ msgstr "Devices that were removed or not used for a long time may be missing her
 msgid "Konten mit den Rollen Admin oder Root können die App an dieser Hochschule nicht verbinden. Geräte, die noch verbunden sind, können Sie hier entfernen."
 msgstr "Accounts with the roles admin or root cannot connect the app at this university. You can remove devices that are still connected here."
 
+msgid "Der Hinweistext erscheint nicht: Der englische Text (APP_CONNECT_DISCLAIMER_EN) wird nur zusammen mit dem deutschen (APP_CONNECT_DISCLAIMER) verwendet."
+msgstr "The notice is not shown: the English text (APP_CONNECT_DISCLAIMER_EN) is used only together with the German one (APP_CONNECT_DISCLAIMER)."
+
+msgid "Der Text darf höchstens %u Zeichen lang sein."
+msgstr "The text may be at most %u characters long."
+
 msgid "Logo für die App verwalten"
 msgstr "Manage the logo for the app"

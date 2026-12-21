@@ -24,6 +24,11 @@ return new class extends Migration
         'APP_CONNECT_DISCLAIMER' => 'Freier Hinweistext (deutsch) auf der Seite „Stud.App Verbindung" und in der App, z. B. dass die Stud.App eine Drittanwendung und kein Angebot der Hochschule ist. Leer: kein Hinweis.',
     ];
 
+    /** What migration 022 says about the field. */
+    public const FORMER_DESCRIPTIONS = [
+        'APP_CONNECT_DISCLAIMER' => 'Freier Hinweistext auf der Seite „Stud.App Verbindung", z. B. dass die Stud.App eine Drittanwendung und kein Angebot der Hochschule ist. Leer: kein Hinweis.',
+    ];
+
     public function description()
     {
         return 'Adds the English disclaimer and notes the German one now reaches the app.';
@@ -36,16 +41,23 @@ return new class extends Migration
                 Config::get()->create($field, $definition + ['range' => 'global', 'section' => 'Stud.App']);
             }
         }
-        $statement = DBManager::get()->prepare('UPDATE `config` SET `description` = ? WHERE `field` = ?');
-        foreach (self::DESCRIPTIONS as $field => $description) {
-            $statement->execute([$description, $field]);
-        }
+        $this->describe(self::DESCRIPTIONS);
     }
 
     protected function down()
     {
         foreach (array_keys(self::FIELDS) as $field) {
             Config::get()->delete($field);
+        }
+        $this->describe(self::FORMER_DESCRIPTIONS);
+    }
+
+    /** @param array<string, string> $descriptions */
+    private function describe(array $descriptions): void
+    {
+        $statement = DBManager::get()->prepare('UPDATE `config` SET `description` = ? WHERE `field` = ?');
+        foreach ($descriptions as $field => $description) {
+            $statement->execute([$description, $field]);
         }
     }
 };

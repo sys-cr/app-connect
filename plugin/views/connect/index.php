@@ -16,7 +16,7 @@
  */
 ?>
 <? if ($disclaimer) : ?>
-    <?= MessageBox::info(htmlReady($disclaimer)) ?>
+    <?= MessageBox::info(htmlReady($disclaimer, true, true)) ?>
 <? endif ?>
 <? if ($blocked) : ?>
     <?= MessageBox::info($_('Ihr Zugang zur Stud.App ist an dieser Hochschule gesperrt. Stud.IP im Browser können Sie weiter nutzen. Fragen dazu beantwortet der Support Ihrer Hochschule.')) ?>

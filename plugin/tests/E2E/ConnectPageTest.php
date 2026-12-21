@@ -43,6 +43,17 @@ final class ConnectPageTest extends E2ETestCase
         }
     }
 
+    public function testTheEnglishDisclaimerNeedsTheGermanOneAsInTheApp(): void
+    {
+        self::helper('config', 'APP_CONNECT_DISCLAIMER_EN', 'A third-party application.');
+        try {
+            self::assertStringNotContainsString('A third-party application.', $this->page()->body);
+            self::assertArrayNotHasKey('disclaimer', self::discovery()['instance']);
+        } finally {
+            self::helper('config', 'APP_CONNECT_DISCLAIMER_EN', '');
+        }
+    }
+
     public function testRootEndsRemainingConnectionsWhileTheRoleIsKeptOut(): void
     {
         $tokens = self::pair(self::ROOT);

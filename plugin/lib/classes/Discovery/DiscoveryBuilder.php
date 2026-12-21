@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace AppConnect\Discovery;
 
+use AppConnect\Connect\Disclaimer;
 use AppConnect\Settings\OperatorConfig;
 use AppConnect\Settings\Settings;
 
@@ -129,12 +130,12 @@ final class DiscoveryBuilder
      */
     private static function disclaimerBlock(array $configured): ?array
     {
-        $de = self::text($configured['disclaimer'] ?? null, 2000);
-        if ($de === null) {
-            return null;
-        }
-        $en = self::text($configured['disclaimerEn'] ?? null, 2000) ?? $de;
-        return ['de' => $de, 'en' => $en, 'version' => substr(sha1($de . "\0" . $en), 0, 12)];
+        $disclaimer = Disclaimer::from($configured);
+        return $disclaimer === null ? null : [
+            'de' => $disclaimer->german,
+            'en' => $disclaimer->english,
+            'version' => $disclaimer->version(),
+        ];
     }
 
     /** @return array<string, array<string, int|string>|false> */

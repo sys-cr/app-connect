@@ -9,6 +9,7 @@ use AppConnect\Account\AppBlockList;
 use AppConnect\Account\PrivilegedAccess;
 use AppConnect\Attribution;
 use AppConnect\Connect\ConnectLink;
+use AppConnect\Connect\Disclaimer;
 use AppConnect\Devices\DeviceService;
 use AppConnect\Devices\TokenLedger;
 use AppConnect\Help;
@@ -76,11 +77,8 @@ class ConnectController extends PluginController
         $this->status_url = $this->url_for('connect/status');
         $this->index_url = $this->url_for('connect/index');
         $this->new_code = $this->new_code ?? null;
-        $instance = $this->settings->arrayValue(Settings::INSTANCE);
-        $disclaimerDe = is_string($instance['disclaimer'] ?? null) ? $instance['disclaimer'] : null;
-        $disclaimerEn = is_string($instance['disclaimerEn'] ?? null) ? $instance['disclaimerEn'] : null;
-        $english = str_starts_with((string) ($GLOBALS['user']->preferred_language ?? ''), 'en');
-        $this->disclaimer = ($english && $disclaimerEn !== null) ? $disclaimerEn : $disclaimerDe;
+        $this->disclaimer = Disclaimer::from($this->settings->arrayValue(Settings::INSTANCE))
+            ?->text((string) ($_SESSION['_language'] ?? ''));
     }
 
     public function create_code_action()

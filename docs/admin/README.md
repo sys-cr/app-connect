@@ -71,6 +71,7 @@ Schlüssel anlegen lassen, siehe [Fehlerbehebung](#fehlerbehebung).
    | `APP_CONNECT_FEATURE_COURSE_CATALOGUE`, `…_BLUBBER`, `…_MENSA` | zusätzliche Funktionen der App |
    | `APP_CONNECT_ROOM_FINDER_PROPERTY` | Name der Raumeigenschaft mit dem Link zu eurem Raumfinder (z. B. `Lageplan`); die Apps zeigen ihn neben dem Raum eines Termins (nur https) |
    | `APP_CONNECT_SUPPORT_EMAIL` | Support-Adresse eurer Einrichtung; die Apps bieten sie für Hilfe und zum Melden von Inhalten an (Barrieren in der App gehen an den Stud.App-Support). **Bitte eintragen:** Ohne Adresse gehen Meldungen von Inhalten an support@studapp2.de, den Support des Projekts Stud.App, und nicht an eure Hochschule. Solange die Adresse fehlt, zeigen die Konfiguration nach dem Speichern und Admin → System → Stud.App einen Hinweis |
+   | `APP_CONNECT_DISCLAIMER`, `APP_CONNECT_DISCLAIMER_EN` | euer Hinweistext auf Deutsch und Englisch, etwa dass die Stud.App kein Angebot der Hochschule ist, siehe [Hinweistext](#hinweistext) |
    | `APP_CONNECT_LOGO_URL` | Adresse des Logos (https); das Plugin ruft das Bild ab und liefert es den Apps von diesem Server aus; hochladen geht auch, siehe [Logo](#logo) |
    | `APP_CONNECT_ACCENT_COLOR` | Akzentfarbe (`#RRGGBB`); die Apps leiten daraus ein kontrastsicheres Farbschema ab |
    | `APP_CONNECT_LINK_HOMEPAGE`, `…_CAMPUS_MANAGEMENT`, `…_LIBRARY`, `…_IT_HELP` | Links in der App (https) |
@@ -139,6 +140,16 @@ gilt auch, wenn das Logo schon auf dem Stud.IP-Server liegt.
   durchläuft dieselben Prüfungen (PNG, JPEG oder WebP, kein SVG) und hat Vorrang: Solange
   sie da ist, ruft das Plugin die Adresse nicht ab und liefert sie nicht aus. „Hochgeladenes
   Logo entfernen“ schaltet zurück auf die Adresse und ruft sie gleich ab.
+
+## Hinweistext
+
+Mit `APP_CONNECT_DISCLAIMER` hinterlegt ihr einen eigenen Hinweis, etwa dass die Stud.App
+eine Drittanwendung und kein Angebot der Hochschule ist. Er steht auf „Stud.App Verbindung“,
+und die App zeigt ihn nach dem Verbinden einmal an und lässt ihn bestätigen; ändert ihr den
+Text, fragt sie erneut. `APP_CONNECT_DISCLAIMER_EN` ist die englische Fassung für Personen
+mit englischer Oberfläche; ohne sie erscheint der deutsche Text. Der englische Text allein
+wird nicht verwendet. Jeder Text darf höchstens 2000 Zeichen lang sein. Das Plugin meldet
+nach dem Speichern, wenn es einen Text nicht verwenden kann.
 
 ## Geräte verbinden
 
@@ -549,6 +560,7 @@ create the keys first, see [Troubleshooting](#troubleshooting).
    | `APP_CONNECT_FEATURE_COURSE_CATALOGUE`, `…_BLUBBER`, `…_MENSA` | additional features of the app |
    | `APP_CONNECT_ROOM_FINDER_PROPERTY` | name of the room property that holds a link to your room finder (e.g. `Lageplan`); the apps show it next to the room of a course date (https only) |
    | `APP_CONNECT_SUPPORT_EMAIL` | support address of your institution; the apps offer it for help and for reporting content (barriers in the app go to the Stud.App support). **Please set it:** without an address, content reports go to support@studapp2.de, the support of the Stud.App project, and not to your university. While it is missing, the configuration after saving and Admin → System → Stud.App show a notice |
+   | `APP_CONNECT_DISCLAIMER`, `APP_CONNECT_DISCLAIMER_EN` | your notice in German and English, for example that the Stud.App is not an offering of the university, see [Notice](#notice) |
    | `APP_CONNECT_LOGO_URL` | address of the logo (https); the plugin fetches the picture and serves it to the apps from this server; uploading works as well, see [Logo](#logo-1) |
    | `APP_CONNECT_ACCENT_COLOR` | accent colour (`#RRGGBB`); the apps derive a contrast-safe colour scheme from it |
    | `APP_CONNECT_LINK_HOMEPAGE`, `…_CAMPUS_MANAGEMENT`, `…_LIBRARY`, `…_IT_HELP` | links shown in the app (https) |
@@ -614,6 +626,16 @@ already lives on the Stud.IP server.
   same checks (PNG, JPEG or WebP, no SVG) and takes precedence: while it is there, the plugin
   neither fetches nor serves the address. "Hochgeladenes Logo entfernen" (remove uploaded
   logo) switches back to the address and fetches it at once.
+
+### Notice
+
+`APP_CONNECT_DISCLAIMER` holds a notice of your own, for example that the Stud.App is a
+third-party application and not an offering of the university. It appears on "Stud.App
+connection", and the app shows it once after connecting and has it confirmed; when you change
+the text, it asks again. `APP_CONNECT_DISCLAIMER_EN` is the English version for people with an
+English interface; without it, the German text appears. The English text alone is not used.
+Each text may be at most 2000 characters long. After saving, the plugin says so when it cannot
+use a text.
 
 ### Connecting devices
 
