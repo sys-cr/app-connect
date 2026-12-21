@@ -70,8 +70,8 @@ Schlüssel anlegen lassen, siehe [Fehlerbehebung](#fehlerbehebung).
    | `APP_CONNECT_STORE_APP_STORE`, `APP_CONNECT_STORE_GOOGLE_PLAY` | Store-Links auf der Seite „App holen“ |
    | `APP_CONNECT_FEATURE_COURSE_CATALOGUE`, `…_BLUBBER`, `…_MENSA` | zusätzliche Funktionen der App |
    | `APP_CONNECT_ROOM_FINDER_PROPERTY` | Name der Raumeigenschaft mit dem Link zu eurem Raumfinder (z. B. `Lageplan`); die Apps zeigen ihn neben dem Raum eines Termins (nur https) |
-   | `APP_CONNECT_SUPPORT_EMAIL` | Support-Adresse eurer Einrichtung; die Apps bieten sie für Hilfe und zum Melden von Inhalten an (Barrieren in der App gehen an den Stud.App-Support). **Bitte eintragen:** Ohne Adresse gehen Meldungen von Inhalten an support@studapp2.de, den Support des Projekts Stud.App, und nicht an eure Hochschule. Solange die Adresse fehlt, zeigen die Konfiguration nach dem Speichern und „Stud.App Verbindung“ für `root` einen Hinweis |
-   | `APP_CONNECT_LOGO_URL` | Adresse des Logos (https); das Plugin ruft das Bild ab und liefert es den Apps von diesem Server aus, siehe [Logo](#logo) |
+   | `APP_CONNECT_SUPPORT_EMAIL` | Support-Adresse eurer Einrichtung; die Apps bieten sie für Hilfe und zum Melden von Inhalten an (Barrieren in der App gehen an den Stud.App-Support). **Bitte eintragen:** Ohne Adresse gehen Meldungen von Inhalten an support@studapp2.de, den Support des Projekts Stud.App, und nicht an eure Hochschule. Solange die Adresse fehlt, zeigen die Konfiguration nach dem Speichern und Admin → System → Stud.App einen Hinweis |
+   | `APP_CONNECT_LOGO_URL` | Adresse des Logos (https); das Plugin ruft das Bild ab und liefert es den Apps von diesem Server aus; hochladen geht auch, siehe [Logo](#logo) |
    | `APP_CONNECT_ACCENT_COLOR` | Akzentfarbe (`#RRGGBB`); die Apps leiten daraus ein kontrastsicheres Farbschema ab |
    | `APP_CONNECT_LINK_HOMEPAGE`, `…_CAMPUS_MANAGEMENT`, `…_LIBRARY`, `…_IT_HELP` | Links in der App (https) |
    | `APP_CONNECT_MENSA_OPENMENSA_IDS`, `APP_CONNECT_MENSA_URL` | Quelle der Mensa: OpenMensa-IDs (durch Komma getrennt, die erste ist die Vorgabe) oder ein Link zum Speiseplan; nötig für `APP_CONNECT_FEATURE_MENSA` |
@@ -117,9 +117,10 @@ Server verriete diesem, wann jemand die App öffnet. Das Plugin ruft deshalb die
 gilt auch, wenn das Logo schon auf dem Stud.IP-Server liegt.
 
 - Abgerufen wird gleich nach dem Speichern der Adresse und danach täglich durch den
-  Cronjob „app-connect: Aufräumen“. Für root zeigt „Stud.App Verbindung“ das gespeicherte
-  Logo, den Zeitpunkt des Abrufs oder den Grund der Ablehnung und die Schaltfläche „Logo neu
-  laden“.
+  Cronjob „app-connect: Aufräumen“. Unter Admin → System → Konfiguration öffnet „Logo für
+  die App verwalten“ in der Seitenleiste das gespeicherte Logo mit dem Zeitpunkt des Abrufs
+  oder dem Grund der Ablehnung und der Schaltfläche „Logo neu laden“. Denselben Dialog gibt es
+  unter Admin → System → Stud.App.
 - Angenommen werden PNG, JPEG und WebP bis 512 KB mit 32 bis 2048 Pixeln je Seite. Die Art
   erkennt das Plugin an den Bytes, nicht am `Content-Type`. SVG wird abgelehnt: Die Apps
   zeigen nur Rastergrafiken, und ein SVG kann Skripte enthalten.
@@ -134,7 +135,7 @@ gilt auch, wenn das Logo schon auf dem Stud.IP-Server liegt.
   ihr Abruf nicht, bekommen die Apps kein Logo, bis er gelingt.
 - Ohne gültiges Bild fehlt `branding.logoUrl` in der Discovery, und die Apps zeigen ein
   allgemeines Symbol. Leert ihr `APP_CONNECT_LOGO_URL`, löscht das Plugin die Kopie.
-- Statt einer Adresse kann root auf „Stud.App Verbindung“ eine Bilddatei hochladen. Sie
+- Statt einer Adresse kann root im selben Dialog eine Bilddatei hochladen. Sie
   durchläuft dieselben Prüfungen (PNG, JPEG oder WebP, kein SVG) und hat Vorrang: Solange
   sie da ist, ruft das Plugin die Adresse nicht ab und liefert sie nicht aus. „Hochgeladenes
   Logo entfernen“ schaltet zurück auf die Adresse und ruft sie gleich ab.
@@ -209,7 +210,8 @@ Einzelheiten: [`contract/ical-key.md`](../../contract/ical-key.md).
 
 ## Statistik und Sperren
 
-Unter Admin → System → **Stud.App** findet root zwei Seiten.
+Unter Admin → System → **Stud.App** findet root drei Seiten. Fehlen die OAuth2-Schlüssel
+oder die Support-Adresse, steht dort ein Hinweis.
 
 **Statistik:** Das Plugin zählt die Aufrufe der App an der JSON:API. Als Aufruf der App
 gilt eine Anfrage mit einem gültigen Zugangstoken der App, an den Kern oder an das Plugin,
@@ -253,7 +255,7 @@ und Aufheben stehen im Ereignisprotokoll.
 
 **Was passiert:** Die App lässt sich nicht verbinden. Beim Anmelden aus der App zeigt
 Stud.IP diese Meldung. Das Plugin lässt die App-Verbindung gar nicht erst einschalten, oder
-„Stud.App Verbindung“ zeigt root einen Hinweis, dass die App sich nicht anmelden kann.
+Admin → System → Stud.App zeigt einen Hinweis, dass die App sich nicht anmelden kann.
 
 **Ursache:** Meldet sich die App an, stellt Stud.IP ihr ein Zugangstoken aus und
 unterschreibt es mit einem geheimen Schlüssel. Diese Schlüssel sind drei Dateien in
@@ -313,7 +315,9 @@ Seiten des Plugins (`plugins.php/appconnect/…`):
 
 | Seite | Anmeldung | Funktion |
 |---|---|---|
-| `connect` | ab `autor` | „Stud.App Verbindung“: QR-Code, Geräteliste, Geräte entfernen; für root zusätzlich der Zustand des Logos, „Logo neu laden“ und das Hochladen eines Logos |
+| `connect` | ab `autor` | „Stud.App Verbindung“: QR-Code, Geräteliste, Geräte entfernen |
+| `logo` | `root` | Logo der App: Zustand, neu laden, hochladen, entfernen; Dialog aus der Seitenleiste der Konfiguration |
+| `manage` | `root` | Admin → System → Stud.App: Statistik, Fehler-Log, gesperrte Personen |
 | `get` | keine | „App holen“: Store-Links und „In der App öffnen“; der Kopplungscode bleibt im URL-Fragment |
 | `web/enter`, `web/redeem`, `web/confirm` | keine | Anmeldung im Web aus der App |
 
@@ -544,8 +548,8 @@ create the keys first, see [Troubleshooting](#troubleshooting).
    | `APP_CONNECT_STORE_APP_STORE`, `APP_CONNECT_STORE_GOOGLE_PLAY` | store links on the page "Get the app" |
    | `APP_CONNECT_FEATURE_COURSE_CATALOGUE`, `…_BLUBBER`, `…_MENSA` | additional features of the app |
    | `APP_CONNECT_ROOM_FINDER_PROPERTY` | name of the room property that holds a link to your room finder (e.g. `Lageplan`); the apps show it next to the room of a course date (https only) |
-   | `APP_CONNECT_SUPPORT_EMAIL` | support address of your institution; the apps offer it for help and for reporting content (barriers in the app go to the Stud.App support). **Please set it:** without an address, content reports go to support@studapp2.de, the support of the Stud.App project, and not to your university. While it is missing, the configuration after saving and "Stud.App connection" for `root` show a notice |
-   | `APP_CONNECT_LOGO_URL` | address of the logo (https); the plugin fetches the picture and serves it to the apps from this server, see [Logo](#logo-1) |
+   | `APP_CONNECT_SUPPORT_EMAIL` | support address of your institution; the apps offer it for help and for reporting content (barriers in the app go to the Stud.App support). **Please set it:** without an address, content reports go to support@studapp2.de, the support of the Stud.App project, and not to your university. While it is missing, the configuration after saving and Admin → System → Stud.App show a notice |
+   | `APP_CONNECT_LOGO_URL` | address of the logo (https); the plugin fetches the picture and serves it to the apps from this server; uploading works as well, see [Logo](#logo-1) |
    | `APP_CONNECT_ACCENT_COLOR` | accent colour (`#RRGGBB`); the apps derive a contrast-safe colour scheme from it |
    | `APP_CONNECT_LINK_HOMEPAGE`, `…_CAMPUS_MANAGEMENT`, `…_LIBRARY`, `…_IT_HELP` | links shown in the app (https) |
    | `APP_CONNECT_MENSA_OPENMENSA_IDS`, `APP_CONNECT_MENSA_URL` | mensa source: OpenMensa ids (comma separated, the first is the default) or a web menu link; needed for `APP_CONNECT_FEATURE_MENSA` |
@@ -588,8 +592,10 @@ with a version (`?v=…`) that changes with every new picture. This also applies
 already lives on the Stud.IP server.
 
 - The plugin fetches the logo right after the address is saved and then daily in the cronjob
-  "app-connect: cleanup". For root, "Stud.App connection" shows the stored logo, when it was
-  fetched or why it was refused, and the button "Logo neu laden" (fetch the logo again).
+  "app-connect: cleanup". Under Admin → System → Konfiguration, "Logo für die App verwalten"
+  (manage the logo for the app) in the sidebar opens the stored logo, when it was fetched or
+  why it was refused, and the button "Logo neu laden" (fetch the logo again). The same dialog
+  is available under Admin → System → Stud.App.
 - PNG, JPEG and WebP up to 512 KB with 32 to 2048 pixels per side are accepted. The plugin
   recognises the type by the bytes, not by the `Content-Type`. SVG is refused: the apps show
   raster pictures only, and an SVG can contain scripts.
@@ -604,7 +610,7 @@ already lives on the Stud.IP server.
   apps get no logo until it can.
 - Without a valid picture, `branding.logoUrl` is left out of the discovery and the apps show
   a generic symbol. Emptying `APP_CONNECT_LOGO_URL` deletes the copy.
-- Instead of an address, root can upload a picture on "Stud.App connection". It passes the
+- Instead of an address, root can upload a picture in the same dialog. It passes the
   same checks (PNG, JPEG or WebP, no SVG) and takes precedence: while it is there, the plugin
   neither fetches nor serves the address. "Hochgeladenes Logo entfernen" (remove uploaded
   logo) switches back to the address and fetches it at once.
@@ -676,7 +682,8 @@ Details: [`contract/ical-key.md`](../../contract/ical-key.md).
 
 ### Statistics and blocking
 
-Under Admin → System → **Stud.App** root finds two pages.
+Under Admin → System → **Stud.App** root finds three pages. A notice there says when the
+OAuth2 keys or the support address are missing.
 
 **Statistics:** the plugin counts the app's requests at the JSON:API. A request counts as
 the app's when it carries a valid access token of the app, to the core or to the plugin,
@@ -719,7 +726,7 @@ the event log.
 
 **What happens:** The app cannot connect. When signing in from the app, Stud.IP shows this
 message ("The OAuth2 setup of this Stud.IP installation is faulty"). The plugin does not let
-you switch the app connection on, or "Stud.App Verbindung" shows root a notice that the
+you switch the app connection on, or Admin → System → Stud.App shows a notice that the
 app cannot sign in.
 
 **Cause:** When the app signs in, Stud.IP issues it an access token and signs it with a
@@ -777,7 +784,9 @@ Pages of the plugin (`plugins.php/appconnect/…`):
 
 | Page | Sign-in | What it does |
 |---|---|---|
-| `connect` | `autor` and up | "Stud.App connection": QR code, device list, removing devices; for root also the state of the logo, "Logo neu laden" and uploading a logo |
+| `connect` | `autor` and up | "Stud.App connection": QR code, device list, removing devices |
+| `logo` | `root` | logo of the app: state, fetching again, uploading, removing; a dialog from the sidebar of the configuration |
+| `manage` | `root` | Admin → System → Stud.App: statistics, error log, blocked people |
 | `get` | none | "Get the app": store links and "Open in the app"; the pairing code stays in the URL fragment |
 | `web/enter`, `web/redeem`, `web/confirm` | none | web login from the app |
 

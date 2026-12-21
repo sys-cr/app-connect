@@ -33,10 +33,10 @@ final class CoreKeysTest extends TestCase
         }
     }
 
-    public function testSwitchingOnAndTheConnectPageCheckTheKeys(): void
+    public function testSwitchingOnAndTheAdminPageCheckTheKeys(): void
     {
         $listener = (string) file_get_contents(__DIR__ . '/../../lib/classes/Settings/OperatorConfigListener.php');
-        $controller = (string) file_get_contents(__DIR__ . '/../../controllers/connect.php');
+        $controller = (string) file_get_contents(__DIR__ . '/../../controllers/manage.php');
 
         self::assertStringContainsString('CoreKeys::currentProblems()', $listener);
         self::assertStringContainsString('CoreKeys::currentProblems()', $controller);

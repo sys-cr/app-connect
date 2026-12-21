@@ -8,8 +8,8 @@ declare(strict_types=1);
 namespace AppConnect\Tests\E2E;
 
 /**
- * "Stud.App Verbindung" for root: the logo box with its messages, the
- * legal notice in the help bar and the pairing code (#31).
+ * "Stud.App Verbindung" for root: the operator's notice, the pairing code
+ * and the end of connections while the role is kept out of the app.
  */
 final class ConnectPageTest extends E2ETestCase
 {
@@ -18,6 +18,8 @@ final class ConnectPageTest extends E2ETestCase
     protected function setUp(): void
     {
         $this->cookieJar = (string) tempnam(sys_get_temp_dir(), 'app-connect-e2e');
+        // Every sign-in of root uses up one of the pairing codes of the hour.
+        self::helper('reset-limits');
         self::helper('config', 'APP_CONNECT_WEB_LOGIN_PRIVILEGED', 'true');
         self::signInAsRoot($this->cookieJar);
     }
@@ -30,6 +32,7 @@ final class ConnectPageTest extends E2ETestCase
 
     public function testTheConfiguredDisclaimerShowsOnThePage(): void
     {
+        self::assertStringContainsString('app-connect wurde von Bodo Steffen', $this->page()->body, 'the notice in the help bar');
         $notice = 'Die Stud.App ist eine Drittanwendung und keine Einrichtung der Hochschule.';
         self::assertStringNotContainsString($notice, $this->page()->body, 'no notice without configuration');
         self::helper('config', 'APP_CONNECT_DISCLAIMER', $notice);
@@ -40,41 +43,31 @@ final class ConnectPageTest extends E2ETestCase
         }
     }
 
-    public function testTheLogoBoxFollowsAnUploadAndItsRemoval(): void
+    public function testRootEndsRemainingConnectionsWhileTheRoleIsKeptOut(): void
     {
-        $page = $this->page();
-        self::assertStringContainsString('Logo für die App', $page->body);
-        self::assertStringContainsString('app-connect wurde von Bodo Steffen', $page->body, 'the notice in the help bar');
+        $tokens = self::pair(self::ROOT);
+        self::helper('config', 'APP_CONNECT_WEB_LOGIN_PRIVILEGED', 'false');
 
-        $uploaded = $this->upload($page->csrfToken(), __DIR__ . '/../Fixtures/logo/logo.png');
-        self::assertSame(302, $uploaded->status, $uploaded->body);
         $page = $this->page();
-        self::assertMatchesRegularExpression('/Hochgeladen am \d\d\.\d\d\.\d{4} \d\d:\d\d \(PNG, 64 × 48 Pixel\)/', $page->body);
-        self::assertStringContainsString('messagebox_success', $page->body);
-
-        $removed = self::request('POST', self::url('plugins.php/appconnect/logo/remove'), [
+        self::assertStringContainsString('Geräte, die noch verbunden sind, können Sie hier entfernen.', $page->body);
+        self::assertStringNotContainsString('QR-Code erzeugen', $page->body, 'no new connection');
+        $created = self::request('POST', self::url('plugins.php/appconnect/connect/create_code'), [
             'security_token' => $page->csrfToken(),
-            'remove_logo' => '',
+            'create' => '',
+        ], [], $this->cookieJar);
+        self::assertSame(302, $created->status, 'the action is refused as well');
+
+        $id = self::device(self::ROOT, $tokens['device_id'])['id'];
+        $removed = self::request('POST', self::url('plugins.php/appconnect/connect/remove/' . $id), [
+            'security_token' => $page->csrfToken(),
+            'remove' => '',
         ], [], $this->cookieJar);
         self::assertSame(302, $removed->status, $removed->body);
-        self::assertStringNotContainsString('Hochgeladen am', $this->page()->body);
-    }
+        self::assertNotNull(self::device(self::ROOT, $tokens['device_id'])['revoked_at']);
 
-    public function testRootIsToldWhileACoreKeyIsMissing(): void
-    {
-        self::assertStringNotContainsString('Die App kann sich nicht anmelden', $this->page()->body);
-
-        self::hideCoreKey(true, 'encryption_key.php');
-        try {
-            $page = $this->page();
-        } finally {
-            self::hideCoreKey(false, 'encryption_key.php');
-        }
-
-        self::assertStringContainsString('Die App kann sich nicht anmelden', $page->body);
-        self::assertStringNotContainsString('encryption_key.php', $page->body, 'no file names on the page');
-        self::assertStringNotContainsString('config/oauth2', $page->body, 'no paths on the page');
-        self::assertStringContainsString('Fehlerbehebung', $page->body);
+        self::helper('end-devices', self::ROOT);
+        $denied = self::request('GET', self::url('plugins.php/appconnect/connect'), null, [], $this->cookieJar);
+        self::assertSame(403, $denied->status, 'nothing left to end');
     }
 
     public function testANewCodeCountsDownFromTheController(): void
@@ -97,28 +90,4 @@ final class ConnectPageTest extends E2ETestCase
         self::assertSame(200, $page->status, (string) $page->header('Location'));
         return $page;
     }
-
-    private function upload(string $token, string $file): Response
-    {
-        $curl = curl_init(self::url('plugins.php/appconnect/logo/upload'));
-        curl_setopt_array($curl, [
-            CURLOPT_POST => true,
-            CURLOPT_POSTFIELDS => [
-                'security_token' => $token,
-                'upload_logo' => '',
-                'logo' => new \CURLFile($file, 'image/png', 'logo.png'),
-            ],
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_HEADER => true,
-            CURLOPT_COOKIEFILE => $this->cookieJar,
-            CURLOPT_COOKIEJAR => $this->cookieJar,
-        ]);
-        $raw = (string) curl_exec($curl);
-        $status = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
-        $headerSize = (int) curl_getinfo($curl, CURLINFO_HEADER_SIZE);
-        unset($curl);
-        return new Response($status, [], substr($raw, $headerSize));
-    }
-
-    /** A web session of root through the web login of the app. */
 }

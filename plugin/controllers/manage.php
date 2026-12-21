@@ -7,7 +7,10 @@ declare(strict_types=1);
 
 use AppConnect\Account\AppBlockList;
 use AppConnect\Attribution;
+use AppConnect\Help;
+use AppConnect\OAuth2\CoreKeys;
 use AppConnect\Runtime;
+use AppConnect\Settings\Settings;
 use AppConnect\Usage\ErrorLog;
 use AppConnect\Usage\UsageReport;
 use AppConnect\Usage\UsageRetention;
@@ -45,10 +48,19 @@ class ManageController extends PluginController
         $views->addLink($this->_('Gesperrte Personen'), $this->url_for('manage/blocked'))
             ->setActive($action === 'blocked');
         Sidebar::get()->addWidget($views);
+
+        // The same dialog as in the sidebar of the configuration.
+        if (Runtime::settings()->isConnected()) {
+            $actions = new ActionsWidget();
+            $actions->addLink($this->_('Logo für die App verwalten'), $this->url_for('logo/index'), Icon::create('upload'))
+                ->asDialog('size=auto');
+            Sidebar::get()->addWidget($actions);
+        }
     }
 
     public function statistics_action()
     {
+        $this->postOperatorNotices();
         $this->retention = UsageRetention::configured();
         $this->periods = UsageReport::periods($this->retention);
         $requested = Request::int('days', 30);
@@ -165,6 +177,21 @@ class ManageController extends PluginController
             )));
         }
         $this->back($user?->id);
+    }
+
+    /** What the operator has to fix so the app works and reports reach the institution. */
+    private function postOperatorNotices(): void
+    {
+        $settings = Runtime::settings();
+        if (!$settings->isConnected()) {
+            return;
+        }
+        if (CoreKeys::currentProblems() !== []) {
+            PageLayout::postError(htmlReady(CoreKeys::signInFails()));
+        }
+        if (!is_string($settings->arrayValue(Settings::INSTANCE)['supportEmail'] ?? null)) {
+            PageLayout::postInfo(htmlReady(Help::missingSupportAddress()));
+        }
     }
 
     /** Back to where the action was started: the person's admin page or the block list. */

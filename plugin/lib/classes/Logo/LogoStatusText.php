@@ -10,7 +10,7 @@ namespace AppConnect\Logo;
 use AppConnect\Format;
 use AppConnect\Translation;
 
-/** Texts for the operator about the logo, shared by the configuration hook and "Stud.App Verbindung". */
+/** Texts for the operator about the logo, shared by the configuration hook and the logo dialog. */
 final class LogoStatusText
 {
     /** Why the logo was refused, as one sentence. */
@@ -40,7 +40,7 @@ final class LogoStatusText
             return null;
         }
         if ($logo->isUpload()) {
-            return ['info', Translation::text('Es gilt das hochgeladene Logo. Die Adresse in APP_CONNECT_LOGO_URL verwenden die Apps erst, wenn Sie das hochgeladene Logo auf der Seite „Stud.App Verbindung“ entfernen.')];
+            return ['info', Translation::text('Es gilt das hochgeladene Logo. Die Adresse in APP_CONNECT_LOGO_URL verwenden die Apps erst, wenn Sie das hochgeladene Logo über „Logo für die App verwalten“ in der Seitenleiste der Konfiguration entfernen.')];
         }
         if ($logo->problem === null && $logo->image !== null) {
             return ['success', Translation::text('Das Logo wurde geladen. Die Apps erhalten es von diesem Server.')];
@@ -57,7 +57,7 @@ final class LogoStatusText
     }
 
     /**
-     * The messages of the logo box on "Stud.App Verbindung": what the apps
+     * The messages of the logo box: what the apps
      * get, and what went wrong at the last fetch.
      *
      * @return list<array{0: 'success'|'info'|'warning'|'error', 1: string}> kind and plain text

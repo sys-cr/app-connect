@@ -111,6 +111,12 @@ final class DeviceService
         return DeviceRecord::findBySQL('`user_id` = ? AND `revoked_at` IS NULL ORDER BY `paired_at` DESC', [$userId]);
     }
 
+    /** Whether the person still has a connection to end: a device or a sign-in without one. */
+    public function hasConnections(string $userId): bool
+    {
+        return $this->activeDevices($userId) !== [] || $this->unassignedTokens($userId) !== [];
+    }
+
     /** Removes one of the user's own devices. False when it is not theirs or already removed. */
     public function remove(string $userId, int $rowId): bool
     {

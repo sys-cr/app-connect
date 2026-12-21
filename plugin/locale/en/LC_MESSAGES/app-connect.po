@@ -247,8 +247,8 @@ msgstr "Deletes expired pairing codes, web sign-in links, device rows and statis
 msgid "Logo für die App"
 msgstr "Logo for the app"
 
-msgid "Es ist kein Logo hinterlegt. Die Apps zeigen dann ein allgemeines Symbol. Laden Sie unten eine Bilddatei hoch oder tragen Sie eine Adresse unter Admin → System → Konfiguration, Sektion „Stud.App“, bei APP_CONNECT_LOGO_URL ein."
-msgstr "No logo is set. The apps then show a generic symbol. Upload a picture below or enter an address under Admin → System → Konfiguration, section “Stud.App”, in APP_CONNECT_LOGO_URL."
+msgid "Es ist kein Logo hinterlegt. Die Apps zeigen dann ein allgemeines Symbol. Laden Sie unten eine Bilddatei hoch oder tragen Sie in der Sektion „Stud.App“ bei APP_CONNECT_LOGO_URL eine Adresse ein."
+msgstr "No logo is set. The apps then show a generic symbol. Upload a picture below or enter an address in APP_CONNECT_LOGO_URL in the section “Stud.App”."
 
 msgid "Wählen Sie eine Bilddatei aus: PNG, JPEG oder WebP, höchstens 512 KB."
 msgstr "Choose a picture: PNG, JPEG or WebP, at most 512 KB."
@@ -289,8 +289,8 @@ msgstr "PNG, JPEG or WebP, at most 512 KB, 32 to 2048 pixels per side. An upload
 msgid "Hochladen"
 msgstr "Upload"
 
-msgid "Es gilt das hochgeladene Logo. Die Adresse in APP_CONNECT_LOGO_URL verwenden die Apps erst, wenn Sie das hochgeladene Logo auf der Seite „Stud.App Verbindung“ entfernen."
-msgstr "The uploaded logo applies. The apps use the address in APP_CONNECT_LOGO_URL only once you remove the uploaded logo on the page “Stud.App Verbindung”."
+msgid "Es gilt das hochgeladene Logo. Die Adresse in APP_CONNECT_LOGO_URL verwenden die Apps erst, wenn Sie das hochgeladene Logo über „Logo für die App verwalten“ in der Seitenleiste der Konfiguration entfernen."
+msgstr "The uploaded logo applies. The apps use the address in APP_CONNECT_LOGO_URL only once you remove the uploaded logo with “Manage the logo for the app” in the sidebar of the configuration."
 
 msgid "Das Plugin ruft das Logo von dieser Adresse ab und liefert es den Apps von diesem Server aus:"
 msgstr "The plugin fetches the logo from this address and serves it to the apps from this server:"
@@ -561,3 +561,9 @@ msgstr "Reference"
 
 msgid "Es sind keine Fehler protokolliert."
 msgstr "No errors are logged."
+
+msgid "Konten mit den Rollen Admin oder Root können die App an dieser Hochschule nicht verbinden. Geräte, die noch verbunden sind, können Sie hier entfernen."
+msgstr "Accounts with the roles admin or root cannot connect the app at this university. You can remove devices that are still connected here."
+
+msgid "Logo für die App verwalten"
+msgstr "Manage the logo for the app"

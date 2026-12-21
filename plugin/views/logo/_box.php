@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: 2026 Bodo Steffen
 // Additional terms under GPL-3.0 section 7: see SUPPLEMENTAL-TERMS.txt
 /**
- * The logo box on "Stud.App Verbindung" for root; the forms go to LogoController.
+ * The logo box in the configuration, for root; the forms go to LogoController.
  *
  * @var array{configured: ?string, status: ?\AppConnect\Logo\StoredLogo, messages: list<array{0: string, 1: string}>, preview: ?string} $logo
  * @var PluginController $controller
@@ -32,7 +32,7 @@
                 ]) ?>
             </form>
         <? elseif ($logo['configured'] === null) : ?>
-            <?= MessageBox::info(htmlReady($_('Es ist kein Logo hinterlegt. Die Apps zeigen dann ein allgemeines Symbol. Laden Sie unten eine Bilddatei hoch oder tragen Sie eine Adresse unter Admin → System → Konfiguration, Sektion „Stud.App“, bei APP_CONNECT_LOGO_URL ein.'))) ?>
+            <?= MessageBox::info(htmlReady($_('Es ist kein Logo hinterlegt. Die Apps zeigen dann ein allgemeines Symbol. Laden Sie unten eine Bilddatei hoch oder tragen Sie in der Sektion „Stud.App“ bei APP_CONNECT_LOGO_URL eine Adresse ein.'))) ?>
         <? else : ?>
             <p>
                 <?= $_('Das Plugin ruft das Logo von dieser Adresse ab und liefert es den Apps von diesem Server aus:') ?>

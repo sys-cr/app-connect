@@ -176,8 +176,8 @@ Wann die Routen antworten und wer sie aufrufen darf: [`contract/route-access.md`
 | `POST /jsonapi.php/v1/app-connect/web-login` | OAuth2-Token des App-Clients oder HTTP Basic (Passwort prüft das Plugin) | einmaliger Link (60 s), der die Person im Web anmeldet und `return_to` öffnet ([`contract/web-login.md`](../../contract/web-login.md)); Discovery-Funktion `webLogin`; `201`, `400`, `401`, `403`, `404`, `429` |
 | `GET`/`DELETE /jsonapi.php/v1/app-connect/me/ical-key` | OAuth2-Token des App-Clients | der eigene Kalender-Schlüssel der Person, beim ersten Abruf angelegt, und das Zurücksetzen ([`contract/ical-key.md`](../../contract/ical-key.md)); Discovery-Funktion `icalKey`; `200`, `204`, `401`, `403`, `404`, `429` |
 | `plugins.php/appconnect/web/enter`, `…/web/redeem`, `…/web/confirm` | keine | der Link von `web-login`: Das Skript schickt das Ticket aus dem Fragment an `redeem`, das es einlöst; ist dieselbe Person angemeldet, wird weitergeleitet, sonst bestätigt die Person „Als … anmelden?“, und `confirm` meldet an |
-| `plugins.php/appconnect/connect` | Sitzung, `autor` | „Stud.App Verbindung“ unter Profil → Einstellungen, über Drittanwendungen: Kopplungscode, Geräteliste; für root der Kasten zum Logo |
-| `plugins.php/appconnect/logo/reload`, `…/logo/upload`, `…/logo/remove` | Sitzung, `root` | Logo neu laden, hochladen, Hochgeladenes entfernen; zurück zu `connect` |
+| `plugins.php/appconnect/connect` | Sitzung, `autor` | „Stud.App Verbindung“ unter Profil → Einstellungen, über Drittanwendungen: Kopplungscode, Geräteliste. Admin und Root bei ausgeschaltetem `APP_CONNECT_WEB_LOGIN_PRIVILEGED` nur, solange sie noch Geräte zu entfernen haben |
+| `plugins.php/appconnect/logo/index`, `…/logo/reload`, `…/logo/upload`, `…/logo/remove` | Sitzung, `root` | Dialog zum Logo aus der Seitenleiste der Kern-Konfiguration (`Logo\ConfigurationSidebar`): Zustand, neu laden, hochladen, Hochgeladenes entfernen; zurück zur Konfiguration |
 | `plugins.php/appconnect/get` | keine | Landing-Page des QR-Codes; Code im Fragment `#p=` |
 
 ### Kopplungs-Grant
@@ -401,8 +401,8 @@ When the routes answer and who may call them: [`contract/route-access.md`](../..
 | `POST /jsonapi.php/v1/app-connect/web-login` | OAuth2 token of the app client, or HTTP Basic (password checked by the plugin) | one-time link (60 s) that signs the person in on the web and opens `return_to` ([`contract/web-login.md`](../../contract/web-login.md)); discovery feature `webLogin`; `201`, `400`, `401`, `403`, `404`, `429` |
 | `GET`/`DELETE /jsonapi.php/v1/app-connect/me/ical-key` | OAuth2 token of the app client | the person's own calendar key, created on first ask, and the reset ([`contract/ical-key.md`](../../contract/ical-key.md)); discovery feature `icalKey`; `200`, `204`, `401`, `403`, `404`, `429` |
 | `plugins.php/appconnect/web/enter`, `…/web/redeem`, `…/web/confirm` | none | the link of `web-login`: the script posts the ticket from the fragment to `redeem`, which claims it; the same person signed in is redirected, anyone else confirms "Als … anmelden?" and `confirm` signs in |
-| `plugins.php/appconnect/connect` | session, `autor` | "Stud.App connection" under Profile → Settings, above Drittanwendungen: pairing code, device list; for root the logo box |
-| `plugins.php/appconnect/logo/reload`, `…/logo/upload`, `…/logo/remove` | session, `root` | fetch the logo again, upload one, remove the upload; back to `connect` |
+| `plugins.php/appconnect/connect` | session, `autor` | "Stud.App connection" under Profile → Settings, above Drittanwendungen: pairing code, device list. Admin and root with `APP_CONNECT_WEB_LOGIN_PRIVILEGED` off only while they still have devices to remove |
+| `plugins.php/appconnect/logo/index`, `…/logo/reload`, `…/logo/upload`, `…/logo/remove` | session, `root` | logo dialog from the sidebar of the core's configuration (`Logo\ConfigurationSidebar`): state, fetch again, upload, remove the upload; back to the configuration |
 | `plugins.php/appconnect/get` | none | landing page of the QR code; code in the fragment `#p=` |
 
 #### Pairing grant

@@ -49,6 +49,10 @@ Diese Version bündelt mehrere Erweiterungen rund um Transparenz, Statistik und 
   gekoppelten Geräte je Plattform und, wie viele im gewählten Zeitraum neu gekoppelt wurden.
   Die missverständliche Zeile „Aufrufe der App" entfällt; die Tabelle „Aufrufe nach Art"
   bekommt eine Summenzeile (#64).
+- Das Logo für die App verwaltet root in der Konfiguration: Admin → System → Konfiguration,
+  „Logo für die App verwalten“ in der Seitenleiste. Bisher stand es auf „Stud.App Verbindung“ (#69).
+- Die Hinweise auf fehlende OAuth2-Schlüssel und auf die fehlende Support-Adresse stehen unter
+  Admin → System → Stud.App (#69).
 
 ## [1.2.3] – 2026-12-17
 
@@ -386,6 +390,10 @@ already shipped with 1.2.3).
 - Statistics page (Admin → System → Stud.App): the overview now leads with the currently
   connected devices per platform and how many were newly connected in the chosen period. The
   misleading "requests of the app" line is gone; the per-type call table gets a sum row (#64).
+- root manages the logo of the app in the configuration: Admin → System → Konfiguration, "Logo für
+  die App verwalten" in the sidebar. It used to be on "Stud.App Verbindung" (#69).
+- The notices about missing OAuth2 keys and a missing support address are under Admin → System →
+  Stud.App (#69).
 
 ### [1.2.3] – 2026-12-17
 
