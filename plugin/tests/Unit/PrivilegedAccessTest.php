@@ -11,7 +11,7 @@ use AppConnect\Account\PrivilegedAccess;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The role rule behind APP_CONNECT_WEB_LOGIN_PRIVILEGED: it now gates the
+ * The role rule behind APP_CONNECT_WEB_LOGIN_PRIVILEGED: it gates the
  * whole app connection (profile entry, pairing) and the web login alike.
  * Non privileged roles always may; admin and root only when the
  * operator allows privileged accounts.
