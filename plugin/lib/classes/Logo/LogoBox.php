@@ -10,7 +10,7 @@ namespace AppConnect\Logo;
 use AppConnect\Discovery\DiscoveryBuilder;
 use AppConnect\Runtime;
 
-/** What the logo box on "Stud.App Verbindung" shows root (views/logo/_box.php). */
+/** What the logo box in the configuration shows root (views/logo/_box.php). */
 final class LogoBox
 {
     /**

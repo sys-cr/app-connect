@@ -96,6 +96,7 @@ final class WebLoginTest extends E2ETestCase
         try {
             self::signInAsRoot($cookieJar);
             self::helper('config', 'APP_CONNECT_WEB_LOGIN_PRIVILEGED', 'false');
+            self::helper('end-devices', self::ROOT);
             $denied = self::request('GET', self::url('plugins.php/appconnect/connect'), null, [], $cookieJar);
             self::assertSame(403, $denied->status, $denied->body);
         } finally {

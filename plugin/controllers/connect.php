@@ -12,8 +12,6 @@ use AppConnect\Connect\ConnectLink;
 use AppConnect\Devices\DeviceService;
 use AppConnect\Devices\TokenLedger;
 use AppConnect\Help;
-use AppConnect\Logo\LogoBox;
-use AppConnect\OAuth2\CoreKeys;
 use AppConnect\Pairing\PairingService;
 use AppConnect\Runtime;
 use AppConnect\Settings\Settings;
@@ -22,9 +20,8 @@ use AppConnect\Settings\Settings;
  * Profile → Settings → "Stud.App Verbindung", above "Drittanwendungen":
  * create a pairing code shown as QR code, watch the connection happen, list and
  * remove connected devices. Acts only for the signed-in person; a `username`
- * parameter is ignored. For root the page also shows the state of the
- * institution logo the plugin serves to the apps; its actions are in
- * {@see LogoController}.
+ * parameter is ignored. Accounts the operator keeps out of the app (admin and
+ * root) cannot connect here, but always end connections they still have.
  *
  * Trails passes the undeclared properties to the view. The core's
  * Trails\Controller does not allow them, so from PHP 8.2 on the attribute
@@ -37,6 +34,8 @@ class ConnectController extends PluginController
     private DeviceService $devices;
     private PairingService $pairing;
     private string $userId;
+    /** Whether the person's role may use the app; else only existing connections can be ended. */
+    private bool $mayConnect;
 
     public function before_filter(&$action, &$args)
     {
@@ -48,14 +47,15 @@ class ConnectController extends PluginController
         if (!$this->settings->isConnected() || !$this->settings->isProfileEntryEnabled()) {
             throw new AccessDeniedException($this->_('Die Verbindung mit der App ist an dieser Hochschule nicht eingeschaltet.'));
         }
-        // admin and root may connect only when the operator allows privileged
-        // accounts (APP_CONNECT_WEB_LOGIN_PRIVILEGED). Second layer behind the
-        // hidden navigation entry: it also stops a direct URL and the actions.
-        if (!PrivilegedAccess::allows(User::findCurrent())) {
-            throw new AccessDeniedException($this->_('Konten mit den Rollen Admin oder Root können die App an dieser Hochschule nicht verbinden.'));
-        }
         $this->userId = (string) User::findCurrent()?->id;
         $this->devices = new DeviceService(new TokenLedger(), (string) $this->settings->clientId());
+        // admin and root may connect only when the operator allows privileged
+        // accounts (APP_CONNECT_WEB_LOGIN_PRIVILEGED). Second layer behind the
+        // hidden navigation entry: it also stops a direct URL.
+        $this->mayConnect = PrivilegedAccess::allows(User::findCurrent());
+        if (!$this->mayConnect && !$this->devices->hasConnections($this->userId)) {
+            throw new AccessDeniedException($this->_('Konten mit den Rollen Admin oder Root können die App an dieser Hochschule nicht verbinden.'));
+        }
         $this->pairing = new PairingService();
         if (Navigation::hasItem(AppConnect::NAVIGATION_PATH)) {
             Navigation::activateItem(AppConnect::NAVIGATION_PATH);
@@ -69,7 +69,8 @@ class ConnectController extends PluginController
     {
         $this->plugin->addPageScript('connect.js');
         $this->blocked = AppBlockList::isBlocked($this->userId);
-        $this->pairing_enabled = $this->settings->isPairingEnabled() && !$this->blocked;
+        $this->role_refused = !$this->mayConnect;
+        $this->pairing_enabled = $this->settings->isPairingEnabled() && !$this->blocked && $this->mayConnect;
         $this->device_list = $this->devices->activeDevices($this->userId);
         $this->unassigned_count = count($this->devices->unassignedTokens($this->userId));
         $this->status_url = $this->url_for('connect/status');
@@ -80,21 +81,12 @@ class ConnectController extends PluginController
         $disclaimerEn = is_string($instance['disclaimerEn'] ?? null) ? $instance['disclaimerEn'] : null;
         $english = str_starts_with((string) ($GLOBALS['user']->preferred_language ?? ''), 'en');
         $this->disclaimer = ($english && $disclaimerEn !== null) ? $disclaimerEn : $disclaimerDe;
-        $supportEmail = $instance['supportEmail'] ?? null;
-        if ($GLOBALS['perm']->have_perm('root') && !is_string($supportEmail)) {
-            PageLayout::postInfo(htmlReady(Help::missingSupportAddress()));
-        }
-        $missingKeys = $GLOBALS['perm']->have_perm('root') ? CoreKeys::currentProblems() : [];
-        if ($missingKeys !== []) {
-            PageLayout::postError(htmlReady(CoreKeys::signInFails()));
-        }
-        $this->logo = $GLOBALS['perm']->have_perm('root') ? LogoBox::data() : null;
     }
 
     public function create_code_action()
     {
         CSRFProtection::verifyUnsafeRequest();
-        if (!$this->settings->isPairingEnabled() || AppBlockList::isBlocked($this->userId)) {
+        if (!$this->settings->isPairingEnabled() || !$this->mayConnect || AppBlockList::isBlocked($this->userId)) {
             $this->redirect('connect/index');
             return;
         }

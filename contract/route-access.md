@@ -47,7 +47,8 @@ Where the operator keeps admin and root out of the app
 `403 app-connect-access-privileged` for any request at the JSON:API, core routes included,
 and pairing, refresh and the web login refuse it. Unlike a block this is a reversible
 policy: the token is not revoked, so turning the switch back on lets the same token work
-again. The profile entry "Stud.App Verbindung" is hidden for these accounts as well.
+again. The profile entry "Stud.App Verbindung" is hidden for these accounts unless
+they still have devices to remove.
 
 Both rules hold for every request the core's `jsonapi.php` handles, however its address is
 written.

@@ -5,13 +5,13 @@
 /**
  * @var ConnectController $controller
  * @var bool $blocked root has blocked this person for the app
+ * @var bool $role_refused the operator keeps the person's role out of the app
  * @var bool $pairing_enabled
  * @var list<\AppConnect\Devices\DeviceRecord> $device_list
  * @var int $unassigned_count
  * @var string $status_url
  * @var string $index_url
  * @var array{landing_url: string, expires_in: int}|null $new_code
- * @var array{configured: ?string, status: ?\AppConnect\Logo\StoredLogo, messages: list<array{0: string, 1: string}>, preview: ?string}|null $logo for root, see views/logo/_box.php
  * @var ?string $disclaimer the operator's free notice (e.g. "third-party app"), shown when set
  */
 ?>
@@ -20,6 +20,9 @@
 <? endif ?>
 <? if ($blocked) : ?>
     <?= MessageBox::info($_('Ihr Zugang zur Stud.App ist an dieser Hochschule gesperrt. Stud.IP im Browser können Sie weiter nutzen. Fragen dazu beantwortet der Support Ihrer Hochschule.')) ?>
+<? endif ?>
+<? if ($role_refused) : ?>
+    <?= MessageBox::info($_('Konten mit den Rollen Admin oder Root können die App an dieser Hochschule nicht verbinden. Geräte, die noch verbunden sind, können Sie hier entfernen.')) ?>
 <? endif ?>
 <? if ($pairing_enabled) : ?>
 <section class="contentbox app-connect-pairing">
@@ -113,7 +116,3 @@
         <? endif ?>
     </section>
 </section>
-
-<? if ($logo) : ?>
-    <?= $this->render_partial('logo/_box', ['logo' => $logo, 'controller' => $controller]) ?>
-<? endif ?>
