@@ -9,7 +9,7 @@ namespace AppConnect\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
 
-/** The pages load their scripts from assets/js, so a strict CSP needs no 'unsafe-inline' (#32). */
+/** The pages load their scripts from assets/js, so a strict CSP needs no 'unsafe-inline'. */
 final class ScriptsTest extends TestCase
 {
     private const PLUGIN = __DIR__ . '/../..';

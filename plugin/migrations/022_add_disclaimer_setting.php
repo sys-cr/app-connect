@@ -8,7 +8,7 @@ declare(strict_types=1);
 /**
  * A free disclaimer text shown on the profile page "Stud.App Verbindung", so
  * an operator can state that the Stud.App is a third-party application and not
- * an offering of the university (#62). Empty by default: no notice.
+ * an offering of the university. Empty by default: no notice.
  */
 return new class extends Migration
 {

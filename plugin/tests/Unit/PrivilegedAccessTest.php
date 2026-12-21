@@ -12,8 +12,8 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The role rule behind APP_CONNECT_WEB_LOGIN_PRIVILEGED: it now gates the
- * whole app connection (profile entry, pairing) and the web login alike
- * (#60). Non privileged roles always may; admin and root only when the
+ * whole app connection (profile entry, pairing) and the web login alike.
+ * Non privileged roles always may; admin and root only when the
  * operator allows privileged accounts.
  */
 final class PrivilegedAccessTest extends TestCase

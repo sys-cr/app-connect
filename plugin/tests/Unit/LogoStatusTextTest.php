@@ -13,7 +13,7 @@ use AppConnect\Logo\LogoStatusText;
 use AppConnect\Logo\StoredLogo;
 use PHPUnit\Framework\TestCase;
 
-/** The messages of the logo box on "Stud.App Verbindung" (#31). */
+/** The messages of the logo box in the configuration. */
 final class LogoStatusTextTest extends TestCase
 {
     private const FETCHED = 1_795_000_000;

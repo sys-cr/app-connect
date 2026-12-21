@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 /**
  * The disclaimer becomes bilingual: an English version next to the German
- * one, used on the profile page and announced to the app (#66). The German
+ * one, used on the profile page and announced to the app. The German
  * field's description is refreshed to say it now also reaches the app.
  */
 return new class extends Migration

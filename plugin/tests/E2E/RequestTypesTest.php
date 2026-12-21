@@ -11,7 +11,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * Parameters of an unexpected type get the documented error, never a
- * warning or a 500 (#20).
+ * warning or a 500.
  */
 final class RequestTypesTest extends E2ETestCase
 {

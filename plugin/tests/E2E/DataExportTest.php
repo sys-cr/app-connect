@@ -9,7 +9,7 @@ namespace AppConnect\Tests\E2E;
 
 use AppConnect\Privacy\UserDataExport;
 
-/** The plugin's part of the core's data export names its columns (#24). */
+/** The plugin's part of the core's data export names its columns. */
 final class DataExportTest extends E2ETestCase
 {
     public function testTheExportHoldsTheNamedColumnsAndNoHashes(): void

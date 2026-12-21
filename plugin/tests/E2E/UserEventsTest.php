@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace AppConnect\Tests\E2E;
 
-/** The course dates of the calendar route, with title, cycle and cancellations (#34). */
+/** The course dates of the calendar route, with title, cycle and cancellations. */
 final class UserEventsTest extends E2ETestCase
 {
     public function testTheDatesOfACourseCarryTitleCycleAndCancellation(): void

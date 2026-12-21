@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace AppConnect\Tests\E2E;
 
-/** Status, content type and caching of the JSON answers stay as documented (#30). */
+/** Status, content type and caching of the JSON answers stay as documented. */
 final class ResponseFormatTest extends E2ETestCase
 {
     public function testTheAnswersOfTheReadingRoutes(): void

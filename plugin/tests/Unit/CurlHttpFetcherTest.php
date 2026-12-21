@@ -13,7 +13,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * With a proxy the fetch tunnels to the address LogoFetch checked, not to
- * the host name the proxy would resolve itself (#26). A small proxy in a
+ * the host name the proxy would resolve itself. A small proxy in a
  * second process records the CONNECT request and refuses it.
  */
 final class CurlHttpFetcherTest extends TestCase
