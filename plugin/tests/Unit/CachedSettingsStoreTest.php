@@ -11,7 +11,7 @@ use AppConnect\Settings\CachedSettingsStore;
 use AppConnect\Settings\SettingsStore;
 use PHPUnit\Framework\TestCase;
 
-/** The plugin table is read once per key and request (#27). */
+/** The plugin table is read once per key and request. */
 final class CachedSettingsStoreTest extends TestCase
 {
     public function testEachKeyIsReadOnceIncludingMissingOnes(): void

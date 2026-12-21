@@ -11,7 +11,7 @@ use AppConnect\Logo\AddressGuard;
 use AppConnect\Quietly;
 use PHPUnit\Framework\TestCase;
 
-/** Warnings of a call are ignored, its result and its exceptions are not (#34). */
+/** Warnings of a call are ignored, its result and its exceptions are not. */
 final class QuietlyTest extends TestCase
 {
     public function testAWarningOfTheCallIsIgnoredAndItsResultReturned(): void

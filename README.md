@@ -39,6 +39,7 @@ wandern sollen: [`docs/core/README.md`](docs/core/README.md).
 | `plugin/` | das Stud.IP-Plugin (PHP) | GPL-3.0-or-later |
 | `contract/` | JSON-Schema der Discovery, Regeln für Verbindungslinks und Routen, gemeinsame Test-Vektoren für Plugin und Apps | GPL-3.0-or-later |
 | `docs/` | Dokumentation für Nutzende (`docs/user`), Betreiber (`docs/admin`), Entwicklung (`docs/dev`) und den Weg in den Kern (`docs/core`) | GPL-3.0-or-later |
+| `tests/` | Ende-zu-Ende-Tests gegen ein echtes Stud.IP in Docker; Unit-, Vertrags- und Integrationstests liegen in `plugin/tests` | GPL-3.0-or-later |
 
 ## Entwicklung
 
@@ -113,6 +114,7 @@ into the Stud.IP core: [`docs/core/README.md`](docs/core/README.md).
 | `plugin/` | the Stud.IP plugin (PHP) | GPL-3.0-or-later |
 | `contract/` | JSON schema of the discovery, rules for connect links and routes, shared test vectors for plugin and apps | GPL-3.0-or-later |
 | `docs/` | user (`docs/user`), operator (`docs/admin`), developer (`docs/dev`) and core migration (`docs/core`) documentation | GPL-3.0-or-later |
+| `tests/` | end-to-end tests against a real Stud.IP in Docker; unit, contract and integration tests are in `plugin/tests` | GPL-3.0-or-later |
 
 ### Development
 

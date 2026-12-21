@@ -10,7 +10,7 @@ namespace AppConnect\Tests\Unit;
 use AppConnect\OAuth2\CoreKeys;
 use PHPUnit\Framework\TestCase;
 
-/** Without the core's OAuth2 keys no token can be issued (#50). */
+/** Without the core's OAuth2 keys no token can be issued. */
 final class CoreKeysTest extends TestCase
 {
     public function testMissingAndUnreadableKeysAreProblems(): void

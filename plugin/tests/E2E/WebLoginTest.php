@@ -73,7 +73,7 @@ final class WebLoginTest extends E2ETestCase
         self::assertStringContainsString('anmelden?', $allowed->body);
 
         // Switched off, the root token no longer reaches the web-login route
-        // either: the request gate refuses it like any other call (#60).
+        // either: the request gate refuses it like any other call.
         self::helper('config', 'APP_CONNECT_WEB_LOGIN_PRIVILEGED', 'false');
         $refused = self::request('POST', self::url('jsonapi.php/v1/app-connect/web-login'), '{}', [
             'Content-Type: application/json',
@@ -86,7 +86,7 @@ final class WebLoginTest extends E2ETestCase
     public function testRootCannotPairOrOpenTheProfileUnlessPrivilegedAccountsAreAllowed(): void
     {
         // Switch off (the default): a root pairing code is refused at the token
-        // endpoint, so no device connects (#60).
+        // endpoint, so no device connects.
         $refused = self::redeem(self::pairingCode(self::ROOT), self::deviceId());
         self::assertOAuthError('invalid_grant', $refused);
 
@@ -111,7 +111,7 @@ final class WebLoginTest extends E2ETestCase
         $tokens = self::pair(self::ROOT);
         self::assertSame(200, self::me($tokens['access_token'])->status);
 
-        // Turn it off: the existing token is refused at the JSON:API, the refresh fails (#60).
+        // Turn it off: the existing token is refused at the JSON:API, the refresh fails.
         self::helper('config', 'APP_CONNECT_WEB_LOGIN_PRIVILEGED', 'false');
         $refused = self::me($tokens['access_token']);
         self::assertSame(403, $refused->status, $refused->body);

@@ -9,7 +9,7 @@ namespace AppConnect\Tests\E2E;
 
 /**
  * The mail "Gerät verbunden" goes out after the token response, not within
- * it, and still arrives (#28). The instance writes mails to its debug log.
+ * it, and still arrives. The instance writes mails to its debug log.
  */
 final class ConnectedMailTest extends E2ETestCase
 {

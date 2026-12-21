@@ -8,7 +8,7 @@ declare(strict_types=1);
 /**
  * APP_CONNECT_WEB_LOGIN_PRIVILEGED now gates the whole app connection for
  * admin and root, not only the web login: off hides the profile entry and
- * refuses pairing as well (#60). This brings the stored description up to
+ * refuses pairing as well. This brings the stored description up to
  * date; Config::create() in migration 016 wrote the old one only once.
  */
 return new class extends Migration

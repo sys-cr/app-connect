@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace AppConnect\Tests\E2E;
 
-/** Without the core's OAuth2 keys the app connection cannot be switched on (#50). */
+/** Without the core's OAuth2 keys the app connection cannot be switched on. */
 final class CoreKeysTest extends E2ETestCase
 {
     public function testTheConnectionStaysOffWhileAKeyIsMissing(): void

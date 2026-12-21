@@ -109,7 +109,7 @@ final class LineageRefreshTokenGrant extends RefreshTokenGrant
             // The operator keeps admin and root out of the app
             // (APP_CONNECT_WEB_LOGIN_PRIVILEGED off). Reversible on purpose: the
             // tokens are not revoked, so turning the switch back on lets the
-            // device refresh again (#60).
+            // device refresh again.
             throw AccountRefusal::explain(
                 OAuthServerException::invalidRefreshToken('Privileged accounts are not allowed in the app'),
                 $user
