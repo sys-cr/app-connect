@@ -8,12 +8,16 @@ declare(strict_types=1);
 namespace AppConnect\Tests\E2E;
 
 /**
- * An account kept out of the app stays out however the address is written.
+ * An account kept out of the app stays out however the address is written,
+ * and learns the reason at the token endpoint as well.
  */
 final class AppAccessTest extends E2ETestCase
 {
+    private const BLOCKED = 'e2e_blocked';
+
     protected function tearDown(): void
     {
+        self::helper('unblock', self::BLOCKED);
         self::helper('config', 'APP_CONNECT_WEB_LOGIN_PRIVILEGED', 'false');
         self::helper('end-devices', self::ROOT);
     }
@@ -50,6 +54,32 @@ final class AppAccessTest extends E2ETestCase
         self::assertSame(200, self::refresh($tokens['refresh_token'])->status, 'the plugin endpoint still refreshes');
     }
 
+    public function testTheTokenEndpointNamesThePrivilegedAccount(): void
+    {
+        $tokens = $this->rootTokensWithTheRoleKeptOut();
+        $refused = self::refresh($tokens['refresh_token']);
+        self::assertRefreshRefused($refused);
+        self::assertSame('app-connect-access-privileged', $refused->json()['app_connect_code'] ?? null, $refused->body);
+
+        $pairing = self::redeem(self::pairingCode(self::ROOT), self::deviceId());
+        self::assertOAuthError('invalid_grant', $pairing);
+        self::assertSame('app-connect-access-privileged', $pairing->json()['app_connect_code'] ?? null, $pairing->body);
+    }
+
+    public function testTheTokenEndpointNamesTheBlockEvenForARevokedToken(): void
+    {
+        $tokens = self::pair(self::BLOCKED);
+        self::helper('end-devices', self::BLOCKED);
+        self::assertArrayNotHasKey('app_connect_code', self::refresh($tokens['refresh_token'])->json(), 'a removed device is no refused account');
+
+        self::helper('block', self::BLOCKED);
+        $refused = self::refresh($tokens['refresh_token']);
+        self::assertRefreshRefused($refused);
+        self::assertSame('app-connect-access-blocked', $refused->json()['app_connect_code'] ?? null, $refused->body);
+        self::assertArrayNotHasKey('app_connect_code', self::refresh('not-a-token')->json(), 'only for a genuine token');
+        self::assertArrayNotHasKey('app_connect_code', self::redeem('AAAA-AAAA', self::deviceId())->json(), 'only for a genuine code');
+    }
+
     public function testTheBrowserSignInGivesTokensOnlyToAnAccountThatMayUseTheApp(): void
     {
         self::helper('config', 'APP_CONNECT_WEB_LOGIN_PRIVILEGED', 'true');
@@ -64,6 +94,7 @@ final class AppAccessTest extends E2ETestCase
             self::helper('config', 'APP_CONNECT_WEB_LOGIN_PRIVILEGED', 'false');
             $refused = $this->browserSignIn($cookieJar);
             self::assertOAuthError('invalid_grant', $refused);
+            self::assertSame('app-connect-access-privileged', $refused->json()['app_connect_code'] ?? null, $refused->body);
         } finally {
             @unlink($cookieJar);
         }
