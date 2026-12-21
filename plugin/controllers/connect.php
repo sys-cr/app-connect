@@ -77,8 +77,9 @@ class ConnectController extends PluginController
         $this->status_url = $this->url_for('connect/status');
         $this->index_url = $this->url_for('connect/index');
         $this->new_code = $this->new_code ?? null;
-        $this->disclaimer = Disclaimer::from($this->settings->arrayValue(Settings::INSTANCE))
-            ?->text((string) ($_SESSION['_language'] ?? ''));
+        $disclaimer = $this->disclaimer();
+        $this->disclaimer_text = $disclaimer?->text((string) ($_SESSION['_language'] ?? ''));
+        $this->disclaimer_version = $disclaimer?->version();
     }
 
     public function create_code_action()
@@ -88,7 +89,13 @@ class ConnectController extends PluginController
             $this->redirect('connect/index');
             return;
         }
-        $created = $this->pairing->create($this->userId);
+        // Creating the code confirms the notice next to the button, but only
+        // the version the person has seen: after a change the app asks.
+        $current = $this->disclaimer()?->version();
+        $created = $this->pairing->create(
+            $this->userId,
+            $current !== null && Request::get('disclaimer_version') === $current ? $current : null
+        );
         if ($created === null) {
             PageLayout::postError($this->_('Sie haben in der letzten Stunde zu viele Codes erzeugt. Bitte versuchen Sie es später noch einmal.'));
             $this->redirect('connect/index');
@@ -146,5 +153,11 @@ class ConnectController extends PluginController
             PageLayout::postSuccess($this->_('Die weiteren Anmeldungen wurden beendet.'));
         }
         $this->redirect('connect/index');
+    }
+
+    /** The operator's notice; null when none is configured. */
+    private function disclaimer(): ?Disclaimer
+    {
+        return Disclaimer::from($this->settings->arrayValue(Settings::INSTANCE));
     }
 }

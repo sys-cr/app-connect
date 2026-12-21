@@ -24,7 +24,7 @@ final class UserDataExport
 {
     public const DEVICE_COLUMNS = ['device_id', 'user_id', 'name', 'platform', 'paired_via',
         'access_token_id', 'refresh_token_id', 'paired_at', 'bound_at', 'revoked_at'];
-    public const CODE_COLUMNS = ['user_id', 'expires_at', 'consumed_at', 'device_id', 'mkdate'];
+    public const CODE_COLUMNS = ['user_id', 'expires_at', 'consumed_at', 'device_id', 'disclaimer_version', 'mkdate'];
     public const TICKET_COLUMNS = ['user_id', 'return_to', 'access_token_id', 'device_row_id',
         'created_at', 'expires_at', 'used_at'];
 

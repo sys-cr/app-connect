@@ -33,6 +33,21 @@ final class SingleUseTest extends IntegrationTestCase
         self::assertNull((new PairingService())->redeem($code, '00000000-0000-4000-8000-000000000000'));
     }
 
+    public function testACodeRemembersTheConfirmedNotice(): void
+    {
+        $insert = static fn (string $code, ?string $version) => \DBManager::get()->execute(
+            'INSERT INTO `app_connect_pairing_codes` (`code_hash`, `user_id`, `expires_at`, `disclaimer_version`, `mkdate`) VALUES (?, ?, ?, ?, ?)',
+            [PairingCode::hash($code), self::USER, time() + 300, $version, time()]
+        );
+        $insert('7K2M9QX4T8WZ3RBN6FJ5HCDV0C', '3f2a9c1b7d40');
+        $insert('7K2M9QX4T8WZ3RBN6FJ5HCDV0D', null);
+
+        $pairing = new PairingService();
+        self::assertSame('3f2a9c1b7d40', $pairing->confirmedDisclaimer('7K2M9QX4T8WZ3RBN6FJ5HCDV0C'));
+        self::assertNull($pairing->confirmedDisclaimer('7K2M9QX4T8WZ3RBN6FJ5HCDV0D'));
+        self::assertNull($pairing->confirmedDisclaimer('7K2M9QX4T8WZ3RBN6FJ5HCDV0E'));
+    }
+
     public function testAnExpiredPairingCodeIsRefused(): void
     {
         $code = '7K2M9QX4T8WZ3RBN6FJ5HCDV0B';

@@ -43,6 +43,44 @@ final class ConnectPageTest extends E2ETestCase
         }
     }
 
+    public function testCreatingACodeConfirmsTheNoticeOnceForTheAppThatRedeemsIt(): void
+    {
+        self::helper('config', 'APP_CONNECT_DISCLAIMER', 'Die Stud.App ist eine Drittanwendung.');
+        try {
+            $version = (string) self::discovery()['instance']['disclaimer']['version'];
+            $page = $this->page();
+            self::assertStringContainsString('Mit dem Erzeugen des QR-Codes bestätigen Sie diesen Hinweis.', $page->body);
+            self::assertStringContainsString('name="disclaimer_version" value="' . $version . '"', $page->body);
+
+            $confirmed = $this->redeemCreatedCode($page, $version);
+            self::assertSame($version, $confirmed->json()['app_connect_disclaimer'] ?? null);
+            self::assertSame(200, self::refresh((string) $confirmed->json()['refresh_token'])->status, 'the pair works as before');
+
+            self::helper('config', 'APP_CONNECT_DISCLAIMER', 'Die Stud.App ist kein Angebot der Hochschule.');
+            $outdated = $this->redeemCreatedCode($page, $version);
+            self::assertArrayNotHasKey('app_connect_disclaimer', $outdated->json(), 'the person has not seen the new text');
+        } finally {
+            self::helper('config', 'APP_CONNECT_DISCLAIMER', '');
+        }
+        self::assertStringNotContainsString('bestätigen Sie diesen Hinweis', $this->page()->body);
+        self::assertArrayNotHasKey('app_connect_disclaimer', self::redeem(self::pairingCode(self::AUTOR), self::deviceId())->json());
+    }
+
+    /** Creates a code on the page as the form does and redeems the one in the QR code. */
+    private function redeemCreatedCode(Response $page, string $version): Response
+    {
+        $created = self::request('POST', self::url('plugins.php/appconnect/connect/create_code'), [
+            'security_token' => $page->csrfToken(),
+            'disclaimer_version' => $version,
+            'create' => '',
+        ], [], $this->cookieJar);
+        self::assertSame(200, $created->status, $created->body);
+        self::assertSame(1, preg_match('/#p=([0-9A-Z]{26})/', $created->body, $code), 'the QR code holds the code');
+        $answer = self::redeem($code[1], self::deviceId());
+        self::assertSame(200, $answer->status, $answer->body);
+        return $answer;
+    }
+
     public function testTheEnglishDisclaimerNeedsTheGermanOneAsInTheApp(): void
     {
         self::helper('config', 'APP_CONNECT_DISCLAIMER_EN', 'A third-party application.');

@@ -144,9 +144,11 @@ gilt auch, wenn das Logo schon auf dem Stud.IP-Server liegt.
 ## Hinweistext
 
 Mit `APP_CONNECT_DISCLAIMER` hinterlegt ihr einen eigenen Hinweis, etwa dass die Stud.App
-eine Drittanwendung und kein Angebot der Hochschule ist. Er steht auf „Stud.App Verbindung“,
-und die App zeigt ihn nach dem Verbinden einmal an und lässt ihn bestätigen; ändert ihr den
-Text, fragt sie erneut. `APP_CONNECT_DISCLAIMER_EN` ist die englische Fassung für Personen
+eine Drittanwendung und kein Angebot der Hochschule ist. Jede Person
+bestätigt ihn je Gerät einmal: beim Verbinden per QR-Code auf „Stud.App Verbindung“, wo er
+direkt am Knopf steht, oder nach der Anmeldung im Browser in der App. Ändert ihr den Text,
+fragt die App erneut. Wer den Hinweis bestätigt hat, merkt sich nur die App; das Plugin hält
+die bestätigte Fassung beim Kopplungscode fest, bis dieser gelöscht wird. `APP_CONNECT_DISCLAIMER_EN` ist die englische Fassung für Personen
 mit englischer Oberfläche; ohne sie erscheint der deutsche Text. Der englische Text allein
 wird nicht verwendet. Jeder Text darf höchstens 2000 Zeichen lang sein. Das Plugin meldet
 nach dem Speichern, wenn es einen Text nicht verwenden kann.
@@ -415,7 +417,7 @@ des Ereignisprotokolls.
 
 | Daten | Ort | Form |
 |---|---|---|
-| Kopplungscodes | `app_connect_pairing_codes` | SHA-256-Hash, Person, Geräte-ID, Zeitpunkte |
+| Kopplungscodes | `app_connect_pairing_codes` | SHA-256-Hash, Person, Geräte-ID, Fassung des bestätigten Hinweistextes, Zeitpunkte |
 | Geräte | `app_connect_devices` | in der App gewählter Gerätename, Plattform, Art der Verbindung, IDs der OAuth2-Tokens (nicht die Tokens), Zeitpunkte |
 | Links für die Anmeldung im Web | `app_connect_web_login_tickets` | SHA-256-Hash, Person, zu öffnende Seite, Verweis auf Token und Gerät, Zeitpunkte |
 | Kalender-Schlüssel | Konfiguration der Person (Kern, `IcalExport`) | wie vom Kern verwaltet; das Plugin legt ihn an oder löscht ihn, ein Zähler der neuen Schlüssel liegt eine Stunde in `app_connect_counters` |
@@ -677,9 +679,11 @@ already lives on the Stud.IP server.
 ### Notice
 
 `APP_CONNECT_DISCLAIMER` holds a notice of your own, for example that the Stud.App is a
-third-party application and not an offering of the university. It appears on "Stud.App
-connection", and the app shows it once after connecting and has it confirmed; when you change
-the text, it asks again. `APP_CONNECT_DISCLAIMER_EN` is the English version for people with an
+third-party application and not an offering of the university. Everyone
+confirms it once per device: when connecting by QR code on "Stud.App connection", where it
+stands next to the button, or in the app after signing in through the browser. When you change
+the text, the app asks again. Only the app remembers who confirmed the notice; the plugin keeps
+the confirmed version with the pairing code until that is deleted. `APP_CONNECT_DISCLAIMER_EN` is the English version for people with an
 English interface; without it, the German text appears. The English text alone is not used.
 Each text may be at most 2000 characters long. After saving, the plugin says so when it cannot
 use a text.
@@ -940,7 +944,7 @@ after 90 days; the other entries of the plugin follow your event log settings.
 
 | Data | Where | Form |
 |---|---|---|
-| pairing codes | `app_connect_pairing_codes` | SHA-256 hash, person, device id, times |
+| pairing codes | `app_connect_pairing_codes` | SHA-256 hash, person, device id, version of the confirmed notice, times |
 | devices | `app_connect_devices` | device name chosen in the app, platform, how it was connected, ids of the OAuth2 tokens (not the tokens), times |
 | web login links | `app_connect_web_login_tickets` | SHA-256 hash, person, page to open, token/device reference, times |
 | calendar key | the person's configuration (core, `IcalExport`) | as the core keeps it; the plugin creates or deletes it, a count of new keys stays in `app_connect_counters` for an hour |

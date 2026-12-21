@@ -188,7 +188,9 @@ grant_type=urn:studip:app-connect:pairing&client_id=…&code=…
 &device_id=<uuid>&device_name=…&platform=ios|android
 ```
 
-Die Antwort ist die übliche Token-Antwort. Fehler: `invalid_grant` für einen unbekannten,
+Die Antwort ist die übliche Token-Antwort. Hat die Person beim Erzeugen des Codes den
+Hinweistext bestätigt, nennt `app_connect_disclaimer` dessen Fassung
+([`contract/connect-link.md`](../../contract/connect-link.md)). Fehler: `invalid_grant` für einen unbekannten,
 benutzten oder abgelaufenen Code, `429 slow_down` nach zu vielen Fehlversuchen. Darf das Konto
 die App nicht nutzen, trägt der Fehler zusätzlich `app_connect_code`
 ([`contract/route-access.md`](../../contract/route-access.md)).

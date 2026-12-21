@@ -582,3 +582,6 @@ msgstr "The text may be at most %u characters long."
 
 msgid "Logo für die App verwalten"
 msgstr "Manage the logo for the app"
+
+msgid "Mit dem Erzeugen des QR-Codes bestätigen Sie diesen Hinweis."
+msgstr "By creating the QR code you confirm this notice."

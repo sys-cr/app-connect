@@ -19,7 +19,7 @@
  *   end-devices USERNAME      ends every connection of the account
  *   clear-errors              empties the error log
  *   log-errors N              N entries of the same error in the error log
- *   reset-limits              clears the counters of the rate limits and the pairing codes
+ *   reset-limits              clears what the rate limits count: counters, pairing codes and web login tickets
  *   export USERNAME           the plugin's part of the data export of the account
  *   mails TO                  the subjects of the mails to TO in the debug mail log
  *   course USERNAME           a course of the account in its calendar: two dates of a
@@ -272,6 +272,7 @@ switch ($args[0] ?? '') {
     case 'reset-limits':
         DBManager::get()->exec('DELETE FROM `app_connect_counters`');
         DBManager::get()->exec('DELETE FROM `app_connect_pairing_codes`');
+        DBManager::get()->exec('DELETE FROM `app_connect_web_login_tickets`');
         out(['ok' => true]);
         break;
     default:
