@@ -48,11 +48,14 @@ final class AccountGateTest extends TestCase
     }
 
     /** Every place that hands out or renews access asks the gate. */
-    public function testPairingRefreshAndWebLoginAskTheGate(): void
+    public function testEveryGrantAndTheWebLoginAskTheGate(): void
     {
         $dir = __DIR__ . '/../../lib/classes';
-        foreach (['OAuth2/PairingGrant.php', 'OAuth2/LineageRefreshTokenGrant.php', 'WebLogin/WebSignIn.php'] as $file) {
+        foreach (['OAuth2/AccountRefusal.php', 'OAuth2/LineageRefreshTokenGrant.php', 'WebLogin/WebSignIn.php'] as $file) {
             self::assertStringContainsString('AccountGate::mayUseApp(', (string) file_get_contents($dir . '/' . $file), $file);
+        }
+        foreach (['OAuth2/PairingGrant.php', 'OAuth2/GatedAuthCodeGrant.php'] as $file) {
+            self::assertStringContainsString('AccountRefusal::mayHoldTokens(', (string) file_get_contents($dir . '/' . $file), $file);
         }
     }
 }

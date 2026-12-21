@@ -6,10 +6,16 @@ Alle nennenswerten Änderungen an diesem Projekt stehen in dieser Datei. Das For
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/).
 
-## [1.3.0] – 2026-12-19
+## [1.3.0] – 2026-12-21
 
 Diese Version bündelt mehrere Erweiterungen rund um Transparenz, Statistik und Fehlersuche
 (#60 ist bereits mit 1.2.3 erschienen).
+
+### Sicherheit
+
+- Die Regeln, wer die App nutzen darf, und der Schutz des Kern-Endpunkts vor Erneuerungen des
+  App-Clients gelten unabhängig davon, wie die Adresse einer Anfrage geschrieben ist. Auch die
+  Anmeldung im Browser gibt einem ausgeschlossenen Konto keine Tokens mehr (#68).
 
 ### Neu
 
@@ -336,10 +342,16 @@ All notable changes to this project are documented in this file. The format foll
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
-### [1.3.0] – 2026-12-19
+### [1.3.0] – 2026-12-21
 
 This version bundles several extensions around transparency, statistics and debugging (#60
 already shipped with 1.2.3).
+
+#### Security
+
+- The rules for who may use the app, and the guard that keeps refreshes of the app client away
+  from the core's endpoint, hold however the address of a request is written. The sign-in in the
+  browser no longer gives tokens to an account kept out of the app either (#68).
 
 #### Added
 

@@ -9,6 +9,7 @@ namespace AppConnect\Account;
 
 use AppConnect\AfterResponse;
 use AppConnect\Devices\TokenLedger;
+use AppConnect\Http\RequestTarget;
 use AppConnect\OAuth2\AccessTokenClaims;
 use AppConnect\Runtime;
 use AppConnect\Usage\Classification;
@@ -47,8 +48,8 @@ final class AppRequestGate
 
     public static function apply(): void
     {
-        $path = parse_url(is_string($_SERVER['REQUEST_URI'] ?? null) ? $_SERVER['REQUEST_URI'] : '', PHP_URL_PATH);
-        if (!is_string($path) || !RouteLabel::isJsonApi($path)) {
+        $target = RequestTarget::current();
+        if (!$target->isJsonApi()) {
             return;
         }
         try {
@@ -56,7 +57,7 @@ final class AppRequestGate
         } catch (\Throwable $exception) {
             return;
         }
-        if ($claims === null && !RouteLabel::isOwnRoute($path)) {
+        if ($claims === null && !RouteLabel::isOwnRoute($target->path())) {
             return;
         }
         if ($claims !== null && self::isBlocked($claims)) {

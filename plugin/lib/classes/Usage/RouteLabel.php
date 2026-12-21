@@ -17,7 +17,6 @@ final class RouteLabel
 {
     public const MAX_LENGTH = 191;
 
-    private const JSONAPI = '/jsonapi.php/';
     private const OWN_ROUTES = '/jsonapi.php/v1/app-connect/';
 
     /** The label of a matched route pattern; empty when nothing matched. */
@@ -31,13 +30,7 @@ final class RouteLabel
         return $pattern;
     }
 
-    /** Whether the path of the request is one of the core's JSON:API. */
-    public static function isJsonApi(string $path): bool
-    {
-        return str_contains($path, self::JSONAPI);
-    }
-
-    /** Whether the path is one of app-connect's own routes, which only the app calls. */
+    /** Whether the decoded path is one of app-connect's own routes, which only the app calls. */
     public static function isOwnRoute(string $path): bool
     {
         return str_contains($path, self::OWN_ROUTES);
