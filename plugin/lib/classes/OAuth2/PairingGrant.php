@@ -120,6 +120,9 @@ final class PairingGrant extends AbstractGrant
             throw $exception;
         }
 
+        $responseType = new PairingTokenResponse($this->pairing->confirmedDisclaimer((string) $code));
+        $responseType->setPrivateKey($this->privateKey);
+        $responseType->setEncryptionKey($this->encryptionKey);
         $responseType->setAccessToken($accessToken);
         if ($refreshToken !== null) {
             $responseType->setRefreshToken($refreshToken);

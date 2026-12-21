@@ -86,3 +86,21 @@ That path is the **base path** (`/studip`); the root of the host has the empty b
 - A rejected link is dropped silently; logs name the reason, never the value.
 - The code is never logged or persisted; it is used once for the pairing grant of
   the token endpoint.
+
+## 7. The operator's notice
+
+A discovery with `instance.disclaimer` asks the app to have the notice confirmed once
+per site and version. The page "Stud.App Verbindung" shows the same notice next to the
+button for the QR code, and creating the code confirms it. The token answer of the
+pairing grant then carries
+
+```json
+{ "app_connect_disclaimer": "3f2a9c1b7d40" }
+```
+
+- The value is the `instance.disclaimer.version` the person confirmed. The app stores it
+  like a confirmation of its own and does not show the notice while the discovery names
+  the same version. With another version it asks.
+- Without the member the app asks as usual: after a browser sign-in, for a code created
+  before the notice changed, and at a site with an older plugin.
+- Apps ignore a value that is no string of 1 to 64 characters.

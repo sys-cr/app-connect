@@ -25,6 +25,8 @@ Sie enthält auch die Änderung aus 1.2.3, die nicht einzeln veröffentlicht wur
   Text wird der App über die Discovery mitgegeben, damit sie ihn bei der ersten Nutzung einmalig
   anzeigen und bestätigen lassen kann (#62, #66). Seite und App verwenden denselben Text, höchstens
   2000 Zeichen; das Plugin warnt nach dem Speichern, wenn es ihn nicht verwenden kann (#72).
+  Bestätigt wird er nur einmal: beim Koppeln durch das Erzeugen des QR-Codes, nach einer Anmeldung
+  im Browser in der App (#83).
 - Die Statistik der App-Aufrufe (Admin → System → Stud.App) schlüsselt Aufrufe jetzt nach
   Route, Status und Grund auf und ordnet sie ein (ok, korrekt abgelehnt, Fehler, unklar), damit
   erkennbar wird, ob ein 4xx/5xx ein echtes Instanz-Problem oder eine korrekt abgelehnte Anfrage
@@ -377,7 +379,8 @@ contains the change of 1.2.3, which was not released on its own (#60).
   application and not an offering of the university. Empty: no notice. The text is announced to
   the app through the discovery, so the app can show it once on first use and have it confirmed
   (#62, #66). Page and app use the same text, at most 2000 characters; the plugin warns after
-  saving when it cannot use it (#72).
+  saving when it cannot use it (#72). It is confirmed only once: by creating the QR code when
+  pairing, in the app after signing in through the browser (#83).
 - The statistics of the app's requests (Admin → System → Stud.App) now break requests down by
   route, status and reason and sort each into a category (ok, correctly refused, error, unclear),
   so it is visible whether a 4xx/5xx is a real instance problem or a correctly refused request.

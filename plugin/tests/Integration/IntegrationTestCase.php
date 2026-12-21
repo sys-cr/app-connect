@@ -25,6 +25,7 @@ abstract class IntegrationTestCase extends TestCase
         '019_count_app_requests.php',
         '020_compare_token_ids_on_any_collation.php',
         '024_break_down_app_errors.php',
+        '026_remember_confirmed_disclaimer.php',
     ];
 
     public static function setUpBeforeClass(): void

@@ -12,11 +12,13 @@
  * @var string $status_url
  * @var string $index_url
  * @var array{landing_url: string, expires_in: int}|null $new_code
- * @var ?string $disclaimer the operator's free notice (e.g. "third-party app"), shown when set
+ * @var ?string $disclaimer_text the operator's free notice (e.g. "third-party app"), shown when set
+ * @var ?string $disclaimer_version its version, confirmed by creating a code
  */
 ?>
-<? if ($disclaimer) : ?>
-    <?= MessageBox::info(htmlReady($disclaimer, true, true)) ?>
+<? /* With the button for a new code the notice stands next to it, see below. */ ?>
+<? if ($disclaimer_text && !$pairing_enabled) : ?>
+    <?= MessageBox::info(htmlReady($disclaimer_text, true, true)) ?>
 <? endif ?>
 <? if ($blocked) : ?>
     <?= MessageBox::info($_('Ihr Zugang zur Stud.App ist an dieser Hochschule gesperrt. Stud.IP im Browser können Sie weiter nutzen. Fragen dazu beantwortet der Support Ihrer Hochschule.')) ?>
@@ -50,8 +52,15 @@
             </form>
         <? else : ?>
             <p><?= $_('Erzeugen Sie einen QR-Code und scannen Sie ihn mit der App. Die App ist danach ohne weitere Anmeldung mit Ihrem Konto verbunden.') ?></p>
+            <? if ($disclaimer_text) : ?>
+                <?= MessageBox::info(htmlReady($disclaimer_text, true, true)) ?>
+                <p><?= $_('Mit dem Erzeugen des QR-Codes bestätigen Sie diesen Hinweis.') ?></p>
+            <? endif ?>
             <form method="post" action="<?= $controller->link_for('connect/create_code') ?>">
                 <?= CSRFProtection::tokenTag() ?>
+                <? if ($disclaimer_version !== null) : ?>
+                    <input type="hidden" name="disclaimer_version" value="<?= htmlReady($disclaimer_version) ?>">
+                <? endif ?>
                 <?= Studip\Button::createAccept($_('QR-Code erzeugen'), 'create') ?>
             </form>
         <? endif ?>

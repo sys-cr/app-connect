@@ -26,11 +26,12 @@ final class PairingService
 
     /**
      * Creates a code for $userId and discards any open one. Returns null when
-     * the hourly limit is reached.
+     * the hourly limit is reached. $disclaimerVersion is the version of the
+     * operator's notice the person confirms by creating the code, null for none.
      *
      * @return array{code: string, expires_at: int}|null
      */
-    public function create(string $userId): ?array
+    public function create(string $userId, ?string $disclaimerVersion = null): ?array
     {
         $now = time();
         $recent = PairingCodeRecord::countBySQL('`user_id` = ? AND `mkdate` > ?', [$userId, $now - 3600]);
@@ -45,6 +46,7 @@ final class PairingService
             'expires_at' => $now + self::TTL_SECONDS,
             'consumed_at' => null,
             'device_id' => null,
+            'disclaimer_version' => $disclaimerVersion,
             'mkdate' => $now,
         ]);
         $row->store();
@@ -86,6 +88,16 @@ final class PairingService
             [$hash]
         );
         return is_string($userId) ? $userId : null;
+    }
+
+    /** The version of the notice the person confirmed when creating this code; null for none. */
+    public function confirmedDisclaimer(string $normalizedCode): ?string
+    {
+        $version = \DBManager::get()->fetchColumn(
+            'SELECT `disclaimer_version` FROM `app_connect_pairing_codes` WHERE `code_hash` = ?',
+            [PairingCode::hash($normalizedCode)]
+        );
+        return is_string($version) && $version !== '' ? $version : null;
     }
 
     /**

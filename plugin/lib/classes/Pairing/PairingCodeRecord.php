@@ -15,6 +15,7 @@ namespace AppConnect\Pairing;
  * @property int         $expires_at
  * @property int|null    $consumed_at
  * @property string|null $device_id
+ * @property string|null $disclaimer_version
  * @property int         $mkdate
  */
 final class PairingCodeRecord extends \SimpleORMap

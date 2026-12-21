@@ -154,6 +154,14 @@ if (!class_exists('Config', false)) {
     }
 }
 
+    /** Migrations drop the core's cached table schemes; here is no cache. */
+    final class SimpleORMap
+    {
+        public static function expireTableScheme(): void
+        {
+        }
+    }
+
 if (!class_exists('LogAction', false)) {
     /** Event log actions are not part of these tests. */
     final class LogAction
