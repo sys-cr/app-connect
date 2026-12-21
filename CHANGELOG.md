@@ -33,6 +33,9 @@ Diese Version bündelt mehrere Erweiterungen rund um Transparenz, Statistik und 
   Methode, Route-Schablone, Grund, Plattform, App-, Core- und Plugin-Version, kurzer Ursache und
   einer zufälligen Referenz, die die App anzeigt. Ohne Person, Gerät oder Token. Aufbewahrung wie
   die Statistik (`APP_CONNECT_STATISTICS_RETENTION_DAYS`) (#65).
+- Lehnt der Token-Endpunkt ein Konto ab, das die App nicht nutzen darf, nennt der OAuth2-Fehler
+  in `app_connect_code` den Grund. Die App kann damit eine Sperre von einem entfernten Gerät
+  unterscheiden (#70).
 - Jeder protokollierte Fehler bekommt eine Referenz, auch ein Kern-5xx ohne Plugin-Fehlercode,
   und das Plugin schreibt dazu je eine Zeile ins Server-Log (`app-connect error [Referenz]
   Status Methode Route`). So lässt sich ein gemeldeter Fehler über die Referenz im Server-Log
@@ -369,6 +372,8 @@ already shipped with 1.2.3).
   route pattern, reason, platform, app, core and plugin version, a short cause and a random
   reference the app shows. Without a person, device or token. Kept as long as the statistics
   (`APP_CONNECT_STATISTICS_RETENTION_DAYS`) (#65).
+- When the token endpoint refuses an account that may not use the app, the OAuth2 error names the
+  reason in `app_connect_code`, so the app can tell a block from a removed device (#70).
 - Every logged error gets a reference, a core 5xx without a plugin error code included, and the
   plugin writes one line per error to the server log (`app-connect error [reference] status
   method route`). A reported error can thus be found again by its reference in the server log,

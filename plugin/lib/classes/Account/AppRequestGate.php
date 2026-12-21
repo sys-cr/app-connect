@@ -43,9 +43,6 @@ use Slim\Routing\RouteContext;
  */
 final class AppRequestGate
 {
-    public const BLOCKED_CODE = 'app-connect-access-blocked';
-    public const PRIVILEGED_CODE = 'app-connect-access-privileged';
-
     public static function apply(): void
     {
         $target = RequestTarget::current();
@@ -61,10 +58,10 @@ final class AppRequestGate
             return;
         }
         if ($claims !== null && self::isBlocked($claims)) {
-            self::refuseAndExit(self::BLOCKED_CODE, 'App access is blocked for this account');
+            self::refuseAndExit(AccessRefusal::BLOCKED, 'App access is blocked for this account');
         }
         if ($claims !== null && self::privilegedRefused($claims)) {
-            self::refuseAndExit(self::PRIVILEGED_CODE, 'App access needs the operator to allow privileged accounts');
+            self::refuseAndExit(AccessRefusal::PRIVILEGED, 'App access needs the operator to allow privileged accounts');
         }
         self::count($claims);
     }

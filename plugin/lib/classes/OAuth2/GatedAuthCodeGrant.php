@@ -28,7 +28,7 @@ final class GatedAuthCodeGrant extends AuthCodeGrant
     ) {
         $user = \User::find((string) $userIdentifier);
         if (!AccountRefusal::mayHoldTokens($user)) {
-            throw OAuthServerException::invalidGrant();
+            throw AccountRefusal::explain(OAuthServerException::invalidGrant(), $user);
         }
         return parent::issueAccessToken($accessTokenTTL, $client, $userIdentifier, $scopes);
     }

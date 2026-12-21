@@ -189,7 +189,9 @@ grant_type=urn:studip:app-connect:pairing&client_id=…&code=…
 ```
 
 Die Antwort ist die übliche Token-Antwort. Fehler: `invalid_grant` für einen unbekannten,
-benutzten oder abgelaufenen Code, `429 slow_down` nach zu vielen Fehlversuchen.
+benutzten oder abgelaufenen Code, `429 slow_down` nach zu vielen Fehlversuchen. Darf das Konto
+die App nicht nutzen, trägt der Fehler zusätzlich `app_connect_code`
+([`contract/route-access.md`](../../contract/route-access.md)).
 
 ### Token-Kette
 
@@ -412,7 +414,9 @@ grant_type=urn:studip:app-connect:pairing&client_id=…&code=…
 ```
 
 The response is the usual token response. Errors: `invalid_grant` for an unknown, used or
-expired code, `429 slow_down` after too many failures.
+expired code, `429 slow_down` after too many failures. When the account may not use the app, the
+error additionally carries `app_connect_code`
+([`contract/route-access.md`](../../contract/route-access.md)).
 
 #### Token lineage
 

@@ -95,7 +95,7 @@ final class PairingGrant extends AbstractGrant
                 // A redeemed code of an account that may no longer connect stays used.
                 $db->commit();
                 $this->limiter->record($this->clientAddress);
-                throw OAuthServerException::invalidGrant();
+                throw AccountRefusal::explain(OAuthServerException::invalidGrant(), $user);
             }
             $scopes = $this->scopeRepository->finalizeScopes(
                 $this->validateScopes(implode(self::SCOPE_DELIMITER_STRING, DiscoveryBuilder::SCOPES)),
