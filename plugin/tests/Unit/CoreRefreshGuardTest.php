@@ -15,29 +15,30 @@ use PHPUnit\Framework\TestCase;
 final class CoreRefreshGuardTest extends TestCase
 {
     private const APP = 'app-client';
-    private const PATH = '/studip/dispatch.php/api/oauth2/token';
+    private const SCRIPT = '/var/www/studip/public/dispatch.php';
+    private const JSONAPI = '/var/www/studip/public/jsonapi.php';
 
     public function testARefreshOfTheAppClientAtTheCoreEndpointIsRefused(): void
     {
-        self::assertTrue(CoreRefreshGuard::refuses('POST', self::PATH, 'refresh_token', [self::APP, null], self::APP));
-        self::assertTrue(CoreRefreshGuard::refuses('post', '/dispatch.php/api/oauth2/token/', 'refresh_token', [null, self::APP], self::APP));
+        self::assertTrue(CoreRefreshGuard::refuses('POST', false, 'refresh_token', [self::APP, null], self::APP));
+        self::assertTrue(CoreRefreshGuard::refuses('post', false, 'refresh_token', [null, self::APP], self::APP));
     }
 
     public function testEverythingElsePasses(): void
     {
-        // Other clients, other grants, other paths, other methods.
-        self::assertFalse(CoreRefreshGuard::refuses('POST', self::PATH, 'refresh_token', ['other', null], self::APP));
-        self::assertFalse(CoreRefreshGuard::refuses('POST', self::PATH, 'authorization_code', [self::APP, null], self::APP));
-        self::assertFalse(CoreRefreshGuard::refuses('POST', '/jsonapi.php/v1/app-connect/token', 'refresh_token', [self::APP, null], self::APP));
-        self::assertFalse(CoreRefreshGuard::refuses('GET', self::PATH, 'refresh_token', [self::APP, null], self::APP));
+        // Other clients, other grants, the plugin's endpoint, other methods.
+        self::assertFalse(CoreRefreshGuard::refuses('POST', false, 'refresh_token', ['other', null], self::APP));
+        self::assertFalse(CoreRefreshGuard::refuses('POST', false, 'authorization_code', [self::APP, null], self::APP));
+        self::assertFalse(CoreRefreshGuard::refuses('POST', true, 'refresh_token', [self::APP, null], self::APP));
+        self::assertFalse(CoreRefreshGuard::refuses('GET', false, 'refresh_token', [self::APP, null], self::APP));
         // No app client yet.
-        self::assertFalse(CoreRefreshGuard::refuses('POST', self::PATH, 'refresh_token', [self::APP, null], null));
+        self::assertFalse(CoreRefreshGuard::refuses('POST', false, 'refresh_token', [self::APP, null], null));
     }
 
     /** @return iterable<string, array{array<string, string>, array<string, string>}> */
     public static function refreshesOfTheAppClient(): iterable
     {
-        $server = ['REQUEST_METHOD' => 'POST', 'REQUEST_URI' => self::PATH . '?x=1'];
+        $server = ['REQUEST_METHOD' => 'POST', 'SCRIPT_FILENAME' => self::SCRIPT];
         $basic = 'Basic ' . base64_encode(self::APP . ':');
         yield 'client_id in the body' => [$server, ['grant_type' => 'refresh_token', 'client_id' => self::APP]];
         yield 'PHP_AUTH_USER (mod_php)' => [$server + ['PHP_AUTH_USER' => self::APP], ['grant_type' => 'refresh_token']];
@@ -58,21 +59,34 @@ final class CoreRefreshGuardTest extends TestCase
         self::assertTrue(CoreRefreshGuard::check($server, $post, static fn (): string => self::APP));
     }
 
+    /** The address has many spellings; only the script the server runs counts. */
+    public function testNoSpellingOfTheAddressPassesTheCheck(): void
+    {
+        $post = ['grant_type' => 'refresh_token', 'client_id' => self::APP];
+        foreach ([
+            '/dispatch.php/api/oauth2/token', '/dispatch%2Ephp/api/oauth2/token', '//dispatch.php/api/oauth2/token',
+            '/dispatch.php/api/oauth2/%74oken', '/dispatch.php/api/oauth2/token/index', '/jsonapi.php/../dispatch.php/api/oauth2/token',
+        ] as $uri) {
+            $server = ['REQUEST_METHOD' => 'POST', 'SCRIPT_FILENAME' => self::SCRIPT, 'REQUEST_URI' => $uri];
+            self::assertTrue(CoreRefreshGuard::check($server, $post, static fn (): string => self::APP), $uri);
+        }
+    }
+
     public function testTheCheckLetsOtherRequestsThrough(): void
     {
-        $server = ['REQUEST_METHOD' => 'POST', 'REQUEST_URI' => self::PATH];
+        $server = ['REQUEST_METHOD' => 'POST', 'SCRIPT_FILENAME' => self::SCRIPT];
         $app = static fn (): string => self::APP;
         $other = 'Basic ' . base64_encode('other:');
 
         self::assertFalse(CoreRefreshGuard::check($server + ['HTTP_AUTHORIZATION' => $other], ['grant_type' => 'refresh_token'], $app));
         self::assertFalse(CoreRefreshGuard::check($server + ['HTTP_AUTHORIZATION' => 'Bearer x'], ['grant_type' => 'refresh_token'], $app));
         self::assertFalse(CoreRefreshGuard::check($server, ['grant_type' => 'authorization_code', 'client_id' => self::APP], $app));
-        self::assertFalse(CoreRefreshGuard::check(['REQUEST_URI' => '/jsonapi.php/v1/app-connect/token'] + $server, ['grant_type' => 'refresh_token', 'client_id' => self::APP], $app));
+        self::assertFalse(CoreRefreshGuard::check(['SCRIPT_FILENAME' => self::JSONAPI] + $server, ['grant_type' => 'refresh_token', 'client_id' => self::APP], $app));
         self::assertFalse(CoreRefreshGuard::check($server, ['grant_type' => ['refresh_token'], 'client_id' => self::APP], $app));
         self::assertFalse(CoreRefreshGuard::check($server, ['grant_type' => 'refresh_token', 'client_id' => self::APP], static fn (): ?string => null));
     }
 
-    public function testTheClientIdIsLookedUpOnlyForARefreshAtTheCorePath(): void
+    public function testTheClientIdIsLookedUpOnlyForARefreshOutsideTheJsonApi(): void
     {
         $lookups = 0;
         $count = static function () use (&$lookups): string {
@@ -80,8 +94,8 @@ final class CoreRefreshGuardTest extends TestCase
             return self::APP;
         };
 
-        CoreRefreshGuard::check(['REQUEST_METHOD' => 'GET', 'REQUEST_URI' => '/dispatch.php/start'], [], $count);
-        CoreRefreshGuard::check(['REQUEST_METHOD' => 'POST', 'REQUEST_URI' => self::PATH], ['grant_type' => 'authorization_code'], $count);
+        CoreRefreshGuard::check(['REQUEST_METHOD' => 'GET', 'SCRIPT_FILENAME' => self::SCRIPT], [], $count);
+        CoreRefreshGuard::check(['REQUEST_METHOD' => 'POST', 'SCRIPT_FILENAME' => self::SCRIPT], ['grant_type' => 'authorization_code'], $count);
 
         self::assertSame(0, $lookups);
     }

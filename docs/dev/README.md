@@ -87,7 +87,7 @@ Instanz; Testdaten legt `tests/e2e/studip/cli.php` im Container an. Abgedeckt si
   QR-Code, dessen Adresse den Basispfad trägt und dessen Code ein Gerät verbindet; für root
   nur mit `APP_CONNECT_WEB_LOGIN_PRIVILEGED`
 
-Nicht abgedeckt sind Browser-Anmeldung (`authorization_code` mit PKCE), Identity Provider
+Nicht abgedeckt sind Identity Provider
 und Zwei-Faktor-Prüfung, Kalender-Schlüssel, Ablauf eines Kontos, Upgrade, Deaktivieren
 und Reaktivieren des Plugins sowie die Apps selbst. Ein abgelehntes Refresh-Token
 beantwortet die OAuth2-Bibliothek des Kerns mit `401 invalid_request`.
@@ -198,7 +198,9 @@ Tokens gebunden: Jede Erneuerung über den Endpunkt des Plugins verschiebt die B
 das neue Refresh-Token (`LineageRefreshTokenGrant`). Entfernen widerruft die gebundenen
 Tokens. Eine Erneuerung am Token-Endpunkt des Kerns würde die Kette unterbrechen; das
 Plugin lehnt sie für den App-Client deshalb ab (`CoreRefreshGuard`, als Systemplugin vor dem
-Controller des Kerns geladen). Ist eine Kette trotzdem gebrochen (gebundenes Refresh-Token
+Controller des Kerns geladen). Ob eine Anfrage an die JSON:API geht, entscheidet das
+ausgeführte Skript (`Http\RequestTarget`), nicht der Text der Adresse: Webserver und Kern
+dekodieren sie, bevor sie die Route wählen. Ist eine Kette trotzdem gebrochen (gebundenes Refresh-Token
 widerrufen, Gerät noch aktiv), beendet das Entfernen zusätzlich alle gültigen Anmeldungen
 der Person, die keinem aktiven Gerät gehören: lieber mehr als weniger.
 
@@ -309,7 +311,7 @@ data inside the container. Covered:
   QR code whose address carries the base path and whose code connects a device; for root
   only with `APP_CONNECT_WEB_LOGIN_PRIVILEGED`
 
-Not covered: the browser sign-in (`authorization_code` with PKCE), identity providers and
+Not covered are identity providers and
 the two-factor check, the calendar key, an expired account, upgrade, disabling and
 re-enabling the plugin, and the apps themselves. The core's OAuth2 library answers a
 refused refresh token with `401 invalid_request`.
@@ -418,7 +420,9 @@ There is one OAuth2 client for all installations. A device is bound to the linea
 tokens: every refresh through the plugin's endpoint moves the binding to the new refresh
 token (`LineageRefreshTokenGrant`). Removing a device revokes the bound tokens. A refresh
 at the core's token endpoint would break the chain, so the plugin refuses it for the app
-client (`CoreRefreshGuard`, loaded as a system plugin before the core's controller). If a
+client (`CoreRefreshGuard`, loaded as a system plugin before the core's controller). Whether a
+request goes to the JSON:API is decided by the script that runs (`Http\RequestTarget`), not by
+the text of the address: the web server and the core decode it before they pick the route. If a
 chain is broken all the same (bound refresh token revoked, device still active), removal
 also ends every valid sign-in of the person that belongs to no active device: more rather
 than fewer.

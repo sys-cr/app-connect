@@ -7,8 +7,6 @@ declare(strict_types=1);
 
 namespace AppConnect\OAuth2;
 
-use AppConnect\Account\AccountGate;
-use AppConnect\Account\PrivilegedAccess;
 use AppConnect\Connect\PairingCode;
 use AppConnect\Devices\DeviceInput;
 use AppConnect\Devices\DeviceRecord;
@@ -92,7 +90,8 @@ final class PairingGrant extends AbstractGrant
         $db->beginTransaction();
         try {
             $userId = $code !== null ? $this->pairing->redeem($code, $device->deviceId) : null;
-            if ($userId === null || !$this->mayConnect($userId)) {
+            $user = $userId !== null ? \User::find($userId) : null;
+            if ($userId === null || !AccountRefusal::mayHoldTokens($user)) {
                 // A redeemed code of an account that may no longer connect stays used.
                 $db->commit();
                 $this->limiter->record($this->clientAddress);
@@ -129,11 +128,5 @@ final class PairingGrant extends AbstractGrant
             ($this->onConnected)($userId, $row);
         }
         return $responseType;
-    }
-
-    private function mayConnect(string $userId): bool
-    {
-        $user = \User::find($userId);
-        return AccountGate::mayUseApp($user) && PrivilegedAccess::allows($user);
     }
 }

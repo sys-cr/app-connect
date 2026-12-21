@@ -16,7 +16,8 @@
  *   code USERNAME             a pairing code for the account, stored as its hash
  *   lock USERNAME 1|0         locks or unlocks the account
  *   devices USERNAME          the device rows of the account
- *   reset-limits              clears the counters of the rate limits
+ *   end-devices USERNAME      ends every connection of the account
+ *   reset-limits              clears the counters of the rate limits and the pairing codes
  *   export USERNAME           the plugin's part of the data export of the account
  *   mails TO                  the subjects of the mails to TO in the debug mail log
  *   course USERNAME           a course of the account in its calendar: two dates of a
@@ -247,8 +248,18 @@ switch ($args[0] ?? '') {
         DBManager::get()->execute('DELETE FROM `app_connect_blocked_users` WHERE `user_id` = ?', [user((string) $args[1])->id]);
         out(['blocked' => false]);
         break;
+    case 'end-devices':
+        $id = user((string) $args[1])->id;
+        $devices = new AppConnect\Devices\DeviceService(new AppConnect\Devices\TokenLedger(), (string) Runtime::settings()->clientId());
+        foreach ($devices->activeDevices($id) as $row) {
+            $devices->remove($id, (int) $row->id);
+        }
+        $devices->endUnassigned($id);
+        out(['ok' => true]);
+        break;
     case 'reset-limits':
         DBManager::get()->exec('DELETE FROM `app_connect_counters`');
+        DBManager::get()->exec('DELETE FROM `app_connect_pairing_codes`');
         out(['ok' => true]);
         break;
     default:
