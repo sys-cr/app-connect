@@ -66,6 +66,13 @@ Errors of category `refused` carry no reference. A core error carries no `id`
 in its response, so the app shows none for it, but the core 5xx still gets a
 reference in the log row and the server-log marker.
 
+## Linking to a person
+
+The table holds no identifier of a person. By its time or reference an entry can
+still be matched with the web server's logs, and a reported reference with the
+person who reports it. The marker in PHP's error log follows the retention of
+the server logs, not the setting above.
+
 ## App version header
 
 The app sends its own version in the request header `X-App-Version`, for

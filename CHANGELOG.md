@@ -8,8 +8,8 @@ Alle nennenswerten Änderungen an diesem Projekt stehen in dieser Datei. Das For
 
 ## [1.3.0] – 2026-12-21
 
-Diese Version bündelt mehrere Erweiterungen rund um Transparenz, Statistik und Fehlersuche
-(#60 ist bereits mit 1.2.3 erschienen).
+Diese Version bündelt mehrere Erweiterungen rund um Transparenz, Statistik und Fehlersuche.
+Sie enthält auch die Änderung aus 1.2.3, die nicht einzeln veröffentlicht wurde (#60).
 
 ### Sicherheit
 
@@ -57,8 +57,13 @@ Diese Version bündelt mehrere Erweiterungen rund um Transparenz, Statistik und 
   Admin → System → Stud.App (#69).
 - Die Statistik zählt auch Aufrufe, die wegen einer Sperre abgelehnt werden, und nennt die Gründe
   des Token-Endpunkts (#71).
+- Betreiberhandbuch und Datenschutz-Textbaustein beschreiben Fehler-Log, App-Version, Hinweistext
+  und den Schalter für Admin- und Root-Konten. **Bitte gleicht eure Datenschutzerklärung mit dem
+  Textbaustein ab** (#73).
 
 ## [1.2.3] – 2026-12-17
+
+Nicht einzeln veröffentlicht, enthalten in 1.3.0.
 
 ### Behoben
 
@@ -66,8 +71,9 @@ Diese Version bündelt mehrere Erweiterungen rund um Transparenz, Statistik und 
   und root-Konten, nicht mehr nur auf die Anmeldung im Web. Aus (Vorgabe) blendet den
   Profileintrag „Stud.App Verbindung“ aus, lehnt die Kopplung ab und trennt bereits
   verbundene Geräte dieser Konten an der JSON:API (`403 app-connect-access-privileged`) und
-  beim Token-Refresh. Die Sperre ist umkehrbar: wieder eingeschaltet, arbeiten dieselben
-  Tokens weiter. Bisher zeigte das Profil trotz „Aus“ einen QR-Code, und eine Verbindung war
+  beim Token-Refresh. Der Server widerruft die Tokens dabei nicht; die Stud.App meldet sich aber
+  ab und wird nach dem Wiedereinschalten neu verbunden. Noch verbundene Geräte lassen sich weiter
+  entfernen. Bisher zeigte das Profil trotz „Aus“ einen QR-Code, und eine Verbindung war
   möglich (#60).
 
 ## [1.2.2] – 2026-12-15
@@ -355,8 +361,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ### [1.3.0] – 2026-12-21
 
-This version bundles several extensions around transparency, statistics and debugging (#60
-already shipped with 1.2.3).
+This version bundles several extensions around transparency, statistics and debugging. It also
+contains the change of 1.2.3, which was not released on its own (#60).
 
 #### Security
 
@@ -402,16 +408,22 @@ already shipped with 1.2.3).
   Stud.App (#69).
 - The statistics also count requests refused because of a block and name the reasons of the token
   endpoint (#71).
+- The operator's manual and the text for your privacy policy describe the error log, the app
+  version, the notice and the switch for admin and root accounts. **Please check your privacy
+  policy against the text** (#73).
 
 ### [1.2.3] – 2026-12-17
+
+Not released on its own, contained in 1.3.0.
 
 #### Fixed
 
 - `APP_CONNECT_WEB_LOGIN_PRIVILEGED` now governs the whole app connection of admin and root
   accounts, not only the web login. Off (the default) hides the profile entry "Stud.App
   Verbindung", refuses pairing, and cuts already connected devices of these accounts at the
-  JSON:API (`403 app-connect-access-privileged`) and on the token refresh. The block is
-  reversible: switched back on, the same tokens keep working. Until now the profile showed a
+  JSON:API (`403 app-connect-access-privileged`) and on the token refresh. The server
+  does not revoke the tokens; the Stud.App, however, signs out and is connected anew after
+  switching back on. Devices still connected can be removed. Until now the profile showed a
   QR code despite "off", and a connection was possible (#60).
 
 ### [1.2.2] – 2026-12-15
