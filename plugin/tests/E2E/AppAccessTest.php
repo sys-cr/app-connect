@@ -100,6 +100,23 @@ final class AppAccessTest extends E2ETestCase
         }
     }
 
+    public function testRefusedRequestsAreCountedWithTheirReason(): void
+    {
+        $tokens = $this->rootTokensWithTheRoleKeptOut();
+        self::me($tokens['access_token']);
+        self::refresh('not-a-token');
+        $expected = ['403 app-connect-access-privileged', '401 oauth-invalid-request'];
+        $counted = [];
+        for ($i = 0; $i < 30 && array_diff($expected, $counted) !== []; $i++) {
+            usleep(100000);
+            $counted = array_map(
+                static fn (array $row): string => $row['status'] . ' ' . $row['reason'],
+                self::helper('breakdown')['rows']
+            );
+        }
+        self::assertSame([], array_values(array_diff($expected, $counted)));
+    }
+
     /** The authorization code flow with PKCE as the app runs it, up to the answer of the token endpoint. */
     private function browserSignIn(string $cookieJar): Response
     {

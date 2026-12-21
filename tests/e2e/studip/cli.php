@@ -17,6 +17,8 @@
  *   lock USERNAME 1|0         locks or unlocks the account
  *   devices USERNAME          the device rows of the account
  *   end-devices USERNAME      ends every connection of the account
+ *   clear-errors              empties the error log
+ *   log-errors N              N entries of the same error in the error log
  *   reset-limits              clears the counters of the rate limits and the pairing codes
  *   export USERNAME           the plugin's part of the data export of the account
  *   mails TO                  the subjects of the mails to TO in the debug mail log
@@ -255,6 +257,16 @@ switch ($args[0] ?? '') {
             $devices->remove($id, (int) $row->id);
         }
         $devices->endUnassigned($id);
+        out(['ok' => true]);
+        break;
+    case 'log-errors':
+        for ($i = 0; $i < (int) $args[1]; $i++) {
+            (new AppConnect\Usage\ErrorLog())->record(time(), 'GET', '/v1/e2e', 400, 'app-connect-invalid-timestamp', '', '', '', '', '', 'e2e');
+        }
+        out(['ok' => true]);
+        break;
+    case 'clear-errors':
+        DBManager::get()->exec('DELETE FROM `app_connect_errors`');
         out(['ok' => true]);
         break;
     case 'reset-limits':

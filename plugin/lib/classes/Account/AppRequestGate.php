@@ -15,7 +15,6 @@ use AppConnect\Runtime;
 use AppConnect\Usage\Classification;
 use AppConnect\Usage\ErrorContext;
 use AppConnect\Usage\ErrorLog;
-use AppConnect\Usage\ErrorReference;
 use AppConnect\Usage\RouteLabel;
 use AppConnect\Usage\UsageRetention;
 use AppConnect\Usage\UsageStore;
@@ -58,10 +57,10 @@ final class AppRequestGate
             return;
         }
         if ($claims !== null && self::isBlocked($claims)) {
-            self::refuseAndExit(AccessRefusal::BLOCKED, 'App access is blocked for this account');
+            self::refuseAndExit($claims, AccessRefusal::BLOCKED, 'App access is blocked for this account');
         }
         if ($claims !== null && self::privilegedRefused($claims)) {
-            self::refuseAndExit(AccessRefusal::PRIVILEGED, 'App access needs the operator to allow privileged accounts');
+            self::refuseAndExit($claims, AccessRefusal::PRIVILEGED, 'App access needs the operator to allow privileged accounts');
         }
         self::count($claims);
     }
@@ -162,12 +161,13 @@ final class AppRequestGate
                 $reason = ErrorContext::code();
                 (new UsageStore())->record(date('Y-m-d', $now), $method, $route, $status, $platform, $reason);
                 if (Classification::isError($status, $reason)) {
-                    // The plugin's own errors already carry a reference; a core
-                    // error has none, so give it one here. The marker in the
-                    // server log lets the operator find the core's stack trace.
-                    $reference = ErrorContext::reference();
+                    // The plugin's own errors got their reference with the
+                    // answer; a core error gets one here. The marker in the
+                    // server log lets the operator find the core's stack
+                    // trace. Without a reference the log takes no more.
+                    $reference = $reason !== '' ? ErrorContext::reference() : ErrorLog::referenceFor($status, '');
                     if ($reference === '') {
-                        $reference = ErrorReference::generate();
+                        return;
                     }
                     error_log(ErrorLog::marker($reference, $status, $method, $route));
                     (new ErrorLog())->record(
@@ -231,8 +231,11 @@ final class AppRequestGate
         return $route instanceof RouteInterface ? $route->getPattern() : null;
     }
 
-    private static function refuseAndExit(string $code, string $title): never
+    /** Answers with the refusal, counts it with its reason and ends the request before the core routes it. */
+    private static function refuseAndExit(AccessTokenClaims $claims, string $code, string $title): never
     {
+        ErrorContext::note(403, $code, $title);
+        self::count($claims);
         http_response_code(403);
         header('Content-Type: application/vnd.api+json');
         header('Cache-Control: no-store');

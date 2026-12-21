@@ -32,7 +32,8 @@ Diese Version bündelt mehrere Erweiterungen rund um Transparenz, Statistik und 
   Problem ist (5xx sowie vom Plugin wegen falscher App-Angaben abgelehnte 4xx), mit Zeit,
   Methode, Route-Schablone, Grund, Plattform, App-, Core- und Plugin-Version, kurzer Ursache und
   einer zufälligen Referenz, die die App anzeigt. Ohne Person, Gerät oder Token. Aufbewahrung wie
-  die Statistik (`APP_CONNECT_STATISTICS_RETENTION_DAYS`) (#65).
+  die Statistik (`APP_CONNECT_STATISTICS_RETENTION_DAYS`) (#65). Gleichartige Fehler nimmt der
+  Log höchstens 50 Mal je Stunde auf; ein Suchfeld findet Einträge über die Referenz (#71).
 - Lehnt der Token-Endpunkt ein Konto ab, das die App nicht nutzen darf, nennt der OAuth2-Fehler
   in `app_connect_code` den Grund. Die App kann damit eine Sperre von einem entfernten Gerät
   unterscheiden (#70).
@@ -53,6 +54,8 @@ Diese Version bündelt mehrere Erweiterungen rund um Transparenz, Statistik und 
   „Logo für die App verwalten“ in der Seitenleiste. Bisher stand es auf „Stud.App Verbindung“ (#69).
 - Die Hinweise auf fehlende OAuth2-Schlüssel und auf die fehlende Support-Adresse stehen unter
   Admin → System → Stud.App (#69).
+- Die Statistik zählt auch Aufrufe, die wegen einer Sperre abgelehnt werden, und nennt die Gründe
+  des Token-Endpunkts (#71).
 
 ## [1.2.3] – 2026-12-17
 
@@ -375,7 +378,8 @@ already shipped with 1.2.3).
   5xx, and 4xx the plugin refused because the app sent something wrong), with the time, method,
   route pattern, reason, platform, app, core and plugin version, a short cause and a random
   reference the app shows. Without a person, device or token. Kept as long as the statistics
-  (`APP_CONNECT_STATISTICS_RETENTION_DAYS`) (#65).
+  (`APP_CONNECT_STATISTICS_RETENTION_DAYS`) (#65). Errors of the same kind enter the log at most
+  50 times per hour; a search field finds entries by their reference (#71).
 - When the token endpoint refuses an account that may not use the app, the OAuth2 error names the
   reason in `app_connect_code`, so the app can tell a block from a removed device (#70).
 - Every logged error gets a reference, a core 5xx without a plugin error code included, and the
@@ -394,6 +398,8 @@ already shipped with 1.2.3).
   die App verwalten" in the sidebar. It used to be on "Stud.App Verbindung" (#69).
 - The notices about missing OAuth2 keys and a missing support address are under Admin → System →
   Stud.App (#69).
+- The statistics also count requests refused because of a block and name the reasons of the token
+  endpoint (#71).
 
 ### [1.2.3] – 2026-12-17
 
