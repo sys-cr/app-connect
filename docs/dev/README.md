@@ -87,7 +87,7 @@ Instanz; Testdaten legt `tests/e2e/studip/cli.php` im Container an. Abgedeckt si
   QR-Code, dessen Adresse den Basispfad trägt und dessen Code ein Gerät verbindet; für root
   nur mit `APP_CONNECT_WEB_LOGIN_PRIVILEGED`
 
-Nicht abgedeckt sind Browser-Anmeldung (`authorization_code` mit PKCE), Identity Provider
+Nicht abgedeckt sind Identity Provider
 und Zwei-Faktor-Prüfung, Kalender-Schlüssel, Ablauf eines Kontos, Upgrade, Deaktivieren
 und Reaktivieren des Plugins sowie die Apps selbst. Ein abgelehntes Refresh-Token
 beantwortet die OAuth2-Bibliothek des Kerns mit `401 invalid_request`.
@@ -176,8 +176,8 @@ Wann die Routen antworten und wer sie aufrufen darf: [`contract/route-access.md`
 | `POST /jsonapi.php/v1/app-connect/web-login` | OAuth2-Token des App-Clients oder HTTP Basic (Passwort prüft das Plugin) | einmaliger Link (60 s), der die Person im Web anmeldet und `return_to` öffnet ([`contract/web-login.md`](../../contract/web-login.md)); Discovery-Funktion `webLogin`; `201`, `400`, `401`, `403`, `404`, `429` |
 | `GET`/`DELETE /jsonapi.php/v1/app-connect/me/ical-key` | OAuth2-Token des App-Clients | der eigene Kalender-Schlüssel der Person, beim ersten Abruf angelegt, und das Zurücksetzen ([`contract/ical-key.md`](../../contract/ical-key.md)); Discovery-Funktion `icalKey`; `200`, `204`, `401`, `403`, `404`, `429` |
 | `plugins.php/appconnect/web/enter`, `…/web/redeem`, `…/web/confirm` | keine | der Link von `web-login`: Das Skript schickt das Ticket aus dem Fragment an `redeem`, das es einlöst; ist dieselbe Person angemeldet, wird weitergeleitet, sonst bestätigt die Person „Als … anmelden?“, und `confirm` meldet an |
-| `plugins.php/appconnect/connect` | Sitzung, `autor` | „Stud.App Verbindung“ unter Profil → Einstellungen, über Drittanwendungen: Kopplungscode, Geräteliste; für root der Kasten zum Logo |
-| `plugins.php/appconnect/logo/reload`, `…/logo/upload`, `…/logo/remove` | Sitzung, `root` | Logo neu laden, hochladen, Hochgeladenes entfernen; zurück zu `connect` |
+| `plugins.php/appconnect/connect` | Sitzung, `autor` | „Stud.App Verbindung“ unter Profil → Einstellungen, über Drittanwendungen: Kopplungscode, Geräteliste. Admin und Root bei ausgeschaltetem `APP_CONNECT_WEB_LOGIN_PRIVILEGED` nur, solange sie noch Geräte zu entfernen haben |
+| `plugins.php/appconnect/logo/index`, `…/logo/reload`, `…/logo/upload`, `…/logo/remove` | Sitzung, `root` | Dialog zum Logo aus der Seitenleiste der Kern-Konfiguration (`Logo\ConfigurationSidebar`): Zustand, neu laden, hochladen, Hochgeladenes entfernen; zurück zur Konfiguration |
 | `plugins.php/appconnect/get` | keine | Landing-Page des QR-Codes; Code im Fragment `#p=` |
 
 ### Kopplungs-Grant
@@ -189,7 +189,9 @@ grant_type=urn:studip:app-connect:pairing&client_id=…&code=…
 ```
 
 Die Antwort ist die übliche Token-Antwort. Fehler: `invalid_grant` für einen unbekannten,
-benutzten oder abgelaufenen Code, `429 slow_down` nach zu vielen Fehlversuchen.
+benutzten oder abgelaufenen Code, `429 slow_down` nach zu vielen Fehlversuchen. Darf das Konto
+die App nicht nutzen, trägt der Fehler zusätzlich `app_connect_code`
+([`contract/route-access.md`](../../contract/route-access.md)).
 
 ### Token-Kette
 
@@ -198,7 +200,9 @@ Tokens gebunden: Jede Erneuerung über den Endpunkt des Plugins verschiebt die B
 das neue Refresh-Token (`LineageRefreshTokenGrant`). Entfernen widerruft die gebundenen
 Tokens. Eine Erneuerung am Token-Endpunkt des Kerns würde die Kette unterbrechen; das
 Plugin lehnt sie für den App-Client deshalb ab (`CoreRefreshGuard`, als Systemplugin vor dem
-Controller des Kerns geladen). Ist eine Kette trotzdem gebrochen (gebundenes Refresh-Token
+Controller des Kerns geladen). Ob eine Anfrage an die JSON:API geht, entscheidet das
+ausgeführte Skript (`Http\RequestTarget`), nicht der Text der Adresse: Webserver und Kern
+dekodieren sie, bevor sie die Route wählen. Ist eine Kette trotzdem gebrochen (gebundenes Refresh-Token
 widerrufen, Gerät noch aktiv), beendet das Entfernen zusätzlich alle gültigen Anmeldungen
 der Person, die keinem aktiven Gerät gehören: lieber mehr als weniger.
 
@@ -309,7 +313,7 @@ data inside the container. Covered:
   QR code whose address carries the base path and whose code connects a device; for root
   only with `APP_CONNECT_WEB_LOGIN_PRIVILEGED`
 
-Not covered: the browser sign-in (`authorization_code` with PKCE), identity providers and
+Not covered are identity providers and
 the two-factor check, the calendar key, an expired account, upgrade, disabling and
 re-enabling the plugin, and the apps themselves. The core's OAuth2 library answers a
 refused refresh token with `401 invalid_request`.
@@ -397,8 +401,8 @@ When the routes answer and who may call them: [`contract/route-access.md`](../..
 | `POST /jsonapi.php/v1/app-connect/web-login` | OAuth2 token of the app client, or HTTP Basic (password checked by the plugin) | one-time link (60 s) that signs the person in on the web and opens `return_to` ([`contract/web-login.md`](../../contract/web-login.md)); discovery feature `webLogin`; `201`, `400`, `401`, `403`, `404`, `429` |
 | `GET`/`DELETE /jsonapi.php/v1/app-connect/me/ical-key` | OAuth2 token of the app client | the person's own calendar key, created on first ask, and the reset ([`contract/ical-key.md`](../../contract/ical-key.md)); discovery feature `icalKey`; `200`, `204`, `401`, `403`, `404`, `429` |
 | `plugins.php/appconnect/web/enter`, `…/web/redeem`, `…/web/confirm` | none | the link of `web-login`: the script posts the ticket from the fragment to `redeem`, which claims it; the same person signed in is redirected, anyone else confirms "Als … anmelden?" and `confirm` signs in |
-| `plugins.php/appconnect/connect` | session, `autor` | "Stud.App connection" under Profile → Settings, above Drittanwendungen: pairing code, device list; for root the logo box |
-| `plugins.php/appconnect/logo/reload`, `…/logo/upload`, `…/logo/remove` | session, `root` | fetch the logo again, upload one, remove the upload; back to `connect` |
+| `plugins.php/appconnect/connect` | session, `autor` | "Stud.App connection" under Profile → Settings, above Drittanwendungen: pairing code, device list. Admin and root with `APP_CONNECT_WEB_LOGIN_PRIVILEGED` off only while they still have devices to remove |
+| `plugins.php/appconnect/logo/index`, `…/logo/reload`, `…/logo/upload`, `…/logo/remove` | session, `root` | logo dialog from the sidebar of the core's configuration (`Logo\ConfigurationSidebar`): state, fetch again, upload, remove the upload; back to the configuration |
 | `plugins.php/appconnect/get` | none | landing page of the QR code; code in the fragment `#p=` |
 
 #### Pairing grant
@@ -418,7 +422,9 @@ There is one OAuth2 client for all installations. A device is bound to the linea
 tokens: every refresh through the plugin's endpoint moves the binding to the new refresh
 token (`LineageRefreshTokenGrant`). Removing a device revokes the bound tokens. A refresh
 at the core's token endpoint would break the chain, so the plugin refuses it for the app
-client (`CoreRefreshGuard`, loaded as a system plugin before the core's controller). If a
+client (`CoreRefreshGuard`, loaded as a system plugin before the core's controller). Whether a
+request goes to the JSON:API is decided by the script that runs (`Http\RequestTarget`), not by
+the text of the address: the web server and the core decode it before they pick the route. If a
 chain is broken all the same (bound refresh token revoked, device still active), removal
 also ends every valid sign-in of the person that belongs to no active device: more rather
 than fewer.

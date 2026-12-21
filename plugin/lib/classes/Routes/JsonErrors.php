@@ -9,7 +9,7 @@ namespace AppConnect\Routes;
 
 use AppConnect\Usage\Classification;
 use AppConnect\Usage\ErrorContext;
-use AppConnect\Usage\ErrorReference;
+use AppConnect\Usage\ErrorLog;
 use Psr\Http\Message\ResponseInterface as Response;
 
 /**
@@ -17,8 +17,9 @@ use Psr\Http\Message\ResponseInterface as Response;
  * error the plugin returns goes through here, so this is also where the error
  * is noted for the anonymous statistics ({@see ErrorContext}). An error worth
  * looking at ({@see Classification}) gets a random reference in the error's
- * `id`, which the app can show so the operator finds the row in the log; a
- * correct rejection gets none, because it is not logged.
+ * `id`, which the app can show so the operator finds the row in the log. An
+ * error that will not be logged gets none: a correct rejection, or any error
+ * while the log is off or full ({@see ErrorLog::referenceFor()}).
  */
 final class JsonErrors
 {
@@ -28,8 +29,8 @@ final class JsonErrors
         $reference = '';
         if ($status >= 400) {
             if (Classification::isError($status, $code)) {
-                $reference = ErrorReference::generate();
-                $error = ['id' => $reference] + $error;
+                $reference = ErrorLog::referenceFor($status, $code);
+                $error = $reference === '' ? $error : ['id' => $reference] + $error;
             }
             ErrorContext::note($status, $code, $title, $reference);
         }

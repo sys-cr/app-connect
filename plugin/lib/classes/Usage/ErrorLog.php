@@ -22,9 +22,43 @@ namespace AppConnect\Usage;
  * stack trace of the same request. Correct rejections and core 4xx are not
  * logged here, only counted in {@see UsageStore}. Kept for the same number
  * of days as the statistics ({@see UsageRetention}).
+ *
+ * A failing server or a script can produce the same error endlessly, so the
+ * log takes only {@see self::PER_HOUR} rows per hour of the same status and
+ * reason; the statistics still count every request.
  */
 final class ErrorLog
 {
+    /** Rows per hour with the same status and reason; enough to see the pattern. */
+    public const PER_HOUR = 50;
+
+    /**
+     * A reference for an error that is about to be logged, "" when it will
+     * not be: the statistics are off, the hour's rows for this status and
+     * reason are used up, or the database cannot tell. The answer to the app
+     * then names no reference nobody could look up.
+     */
+    public static function referenceFor(int $status, string $reason): string
+    {
+        try {
+            if (UsageRetention::configured() === 0 || !(new self())->hasRoom($status, $reason, time())) {
+                return '';
+            }
+            return ErrorReference::generate();
+        } catch (\Throwable $exception) {
+            return '';
+        }
+    }
+
+    /** Whether the hour before $now still has room for an error with this status and reason. */
+    public function hasRoom(int $status, string $reason, int $now): bool
+    {
+        return (int) \DBManager::get()->fetchColumn(
+            'SELECT COUNT(*) FROM `app_connect_errors` WHERE `at` > ? AND `status` = ? AND `reason` = ?',
+            [$now - 3600, $status, self::tidy($reason, 64)]
+        ) < self::PER_HOUR;
+    }
+
     /**
      * Records one error. All strings are trimmed to the column width; the
      * version and reference strings keep only plain characters, so nothing a
@@ -65,14 +99,16 @@ final class ErrorLog
     }
 
     /**
-     * The most recent errors, newest first.
+     * The most recent errors, newest first; with $reference only the errors
+     * whose reference starts with it.
      *
      * @return list<array{at: int, method: string, route: string, status: int, reason: string,
      *     platform: string, app_version: string, core_version: string, plugin_version: string,
      *     title: string, reference: string}>
      */
-    public function recent(int $limit): array
+    public function recent(int $limit, string $reference = ''): array
     {
+        $reference = strtolower(self::version($reference));
         $limit = max(1, min(1000, $limit));
         return array_map(static fn (array $row): array => [
             'at' => (int) $row['at'],
@@ -89,7 +125,9 @@ final class ErrorLog
         ], \DBManager::get()->fetchAll(
             'SELECT `at`, `method`, `route`, `status`, `reason`, `platform`,
                     `app_version`, `core_version`, `plugin_version`, `title`, `reference`
-               FROM `app_connect_errors` ORDER BY `at` DESC, `id` DESC LIMIT ' . $limit
+               FROM `app_connect_errors`' . ($reference === '' ? '' : ' WHERE `reference` LIKE ?') . '
+              ORDER BY `at` DESC, `id` DESC LIMIT ' . $limit,
+            $reference === '' ? [] : [addcslashes($reference, '%_') . '%']
         ));
     }
 

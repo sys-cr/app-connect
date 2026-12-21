@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace AppConnect\OAuth2;
 
+use AppConnect\Http\RequestTarget;
+
 /**
  * Keeps the app client's refresh tokens away from the core's token endpoint.
  *
@@ -19,52 +21,51 @@ namespace AppConnect\OAuth2;
  * The plugin is a system plugin: the core loads it in its session middleware
  * before the controller of `dispatch.php/api/oauth2/token` runs, so the
  * refusal comes first.
+ *
+ * The plugin's endpoint is a route of the JSON:API, so a refresh of the app
+ * client in any other script is refused, whatever the address looks like: no
+ * page of Stud.IP takes such a form.
  */
 final class CoreRefreshGuard
 {
-    public const CORE_TOKEN_PATH = '/dispatch.php/api/oauth2/token';
-
     /**
-     * Whether the request is a refresh of the app client at the core endpoint.
+     * Whether the request is a refresh of the app client outside the JSON:API.
      *
      * @param list<string|null> $clientIds the client id from the body and from HTTP Basic
      */
     public static function refuses(
         string $method,
-        string $path,
+        bool $jsonApi,
         ?string $grantType,
         array $clientIds,
         ?string $appClientId
     ): bool {
         return $appClientId !== null
             && strtoupper($method) === 'POST'
-            && str_ends_with(rtrim($path, '/'), self::CORE_TOKEN_PATH)
+            && !$jsonApi
             && $grantType === 'refresh_token'
             && in_array($appClientId, $clientIds, true);
     }
 
     /**
      * Whether the request described by the server and form parameters is a
-     * refresh of the app client at the core endpoint. The client counts as
+     * refresh of the app client outside the JSON:API. The client counts as
      * named wherever league/oauth2-server would find it: `client_id` in the
      * body, or the user of HTTP Basic, which PHP passes as PHP_AUTH_USER
      * under mod_php and only as the raw header under FastCGI.
      *
      * @param array<mixed> $server
      * @param array<mixed> $post
-     * @param \Closure(): ?string $appClientId looked up only for a refresh at the core path
+     * @param \Closure(): ?string $appClientId looked up only for a refresh outside the JSON:API
      */
     public static function check(array $server, array $post, \Closure $appClientId): bool
     {
-        $path = parse_url(is_string($server['REQUEST_URI'] ?? null) ? $server['REQUEST_URI'] : '', PHP_URL_PATH);
-        $path = is_string($path) ? $path : '';
-        if (($post['grant_type'] ?? null) !== 'refresh_token'
-            || !str_ends_with(rtrim($path, '/'), self::CORE_TOKEN_PATH)) {
+        if (($post['grant_type'] ?? null) !== 'refresh_token' || (new RequestTarget($server))->runsJsonApi()) {
             return false;
         }
         return self::refuses(
             is_string($server['REQUEST_METHOD'] ?? null) ? $server['REQUEST_METHOD'] : '',
-            $path,
+            false,
             'refresh_token',
             [
                 is_string($post['client_id'] ?? null) ? $post['client_id'] : null,

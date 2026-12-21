@@ -18,15 +18,18 @@ client, or goes to one of app-connect's own routes.
 
 For its own routes the plugin returns a machine-readable error code (the
 `code` of the JSON:API error, see the other contract documents). That code is
-the **reason**. Core routes carry no such code, so there the reason is empty
-and only the status speaks.
+the **reason**. An OAuth2 error of the token endpoint has the reason `oauth-`
+plus its type, such as `oauth-invalid-grant`, or the `app_connect_code` of the
+answer ([route-access.md](route-access.md)). Core routes carry no code, so there
+the reason is empty and only the status speaks. A request refused before the
+core routes it has its reason but no route.
 
 Each counted request is sorted into a **category** from its status and reason:
 
 | Category | When |
 |---|---|
 | `ok` | status below 400 |
-| `refused` | a correct rejection: 401 (token refresh), 429 (rate limit), or a reason that is a known policy rejection (`app-connect-feature-off`, `app-connect-disabled`, `app-connect-access-blocked`, `app-connect-access-privileged`, `app-connect-sign-in-required`, `app-connect-web-login-disabled`, `app-connect-ical-key-disabled`, `app-connect-no-logo`, `app-connect-too-many-requests`, `app-connect-wrong-client`, `app-connect-token-required`) |
+| `refused` | a correct rejection: 401 (token refresh), 429 (rate limit), or a reason that is a known policy rejection (`app-connect-feature-off`, `app-connect-disabled`, `app-connect-access-blocked`, `app-connect-access-privileged`, `app-connect-sign-in-required`, `app-connect-web-login-disabled`, `app-connect-ical-key-disabled`, `app-connect-no-logo`, `app-connect-too-many-requests`, `app-connect-wrong-client`, `app-connect-token-required`, `app-connect-already-registered`, any `oauth-…`) |
 | `error` | any 5xx, and a plugin 4xx whose reason is not a policy rejection (the app sent something wrong) |
 | `unclear` | a 4xx without a reason, typically a core route; judged by the route |
 
@@ -38,6 +41,9 @@ version, a short fixed title (the error's `title`, or empty for a core route)
 and a random reference. Correct rejections and `unclear` core 4xx are not
 logged, only counted; this keeps high-volume expected rejections out of the
 log.
+
+At most 50 errors with the same status and reason enter the log per hour, so a
+failing server cannot flood it; the statistics count every request.
 
 Every logged error carries a reference, a core 5xx without its own code
 included. For each logged error the plugin also writes one line to the
@@ -54,9 +60,18 @@ When the plugin returns an error of category `error` from one of its own
 routes, the JSON:API error object carries an `id`: a short random reference
 (10 hex characters), also stored in the log row. The app may show this
 reference to the person, so a reported problem can be found again in the log.
+An error that is not logged has no `id`: while the statistics are off, or once
+the hour's entries of its kind are used up.
 Errors of category `refused` carry no reference. A core error carries no `id`
 in its response, so the app shows none for it, but the core 5xx still gets a
 reference in the log row and the server-log marker.
+
+## Linking to a person
+
+The table holds no identifier of a person. By its time or reference an entry can
+still be matched with the web server's logs, and a reported reference with the
+person who reports it. The marker in PHP's error log follows the retention of
+the server logs, not the setting above.
 
 ## App version header
 

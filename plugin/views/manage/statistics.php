@@ -14,6 +14,7 @@
  * @var list<array{day: string, ios: int, android: int, other: int, total: int}> $day_rows
  * @var array{ios: int, android: int} $connected devices connected right now
  * @var array{ios: int, android: int} $newly devices newly paired in the period
+ * @var bool $newly_incomplete the period is longer than every device row is kept
  */
 $number = static fn (int $value): string => number_format($value, 0, ',', '.');
 $reasonLabel = static fn (string $reason): string => $reason === ''
@@ -42,6 +43,7 @@ $categoryLabel = static function (int $status, string $reason) use ($_): string 
                 $number($connected['android'])
             )) ?>
         </p>
+        <? if ($retention > 0) : ?>
         <p>
             <?= htmlReady(sprintf(
                 $_('In den letzten %1$u Tagen neu gekoppelt: %2$s mit iOS und %3$s mit Android.'),
@@ -49,10 +51,14 @@ $categoryLabel = static function (int $status, string $reason) use ($_): string 
                 $number($newly['ios']),
                 $number($newly['android'])
             )) ?>
+            <? if ($newly_incomplete) : ?>
+                <?= htmlReady($_('Geräte, die entfernt oder lange nicht genutzt wurden, können darin fehlen.')) ?>
+            <? endif ?>
         </p>
         <p>
             <?= htmlReady(sprintf($_('Gezählt werden Aufrufe mit dem Zugangstoken der App und Aufrufe der eigenen Routen des Plugins, anonym: ohne Person und ohne einzelnes Gerät, nur mit der Plattform. Die Statistik bleibt %u Tage gespeichert.'), $retention)) ?>
         </p>
+        <? endif ?>
     </section>
 </section>
 

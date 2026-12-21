@@ -47,4 +47,34 @@ Where the operator keeps admin and root out of the app
 `403 app-connect-access-privileged` for any request at the JSON:API, core routes included,
 and pairing, refresh and the web login refuse it. Unlike a block this is a reversible
 policy: the token is not revoked, so turning the switch back on lets the same token work
-again. The profile entry "Stud.App Verbindung" is hidden for these accounts as well.
+again. The Stud.App itself signs out on this answer and drops its tokens, so it has to be
+connected anew. The profile entry "Stud.App Verbindung" is hidden for these accounts unless
+they still have devices to remove.
+
+Both rules hold for every request the core's `jsonapi.php` handles, however its address is
+written.
+
+## Reason at the token endpoint
+
+An access token lives for an hour, so the app often meets a refusal when it refreshes. The
+OAuth2 error of `POST token` stays as RFC 6749 defines it and additionally carries the member
+`app_connect_code` when the account is kept out of the app:
+
+```json
+{
+  "error": "invalid_request",
+  "error_description": "The refresh token is invalid.",
+  "app_connect_code": "app-connect-access-blocked"
+}
+```
+
+| Value | Meaning |
+|---|---|
+| `app-connect-access-blocked` | root has blocked the person for the app |
+| `app-connect-access-privileged` | the operator keeps admin and root out of the app |
+
+It is set for all three grants: `refresh_token` (`401 invalid_request`),
+`authorization_code` and pairing (`400 invalid_grant`). Only someone who presents a genuine
+token or code of the account gets it; a refresh token counts even after it was revoked,
+because a block revokes it at once. Without the member, a refused refresh token means that
+the device was removed or the sign-in expired. Apps ignore values they do not know.

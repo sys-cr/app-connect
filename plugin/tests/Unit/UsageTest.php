@@ -28,8 +28,6 @@ final class UsageTest extends TestCase
 
     public function testOnlyJsonApiRequestsAndTheOwnRoutesAreLookedAt(): void
     {
-        self::assertTrue(RouteLabel::isJsonApi('/studip/jsonapi.php/v1/users/me'));
-        self::assertFalse(RouteLabel::isJsonApi('/studip/dispatch.php/start'));
         self::assertTrue(RouteLabel::isOwnRoute('/jsonapi.php/v1/app-connect/discovery'));
         self::assertFalse(RouteLabel::isOwnRoute('/jsonapi.php/v1/users/me'));
     }

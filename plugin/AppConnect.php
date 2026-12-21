@@ -11,6 +11,9 @@ use AppConnect\Account\AdminUserSidebar;
 use AppConnect\Account\AppRequestGate;
 use AppConnect\Account\PrivilegedAccess;
 use AppConnect\Devices\DeviceRetention;
+use AppConnect\Devices\DeviceService;
+use AppConnect\Devices\TokenLedger;
+use AppConnect\Logo\ConfigurationSidebar;
 use AppConnect\OAuth2\ClientProvisioner;
 use AppConnect\OAuth2\CoreRefreshGuard;
 use AppConnect\Privacy\UserDataExport;
@@ -80,6 +83,7 @@ class AppConnect extends StudIPPlugin implements SystemPlugin, JsonApiPlugin, Pr
         // connected apps appear in the core list there by themselves.
         if ($perm->have_perm('root')) {
             AdminUserSidebar::register(fn (string $to, array $params): string => PluginEngine::getURL($this, $params, $to));
+            ConfigurationSidebar::register(fn (string $to): string => PluginEngine::getURL($this, [], $to));
         }
         if ($perm->have_perm('root') && Navigation::hasItem('/admin/config')) {
             Navigation::addItem(
@@ -88,13 +92,13 @@ class AppConnect extends StudIPPlugin implements SystemPlugin, JsonApiPlugin, Pr
             );
         }
         // admin and root only see the entry when the operator allows privileged
-        // accounts in the app (APP_CONNECT_WEB_LOGIN_PRIVILEGED); otherwise the
-        // entry stays hidden and pairing is refused in the controller.
-        $mayConnect = PrivilegedAccess::roleMayUse(
+        // accounts in the app (APP_CONNECT_WEB_LOGIN_PRIVILEGED) or while they
+        // still have connections to end; pairing is refused in the controller.
+        $showEntry = PrivilegedAccess::roleMayUse(
             (string) ($GLOBALS['user']->perms ?? ''),
             PrivilegedAccess::privilegedAllowed()
-        );
-        if ($perm->have_perm('autor') && $mayConnect && Navigation::hasItem('/profile/settings') && $this->profileEntryIsOn()) {
+        ) || $this->hasConnections((string) ($GLOBALS['user']->id ?? ''));
+        if ($perm->have_perm('autor') && $showEntry && Navigation::hasItem('/profile/settings') && $this->profileEntryIsOn()) {
             $entry = new Navigation($this->_('Stud.App Verbindung'), PluginEngine::getURL($this, [], 'connect'));
             if (Navigation::hasItem('/profile/settings/oauth2')) {
                 Navigation::insertItem(self::NAVIGATION_PATH, $entry, 'oauth2');
@@ -164,6 +168,12 @@ class AppConnect extends StudIPPlugin implements SystemPlugin, JsonApiPlugin, Pr
     public function exportUserData(StoredUserData $storage)
     {
         UserDataExport::export($storage);
+    }
+
+    private function hasConnections(string $userId): bool
+    {
+        $clientId = Runtime::settings()->clientId();
+        return $clientId !== null && (new DeviceService(new TokenLedger(), $clientId))->hasConnections($userId);
     }
 
     private function profileEntryIsOn(): bool

@@ -6,15 +6,19 @@
 declare(strict_types=1);
 
 use AppConnect\Audit\EventLog;
+use AppConnect\Logo\LogoBox;
 use AppConnect\Logo\LogoImage;
 use AppConnect\Logo\LogoRejected;
 use AppConnect\Logo\LogoStatusText;
 use AppConnect\Runtime;
+use AppConnect\Settings\OperatorConfig;
 
 /**
  * The institution logo the plugin serves to the apps, for root: fetch the
- * configured address again, upload a picture, remove the upload. The box
- * with the state is on "Stud.App Verbindung"; every action returns there.
+ * configured address again, upload a picture, remove the upload. It opens as
+ * a dialog from the sidebar of Admin → System → Konfiguration
+ * ({@see \AppConnect\Logo\ConfigurationSidebar}); every action returns to the
+ * section "Stud.App" there, next to APP_CONNECT_LOGO_URL.
  *
  * Trails passes the undeclared properties to the view. The core's
  * Trails\Controller does not allow them, so from PHP 8.2 on the attribute
@@ -32,6 +36,16 @@ class LogoController extends PluginController
         if (!Runtime::settings()->isConnected()) {
             throw new AccessDeniedException($this->_('Die Verbindung mit der App ist an dieser Hochschule nicht eingeschaltet.'));
         }
+        if (Navigation::hasItem('/admin/config/configuration')) {
+            Navigation::activateItem('/admin/config/configuration');
+        }
+        PageLayout::setTitle($this->_('Logo für die App'));
+    }
+
+    /** The logo the apps get, with everything root can do about it. */
+    public function index_action()
+    {
+        $this->logo = LogoBox::data();
     }
 
     /** Fetches the configured logo again. */
@@ -39,7 +53,7 @@ class LogoController extends PluginController
     {
         CSRFProtection::verifyUnsafeRequest();
         LogoStatusText::post(Runtime::logo()->refresh(Runtime::configuredLogoUrl()));
-        $this->redirect('connect/index');
+        $this->toConfiguration();
     }
 
     /**
@@ -69,7 +83,7 @@ class LogoController extends PluginController
                 LogoStatusText::reason($rejected->reason)
             )));
         }
-        $this->redirect('connect/index');
+        $this->toConfiguration();
     }
 
     /** Deletes the uploaded logo; the address from the configuration applies again. */
@@ -80,6 +94,15 @@ class LogoController extends PluginController
         EventLog::record(EventLog::SETTINGS_CHANGE, 'logo upload removed');
         PageLayout::postSuccess(htmlReady($this->_('Das hochgeladene Logo wurde entfernt.')));
         LogoStatusText::post($logo);
-        $this->redirect('connect/index');
+        $this->toConfiguration();
+    }
+
+    private function toConfiguration(): void
+    {
+        $this->redirect(URLHelper::getURL(
+            'dispatch.php/admin/configuration/configuration',
+            ['open_section' => OperatorConfig::SECTION],
+            true
+        ));
     }
 }

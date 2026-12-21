@@ -9,6 +9,7 @@ namespace AppConnect\Settings;
 
 use AppConnect\Audit\EventLog;
 use AppConnect\Connect\ConnectLink;
+use AppConnect\Connect\Disclaimer;
 use AppConnect\Devices\DeviceService;
 use AppConnect\Discovery\DiscoveryCache;
 use AppConnect\Devices\TokenLedger;
@@ -56,6 +57,9 @@ final class OperatorConfigListener
         $problem = $value === '' ? null : $this->fieldProblem($field, $value);
         if ($problem !== null) {
             \PageLayout::postWarning(sprintf(Translation::text('%s wird nicht verwendet: %s'), htmlReady($field), $problem));
+        } elseif (in_array($field, [OperatorConfig::DISCLAIMER, OperatorConfig::DISCLAIMER_EN], true)
+            && self::lacksGermanDisclaimer()) {
+            \PageLayout::postWarning(htmlReady(Translation::text('Der Hinweistext erscheint nicht: Der englische Text (APP_CONNECT_DISCLAIMER_EN) wird nur zusammen mit dem deutschen (APP_CONNECT_DISCLAIMER) verwendet.')));
         }
     }
 
@@ -116,8 +120,18 @@ final class OperatorConfigListener
                 => Translation::text('Die Farbe muss die Form #RRGGBB haben.'),
             $field === OperatorConfig::MENSA_OPENMENSA_IDS && OperatorConfig::canteenIds($value) === null
                 => Translation::text('Erwartet werden OpenMensa-IDs (Zahlen), durch Komma getrennt.'),
+            in_array($field, [OperatorConfig::DISCLAIMER, OperatorConfig::DISCLAIMER_EN], true) && !Disclaimer::fits($value)
+                => sprintf(Translation::text('Der Text darf höchstens %u Zeichen lang sein.'), Disclaimer::MAX_LENGTH),
             default => null,
         };
+    }
+
+    /** An English notice without a German one is shown nowhere. */
+    private static function lacksGermanDisclaimer(): bool
+    {
+        $config = \Config::get();
+        return trim((string) $config->getValue(OperatorConfig::DISCLAIMER)) === ''
+            && trim((string) $config->getValue(OperatorConfig::DISCLAIMER_EN)) !== '';
     }
 
     /**

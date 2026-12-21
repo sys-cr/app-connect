@@ -53,6 +53,30 @@ final class ErrorLogTest extends IntegrationTestCase
         self::assertSame('a b', $row['title'], 'control bytes in the cause become a space');
     }
 
+    public function testAnErrorIsFoundByItsReference(): void
+    {
+        $log = new ErrorLog();
+        $log->record(1_700_000_000, 'GET', '/v1/a', 500, '', '', '', '', '', '', 'a1b2c3d4e5');
+        $log->record(1_700_000_001, 'GET', '/v1/a', 500, '', '', '', '', '', '', 'ffffffffff');
+
+        self::assertSame(['a1b2c3d4e5'], array_column($log->recent(10, 'A1B2C3'), 'reference'));
+        self::assertSame([], $log->recent(10, 'zzz'));
+        self::assertCount(2, $log->recent(10, ''));
+    }
+
+    public function testTheHourTakesOnlySoManyErrorsOfOneKind(): void
+    {
+        $log = new ErrorLog();
+        $now = 1_700_000_000;
+        for ($i = 0; $i < ErrorLog::PER_HOUR; $i++) {
+            self::assertTrue($log->hasRoom(500, '', $now));
+            $log->record($now, 'GET', '/v1/a', 500, '', '', '', '', '', '', 'r');
+        }
+        self::assertFalse($log->hasRoom(500, '', $now + 60));
+        self::assertTrue($log->hasRoom(500, 'app-connect-ical-key-failed', $now + 60), 'another reason has its own room');
+        self::assertTrue($log->hasRoom(500, '', $now + 3601), 'an hour later there is room again');
+    }
+
     public function testOnlyTheRetentionPeriodIsKept(): void
     {
         $log = new ErrorLog();

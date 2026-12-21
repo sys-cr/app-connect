@@ -6,10 +6,16 @@ Alle nennenswerten Änderungen an diesem Projekt stehen in dieser Datei. Das For
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/).
 
-## [1.3.0] – 2026-12-19
+## [1.3.0] – 2026-12-21
 
-Diese Version bündelt mehrere Erweiterungen rund um Transparenz, Statistik und Fehlersuche
-(#60 ist bereits mit 1.2.3 erschienen).
+Diese Version bündelt mehrere Erweiterungen rund um Transparenz, Statistik und Fehlersuche.
+Sie enthält auch die Änderung aus 1.2.3, die nicht einzeln veröffentlicht wurde (#60).
+
+### Sicherheit
+
+- Die Regeln, wer die App nutzen darf, und der Schutz des Kern-Endpunkts vor Erneuerungen des
+  App-Clients gelten unabhängig davon, wie die Adresse einer Anfrage geschrieben ist. Auch die
+  Anmeldung im Browser gibt einem ausgeschlossenen Konto keine Tokens mehr (#68).
 
 ### Neu
 
@@ -17,7 +23,8 @@ Diese Version bündelt mehrere Erweiterungen rund um Transparenz, Statistik und 
   zweisprachig mit `APP_CONNECT_DISCLAIMER_EN`): Eine Hochschule kann damit klarstellen, dass
   die Stud.App eine Drittanwendung und kein Angebot der Hochschule ist. Leer: kein Hinweis. Der
   Text wird der App über die Discovery mitgegeben, damit sie ihn bei der ersten Nutzung einmalig
-  anzeigen und bestätigen lassen kann (#62, #66).
+  anzeigen und bestätigen lassen kann (#62, #66). Seite und App verwenden denselben Text, höchstens
+  2000 Zeichen; das Plugin warnt nach dem Speichern, wenn es ihn nicht verwenden kann (#72).
 - Die Statistik der App-Aufrufe (Admin → System → Stud.App) schlüsselt Aufrufe jetzt nach
   Route, Status und Grund auf und ordnet sie ein (ok, korrekt abgelehnt, Fehler, unklar), damit
   erkennbar wird, ob ein 4xx/5xx ein echtes Instanz-Problem oder eine korrekt abgelehnte Anfrage
@@ -26,7 +33,11 @@ Diese Version bündelt mehrere Erweiterungen rund um Transparenz, Statistik und 
   Problem ist (5xx sowie vom Plugin wegen falscher App-Angaben abgelehnte 4xx), mit Zeit,
   Methode, Route-Schablone, Grund, Plattform, App-, Core- und Plugin-Version, kurzer Ursache und
   einer zufälligen Referenz, die die App anzeigt. Ohne Person, Gerät oder Token. Aufbewahrung wie
-  die Statistik (`APP_CONNECT_STATISTICS_RETENTION_DAYS`) (#65).
+  die Statistik (`APP_CONNECT_STATISTICS_RETENTION_DAYS`) (#65). Gleichartige Fehler nimmt der
+  Log höchstens 50 Mal je Stunde auf; ein Suchfeld findet Einträge über die Referenz (#71).
+- Lehnt der Token-Endpunkt ein Konto ab, das die App nicht nutzen darf, nennt der OAuth2-Fehler
+  in `app_connect_code` den Grund. Die App kann damit eine Sperre von einem entfernten Gerät
+  unterscheiden (#70).
 - Jeder protokollierte Fehler bekommt eine Referenz, auch ein Kern-5xx ohne Plugin-Fehlercode,
   und das Plugin schreibt dazu je eine Zeile ins Server-Log (`app-connect error [Referenz]
   Status Methode Route`). So lässt sich ein gemeldeter Fehler über die Referenz im Server-Log
@@ -40,8 +51,19 @@ Diese Version bündelt mehrere Erweiterungen rund um Transparenz, Statistik und 
   gekoppelten Geräte je Plattform und, wie viele im gewählten Zeitraum neu gekoppelt wurden.
   Die missverständliche Zeile „Aufrufe der App" entfällt; die Tabelle „Aufrufe nach Art"
   bekommt eine Summenzeile (#64).
+- Das Logo für die App verwaltet root in der Konfiguration: Admin → System → Konfiguration,
+  „Logo für die App verwalten“ in der Seitenleiste. Bisher stand es auf „Stud.App Verbindung“ (#69).
+- Die Hinweise auf fehlende OAuth2-Schlüssel und auf die fehlende Support-Adresse stehen unter
+  Admin → System → Stud.App (#69).
+- Die Statistik zählt auch Aufrufe, die wegen einer Sperre abgelehnt werden, und nennt die Gründe
+  des Token-Endpunkts (#71).
+- Betreiberhandbuch und Datenschutz-Textbaustein beschreiben Fehler-Log, App-Version, Hinweistext
+  und den Schalter für Admin- und Root-Konten. **Bitte gleicht eure Datenschutzerklärung mit dem
+  Textbaustein ab** (#73).
 
 ## [1.2.3] – 2026-12-17
+
+Nicht einzeln veröffentlicht, enthalten in 1.3.0.
 
 ### Behoben
 
@@ -49,8 +71,9 @@ Diese Version bündelt mehrere Erweiterungen rund um Transparenz, Statistik und 
   und root-Konten, nicht mehr nur auf die Anmeldung im Web. Aus (Vorgabe) blendet den
   Profileintrag „Stud.App Verbindung“ aus, lehnt die Kopplung ab und trennt bereits
   verbundene Geräte dieser Konten an der JSON:API (`403 app-connect-access-privileged`) und
-  beim Token-Refresh. Die Sperre ist umkehrbar: wieder eingeschaltet, arbeiten dieselben
-  Tokens weiter. Bisher zeigte das Profil trotz „Aus“ einen QR-Code, und eine Verbindung war
+  beim Token-Refresh. Der Server widerruft die Tokens dabei nicht; die Stud.App meldet sich aber
+  ab und wird nach dem Wiedereinschalten neu verbunden. Noch verbundene Geräte lassen sich weiter
+  entfernen. Bisher zeigte das Profil trotz „Aus“ einen QR-Code, und eine Verbindung war
   möglich (#60).
 
 ## [1.2.2] – 2026-12-15
@@ -336,10 +359,16 @@ All notable changes to this project are documented in this file. The format foll
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
-### [1.3.0] – 2026-12-19
+### [1.3.0] – 2026-12-21
 
-This version bundles several extensions around transparency, statistics and debugging (#60
-already shipped with 1.2.3).
+This version bundles several extensions around transparency, statistics and debugging. It also
+contains the change of 1.2.3, which was not released on its own (#60).
+
+#### Security
+
+- The rules for who may use the app, and the guard that keeps refreshes of the app client away
+  from the core's endpoint, hold however the address of a request is written. The sign-in in the
+  browser no longer gives tokens to an account kept out of the app either (#68).
 
 #### Added
 
@@ -347,7 +376,8 @@ already shipped with 1.2.3).
   with `APP_CONNECT_DISCLAIMER_EN`): a university can state that the Stud.App is a third-party
   application and not an offering of the university. Empty: no notice. The text is announced to
   the app through the discovery, so the app can show it once on first use and have it confirmed
-  (#62, #66).
+  (#62, #66). Page and app use the same text, at most 2000 characters; the plugin warns after
+  saving when it cannot use it (#72).
 - The statistics of the app's requests (Admin → System → Stud.App) now break requests down by
   route, status and reason and sort each into a category (ok, correctly refused, error, unclear),
   so it is visible whether a 4xx/5xx is a real instance problem or a correctly refused request.
@@ -356,7 +386,10 @@ already shipped with 1.2.3).
   5xx, and 4xx the plugin refused because the app sent something wrong), with the time, method,
   route pattern, reason, platform, app, core and plugin version, a short cause and a random
   reference the app shows. Without a person, device or token. Kept as long as the statistics
-  (`APP_CONNECT_STATISTICS_RETENTION_DAYS`) (#65).
+  (`APP_CONNECT_STATISTICS_RETENTION_DAYS`) (#65). Errors of the same kind enter the log at most
+  50 times per hour; a search field finds entries by their reference (#71).
+- When the token endpoint refuses an account that may not use the app, the OAuth2 error names the
+  reason in `app_connect_code`, so the app can tell a block from a removed device (#70).
 - Every logged error gets a reference, a core 5xx without a plugin error code included, and the
   plugin writes one line per error to the server log (`app-connect error [reference] status
   method route`). A reported error can thus be found again by its reference in the server log,
@@ -369,16 +402,28 @@ already shipped with 1.2.3).
 - Statistics page (Admin → System → Stud.App): the overview now leads with the currently
   connected devices per platform and how many were newly connected in the chosen period. The
   misleading "requests of the app" line is gone; the per-type call table gets a sum row (#64).
+- root manages the logo of the app in the configuration: Admin → System → Konfiguration, "Logo für
+  die App verwalten" in the sidebar. It used to be on "Stud.App Verbindung" (#69).
+- The notices about missing OAuth2 keys and a missing support address are under Admin → System →
+  Stud.App (#69).
+- The statistics also count requests refused because of a block and name the reasons of the token
+  endpoint (#71).
+- The operator's manual and the text for your privacy policy describe the error log, the app
+  version, the notice and the switch for admin and root accounts. **Please check your privacy
+  policy against the text** (#73).
 
 ### [1.2.3] – 2026-12-17
+
+Not released on its own, contained in 1.3.0.
 
 #### Fixed
 
 - `APP_CONNECT_WEB_LOGIN_PRIVILEGED` now governs the whole app connection of admin and root
   accounts, not only the web login. Off (the default) hides the profile entry "Stud.App
   Verbindung", refuses pairing, and cuts already connected devices of these accounts at the
-  JSON:API (`403 app-connect-access-privileged`) and on the token refresh. The block is
-  reversible: switched back on, the same tokens keep working. Until now the profile showed a
+  JSON:API (`403 app-connect-access-privileged`) and on the token refresh. The server
+  does not revoke the tokens; the Stud.App, however, signs out and is connected anew after
+  switching back on. Devices still connected can be removed. Until now the profile showed a
   QR code despite "off", and a connection was possible (#60).
 
 ### [1.2.2] – 2026-12-15

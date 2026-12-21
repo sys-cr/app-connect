@@ -70,18 +70,19 @@ Schlüssel anlegen lassen, siehe [Fehlerbehebung](#fehlerbehebung).
    | `APP_CONNECT_STORE_APP_STORE`, `APP_CONNECT_STORE_GOOGLE_PLAY` | Store-Links auf der Seite „App holen“ |
    | `APP_CONNECT_FEATURE_COURSE_CATALOGUE`, `…_BLUBBER`, `…_MENSA` | zusätzliche Funktionen der App |
    | `APP_CONNECT_ROOM_FINDER_PROPERTY` | Name der Raumeigenschaft mit dem Link zu eurem Raumfinder (z. B. `Lageplan`); die Apps zeigen ihn neben dem Raum eines Termins (nur https) |
-   | `APP_CONNECT_SUPPORT_EMAIL` | Support-Adresse eurer Einrichtung; die Apps bieten sie für Hilfe und zum Melden von Inhalten an (Barrieren in der App gehen an den Stud.App-Support). **Bitte eintragen:** Ohne Adresse gehen Meldungen von Inhalten an support@studapp2.de, den Support des Projekts Stud.App, und nicht an eure Hochschule. Solange die Adresse fehlt, zeigen die Konfiguration nach dem Speichern und „Stud.App Verbindung“ für `root` einen Hinweis |
-   | `APP_CONNECT_LOGO_URL` | Adresse des Logos (https); das Plugin ruft das Bild ab und liefert es den Apps von diesem Server aus, siehe [Logo](#logo) |
+   | `APP_CONNECT_SUPPORT_EMAIL` | Support-Adresse eurer Einrichtung; die Apps bieten sie für Hilfe und zum Melden von Inhalten an (Barrieren in der App gehen an den Stud.App-Support). **Bitte eintragen:** Ohne Adresse gehen Meldungen von Inhalten an support@studapp2.de, den Support des Projekts Stud.App, und nicht an eure Hochschule. Solange die Adresse fehlt, zeigen die Konfiguration nach dem Speichern und Admin → System → Stud.App einen Hinweis |
+   | `APP_CONNECT_DISCLAIMER`, `APP_CONNECT_DISCLAIMER_EN` | euer Hinweistext auf Deutsch und Englisch, etwa dass die Stud.App kein Angebot der Hochschule ist, siehe [Hinweistext](#hinweistext) |
+   | `APP_CONNECT_LOGO_URL` | Adresse des Logos (https); das Plugin ruft das Bild ab und liefert es den Apps von diesem Server aus; hochladen geht auch, siehe [Logo](#logo) |
    | `APP_CONNECT_ACCENT_COLOR` | Akzentfarbe (`#RRGGBB`); die Apps leiten daraus ein kontrastsicheres Farbschema ab |
    | `APP_CONNECT_LINK_HOMEPAGE`, `…_CAMPUS_MANAGEMENT`, `…_LIBRARY`, `…_IT_HELP` | Links in der App (https) |
    | `APP_CONNECT_MENSA_OPENMENSA_IDS`, `APP_CONNECT_MENSA_URL` | Quelle der Mensa: OpenMensa-IDs (durch Komma getrennt, die erste ist die Vorgabe) oder ein Link zum Speiseplan; nötig für `APP_CONNECT_FEATURE_MENSA` |
    | `APP_CONNECT_FEATURE_MESSAGES`, `APP_CONNECT_FEATURE_EVENT_PLACES` | Nachrichten und Orte von Terminen in der App (ab Werk an) |
    | `APP_CONNECT_FEATURE_COURSEWARE` | Courseware in der App lesen (ab Werk an; nur solange das Kernmodul Courseware aktiv ist) |
    | `APP_CONNECT_FEATURE_WEB_LOGIN` | Stud.IP-Seiten aus der App ohne erneute Anmeldung öffnen (ab Werk an, siehe [Anmeldung im Web aus der App](#anmeldung-im-web-aus-der-app)) |
-   | `APP_CONNECT_WEB_LOGIN_PRIVILEGED` | Anmeldung im Web aus der App auch für admin und root (ab Werk aus) |
+   | `APP_CONNECT_WEB_LOGIN_PRIVILEGED` | Konten mit den Rollen admin und root dürfen die App verbinden und nutzen (ab Werk aus), siehe [Admin- und Root-Konten](#admin--und-root-konten) |
    | `APP_CONNECT_FEATURE_ICAL_KEY` | Kalender aus der App abonnieren (ab Werk an, siehe [Kalender-Schlüssel](#kalender-schlüssel)) |
    | `APP_CONNECT_FEATURE_USER_EVENTS` | Kalender der Person in einem Abruf mit den Farben der Veranstaltungen (ab Werk an); aus setzt die App ihn aus den Routen des Kerns zusammen |
-   | `APP_CONNECT_STATISTICS_RETENTION_DAYS` | Tage, die die Statistik der App-Aufrufe aufbewahrt wird (ab Werk 90, höchstens 3650); 0 schaltet die Zählung aus, siehe [Statistik und Sperren](#statistik-und-sperren) |
+   | `APP_CONNECT_STATISTICS_RETENTION_DAYS` | Tage, die Statistik und Fehler-Log der App-Aufrufe aufbewahrt werden (ab Werk 90, höchstens 3650); 0 schaltet beides aus, siehe [Statistik und Sperren](#statistik-und-sperren) |
 
    Adressen müssen mit `https://` beginnen, die Support-Adresse muss eine E-Mail-Adresse
    sein, die Farbe `#RRGGBB` und die OpenMensa-IDs Zahlen. Der Editor des Kerns nimmt alles
@@ -117,9 +118,10 @@ Server verriete diesem, wann jemand die App öffnet. Das Plugin ruft deshalb die
 gilt auch, wenn das Logo schon auf dem Stud.IP-Server liegt.
 
 - Abgerufen wird gleich nach dem Speichern der Adresse und danach täglich durch den
-  Cronjob „app-connect: Aufräumen“. Für root zeigt „Stud.App Verbindung“ das gespeicherte
-  Logo, den Zeitpunkt des Abrufs oder den Grund der Ablehnung und die Schaltfläche „Logo neu
-  laden“.
+  Cronjob „app-connect: Aufräumen“. Unter Admin → System → Konfiguration öffnet „Logo für
+  die App verwalten“ in der Seitenleiste das gespeicherte Logo mit dem Zeitpunkt des Abrufs
+  oder dem Grund der Ablehnung und der Schaltfläche „Logo neu laden“. Denselben Dialog gibt es
+  unter Admin → System → Stud.App.
 - Angenommen werden PNG, JPEG und WebP bis 512 KB mit 32 bis 2048 Pixeln je Seite. Die Art
   erkennt das Plugin an den Bytes, nicht am `Content-Type`. SVG wird abgelehnt: Die Apps
   zeigen nur Rastergrafiken, und ein SVG kann Skripte enthalten.
@@ -134,10 +136,20 @@ gilt auch, wenn das Logo schon auf dem Stud.IP-Server liegt.
   ihr Abruf nicht, bekommen die Apps kein Logo, bis er gelingt.
 - Ohne gültiges Bild fehlt `branding.logoUrl` in der Discovery, und die Apps zeigen ein
   allgemeines Symbol. Leert ihr `APP_CONNECT_LOGO_URL`, löscht das Plugin die Kopie.
-- Statt einer Adresse kann root auf „Stud.App Verbindung“ eine Bilddatei hochladen. Sie
+- Statt einer Adresse kann root im selben Dialog eine Bilddatei hochladen. Sie
   durchläuft dieselben Prüfungen (PNG, JPEG oder WebP, kein SVG) und hat Vorrang: Solange
   sie da ist, ruft das Plugin die Adresse nicht ab und liefert sie nicht aus. „Hochgeladenes
   Logo entfernen“ schaltet zurück auf die Adresse und ruft sie gleich ab.
+
+## Hinweistext
+
+Mit `APP_CONNECT_DISCLAIMER` hinterlegt ihr einen eigenen Hinweis, etwa dass die Stud.App
+eine Drittanwendung und kein Angebot der Hochschule ist. Er steht auf „Stud.App Verbindung“,
+und die App zeigt ihn nach dem Verbinden einmal an und lässt ihn bestätigen; ändert ihr den
+Text, fragt sie erneut. `APP_CONNECT_DISCLAIMER_EN` ist die englische Fassung für Personen
+mit englischer Oberfläche; ohne sie erscheint der deutsche Text. Der englische Text allein
+wird nicht verwendet. Jeder Text darf höchstens 2000 Zeichen lang sein. Das Plugin meldet
+nach dem Speichern, wenn es einen Text nicht verwenden kann.
 
 ## Geräte verbinden
 
@@ -191,6 +203,22 @@ admin und root nutzen die Anmeldung im Web aus der App nur, wenn ihr
 gewohnt an. Prüft die Anmeldung im Web aus der App gegen die Anmelderichtlinie eurer
 Hochschule. Einzelheiten: [`contract/web-login.md`](../../contract/web-login.md).
 
+## Admin- und Root-Konten
+
+`APP_CONNECT_WEB_LOGIN_PRIVILEGED` gilt für die ganze App-Verbindung dieser Konten, nicht nur
+für die Anmeldung im Web. Ab Werk ist der Schalter aus:
+
+- Der Eintrag „Stud.App Verbindung“ fehlt im Profil, und weder QR-Code noch Anmeldung im
+  Browser geben der App Tokens.
+- Schon verbundene Geräte werden an der JSON:API mit `403 app-connect-access-privileged` und
+  beim Erneuern der Tokens abgelehnt. Die App meldet die Person dann ab und nennt den Grund.
+- Solange noch Geräte verbunden sind, bleibt „Stud.App Verbindung“ erreichbar, damit die
+  Person sie entfernen kann.
+
+Der Server widerruft die Tokens dabei nicht. Die Stud.App löscht sie beim Abmelden aber
+selbst: Schaltet ihr den Schalter wieder ein, verbindet die Person die App neu. Logo,
+Statistik und Sperren verwaltet root unabhängig von diesem Schalter.
+
 ## Kalender-Schlüssel
 
 Stud.IP liefert den persönlichen Kalender einer Person unter
@@ -209,7 +237,8 @@ Einzelheiten: [`contract/ical-key.md`](../../contract/ical-key.md).
 
 ## Statistik und Sperren
 
-Unter Admin → System → **Stud.App** findet root zwei Seiten.
+Unter Admin → System → **Stud.App** findet root drei Seiten. Fehlen die OAuth2-Schlüssel
+oder die Support-Adresse, steht dort ein Hinweis.
 
 **Statistik:** Das Plugin zählt die Aufrufe der App an der JSON:API. Als Aufruf der App
 gilt eine Anfrage mit einem gültigen Zugangstoken der App, an den Kern oder an das Plugin,
@@ -217,18 +246,42 @@ und jede Anfrage an die eigenen Routen des Plugins (`app-connect/…`), die nur 
 aufruft. Anfragen anderer Anwendungen und des Browsers zählt das Plugin nicht. Gezählt wird
 nach der Antwort, je Tag und anonym: nach Methode, Route, wie die JSON:API sie kennt (etwa
 `/v1/courses/{id}/memberships`, nie die Adresse mit Kennungen), Status der Antwort und
-Plattform (iOS, Android oder ohne Gerät). Person, Gerät und Token werden nicht gespeichert;
+Plattform (iOS, Android oder ohne Gerät) und Grund. Der Grund ist der Fehlercode des
+Plugins, etwa `app-connect-feature-off`; Kernrouten haben keinen. Daraus ergibt sich die
+Einordnung als ok, korrekt abgelehnt, Fehler oder unklar. Person, Gerät und Token werden nicht gespeichert;
 vom Gerät bleibt nur die Plattform.
 
 Die Seite zeigt die Summen nach Art, nach Status und je Tag für 7, 30, 90 oder 365 Tage,
 höchstens für die Aufbewahrungsfrist, und wie viele Geräte je Plattform zurzeit verbunden
-sind. „Als CSV exportieren“ in der Seitenleiste liefert die gespeicherten Zeilen des
-Zeitraums für eigene Auswertungen: je Tag, Methode, Route, Status und Plattform die Anzahl
+und im Zeitraum neu gekoppelt sind. Bei langen Zeiträumen können entfernte und lange nicht
+genutzte Geräte in dieser zweiten Zahl fehlen, weil ihre Zeilen schon gelöscht sind. „Als CSV exportieren“ in der Seitenleiste liefert die gespeicherten Zeilen des
+Zeitraums für eigene Auswertungen: je Tag, Methode, Route, Status, Grund und Plattform die Anzahl
 der Aufrufe, als UTF-8 mit Semikolon wie die übrigen Exporte von Stud.IP. Wie lange die Statistik bleibt, legt
 `APP_CONNECT_STATISTICS_RETENTION_DAYS` fest (ab Werk 90 Tage, höchstens 3650); 0 schaltet
 die Zählung aus, und der nächste Aufräumlauf löscht, was gezählt wurde. Jede gezählte
 Anfrage kostet zwei kurze Schreibzugriffe auf die Datenbank, nachdem die Antwort gesendet
 ist.
+
+**Fehler-Log:** Aufrufe, die wahrscheinlich ein Problem sind, stehen zusätzlich einzeln im
+Fehler-Log: Serverfehler (5xx) des Kerns oder des Plugins und Aufrufe, die das Plugin wegen
+falscher Angaben der App abgelehnt hat. Ein Eintrag nennt Zeitpunkt, Methode, Route, Status,
+Grund, kurze Ursache, Plattform, die Versionen von App, Stud.IP und Plugin und eine zufällige
+Referenz. Die App-Version sendet die App im Kopf `X-App-Version` mit.
+
+- Bei Fehlern des Plugins zeigt die App die Referenz an. Meldet eine Person sie, findet ihr
+  den Eintrag über das Suchfeld in der Seitenleiste.
+- Zu jedem Eintrag schreibt das Plugin eine Zeile in das Fehlerprotokoll von PHP:
+  `app-connect error [Referenz] Status Methode Route`. Bei einem Fehler des Kerns steht sie
+  neben dessen Stacktrace.
+- Gleichartige Fehler (gleicher Status und Grund) nimmt der Log höchstens 50 Mal je Stunde
+  auf; die Statistik zählt alle.
+- Der Log bleibt so lange wie die Statistik. Bei `APP_CONNECT_STATISTICS_RETENTION_DAYS` = 0
+  wird nichts protokolliert.
+
+Ein Eintrag enthält weder Person noch Gerät noch Token noch IP-Adresse. Über Zeitpunkt oder
+Referenz lässt er sich aber den Protokollen eures Webservers zuordnen, die eine IP-Adresse
+enthalten können, und über eine gemeldete Referenz der Person, die sie meldet. Die Zeile im
+PHP-Protokoll löscht nicht das Plugin; sie folgt der Aufbewahrung eurer Server-Protokolle.
 
 **Gesperrte Personen:** root kann eine Person für die App sperren: auf dieser Seite über
 die Personensuche oder unter Admin → Benutzer → „Person verwalten“ in der Seitenleiste
@@ -253,7 +306,7 @@ und Aufheben stehen im Ereignisprotokoll.
 
 **Was passiert:** Die App lässt sich nicht verbinden. Beim Anmelden aus der App zeigt
 Stud.IP diese Meldung. Das Plugin lässt die App-Verbindung gar nicht erst einschalten, oder
-„Stud.App Verbindung“ zeigt root einen Hinweis, dass die App sich nicht anmelden kann.
+Admin → System → Stud.App zeigt einen Hinweis, dass die App sich nicht anmelden kann.
 
 **Ursache:** Meldet sich die App an, stellt Stud.IP ihr ein Zugangstoken aus und
 unterschreibt es mit einem geheimen Schlüssel. Diese Schlüssel sind drei Dateien in
@@ -300,7 +353,7 @@ OAuth2-Fehlern (`invalid_grant`, `invalid_client`, …) nach RFC 6749. Jede Rout
 |---|---|---|
 | `GET app-connect/discovery` | keine | Öffentliche Instanzdaten, mit denen die Apps starten: Name, Adressen, Client-ID und Endpunkte des OAuth2-Clients, eingeschaltete Funktionen und – falls gesetzt – Gestaltung, Links, Mensa-Quelle. Aus einer festen Feldliste; enthält nie Geheimnisse. `ETag`/`304`, 5 Minuten cachebar. Der Server hält sie eine Minute im Cache von Stud.IP; Änderungen in der Sektion „Stud.App“ und am Logo gelten sofort, andere (etwa Sprache oder Courseware) spätestens nach dieser Minute. Schema: [`contract/discovery.schema.json`](../../contract/discovery.schema.json) |
 | `GET app-connect/logo` | keine | Die Kopie des Logos (siehe [Logo](#logo)) mit dem geprüften `Content-Type`, `ETag`/`304`, einen Tag cachebar; `404 app-connect-no-logo` ohne gültige Kopie. In der Discovery als `branding.logoUrl` |
-| `POST app-connect/token` | keine (Client-ID der App) | Token-Endpunkt des App-Clients: `authorization_code` (Browser-Anmeldung mit PKCE), `refresh_token` (behält die Gerätebindung) und der Kopplungs-Grant (QR-Code, `urn:studip:app-connect:pairing`). Andere Clients werden abgewiesen. Fehlgeschlagene Kopplungen sind begrenzt (`429 slow_down`) |
+| `POST app-connect/token` | keine (Client-ID der App) | Token-Endpunkt des App-Clients: `authorization_code` (Browser-Anmeldung mit PKCE), `refresh_token` (behält die Gerätebindung) und der Kopplungs-Grant (QR-Code, `urn:studip:app-connect:pairing`). Andere Clients werden abgewiesen. Darf das Konto die App nicht nutzen, nennt der OAuth2-Fehler in `app_connect_code` den Grund. Fehlgeschlagene Kopplungen sind begrenzt (`429 slow_down`) |
 | `POST app-connect/revoke` | keine (Client-ID der App) | Widerruf nach RFC 7009 beim Abmelden in der App: `token` (Refresh- oder Access-Token) und `client_id`. Widerruft das Token, das andere Token seines Paars und das gebundene Gerät. Antwortet `200` auch für unbekannte, abgelaufene oder fremde Tokens, damit sich Tokens damit nicht prüfen lassen. Höchstens 300 Anfragen je Adresse in 10 Minuten und 1200 je Minute insgesamt (`503`, `Retry-After`). In der Discovery als `oauth2.revocationEndpoint`. [`contract/token-revocation.md`](../../contract/token-revocation.md) |
 | `POST app-connect/devices` | App-Token | Registriert das Gerät nach einer Browser-Anmeldung und schickt die Verbindungsmail. `201`; `409 app-connect-already-registered`, wenn die Anmeldung schon gebunden ist; `401`/`403` für andere Tokens |
 | `GET app-connect/course-dates/places?filter[ids]=…` | ja | Wo bis zu 50 Termine stattfinden: gebuchte Räume mit Koordinaten (Raum, Gebäude oder Standort) und Raumfinder-Link, sonst die Freitext-Raumangabe. Termine, die die Person nicht sehen darf, fehlen. Funktion `eventPlaces`. [`contract/course-date-places.md`](../../contract/course-date-places.md) |
@@ -313,7 +366,9 @@ Seiten des Plugins (`plugins.php/appconnect/…`):
 
 | Seite | Anmeldung | Funktion |
 |---|---|---|
-| `connect` | ab `autor` | „Stud.App Verbindung“: QR-Code, Geräteliste, Geräte entfernen; für root zusätzlich der Zustand des Logos, „Logo neu laden“ und das Hochladen eines Logos |
+| `connect` | ab `autor` | „Stud.App Verbindung“: QR-Code, Geräteliste, Geräte entfernen |
+| `logo` | `root` | Logo der App: Zustand, neu laden, hochladen, entfernen; Dialog aus der Seitenleiste der Konfiguration |
+| `manage` | `root` | Admin → System → Stud.App: Statistik, Fehler-Log, gesperrte Personen |
 | `get` | keine | „App holen“: Store-Links und „In der App öffnen“; der Kopplungscode bleibt im URL-Fragment |
 | `web/enter`, `web/redeem`, `web/confirm` | keine | Anmeldung im Web aus der App |
 
@@ -344,7 +399,8 @@ Ein Cronjob „app-connect: Aufräumen“ (vom Plugin angelegt und eingeschaltet
 - Links für die Anmeldung im Web einen Tag nach Ausstellung,
 - Gerätezeilen einen Monat nach Ablauf des Refresh-Tokens des Geräts – entfernte Geräte
   ebenso wie Geräte, die nicht mehr genutzt wurden,
-- Tage der Statistik nach `APP_CONNECT_STATISTICS_RETENTION_DAYS` (ab Werk 90 Tage).
+- Tage der Statistik und Einträge des Fehler-Logs nach
+  `APP_CONNECT_STATISTICS_RETENTION_DAYS` (ab Werk 90 Tage).
 
 Derselbe Job ruft das Logo neu ab (siehe [Logo](#logo)).
 
@@ -352,7 +408,7 @@ Wird ein Konto gelöscht, verschwinden seine Geräte, Codes, Links und eine Sper
 Die Personendaten von Stud.IP (Benutzerverwaltung → Aktionen → „Anzeige Personendaten“
 bzw. „Export Personendaten als CSV“) enthalten Geräte, Kopplungscodes und Links einer
 Person mit Zeitpunkten und den IDs der zugehörigen Tokens, ohne die Hashes der Codes und
-Links, dazu eine Sperre; die Statistik enthält keine Personendaten.
+Links, dazu eine Sperre; Statistik und Fehler-Log enthalten keine Kennung einer Person.
 Ereignisprotokoll-Einträge zu Web-Anmeldungen, zum Kalender-Schlüssel und zu Sperren
 löscht der Kern nach 90 Tagen; die übrigen Einträge des Plugins folgen euren Einstellungen
 des Ereignisprotokolls.
@@ -368,7 +424,8 @@ des Ereignisprotokolls.
 | Fehlversuche beim Koppeln | `app_connect_counters` | Zähler je Adresse, 10 Minuten |
 | Widerrufe von Tokens | `app_connect_counters` | Zähler je Adresse, 10 Minuten |
 | Falsche Passwörter bei der Anmeldung im Web | `app_connect_counters` | Zähler je Person (verschlüsselte Kennung), 15 Minuten |
-| Statistik der App-Aufrufe | `app_connect_usage` | Tag, Methode, Route, Status, Plattform, Anzahl; keine Person, kein Gerät, kein Token |
+| Statistik der App-Aufrufe | `app_connect_usage` | Tag, Methode, Route, Status, Grund, Plattform, Anzahl; keine Person, kein Gerät, kein Token |
+| Fehler-Log | `app_connect_errors` | Zeitpunkt, Methode, Route, Status, Grund, Ursache, Plattform, Versionen von App, Stud.IP und Plugin, Referenz; keine Person, kein Gerät, kein Token, keine IP-Adresse |
 | Gesperrte Personen | `app_connect_blocked_users` | Person, wer gesperrt hat, Zeitpunkt; bis root die Sperre aufhebt oder das Konto gelöscht wird |
 
 Die Zähler liegen in der Datenbank, damit gleichzeitige Anfragen alle gezählt werden und
@@ -437,7 +494,12 @@ fest und löschen diese Einträge nach 90 Tagen.
 [Wenn die Statistik der App-Aufrufe eingeschaltet ist:] Für den Betrieb zählen wir anonym,
 wie oft die App welche Schnittstelle unserer Instanz aufruft, je Tag und nach Plattform
 (iOS, Android). Dabei speichern wir weder Ihre Person noch Ihr Gerät noch Inhalte der
-Aufrufe; die Zahlen löschen wir nach {{SPEICHERDAUER-STATISTIK}} Tagen.
+Aufrufe; die Zahlen löschen wir nach {{SPEICHERDAUER-STATISTIK}} Tagen. Schlägt ein Aufruf
+wegen eines Fehlers fehl, halten wir zur Fehlersuche Zeitpunkt, Schnittstelle, Fehlerart,
+Plattform, App-Version und eine zufällige Referenz fest, ohne Ihre Person oder Ihr Gerät. Die
+App kann Ihnen die Referenz anzeigen; melden Sie uns den Fehler damit, können wir den Eintrag
+Ihrer Meldung zuordnen. Diese Einträge löschen wir nach derselben Frist. Eine Zeile mit der
+Referenz steht außerdem in den Server-Protokollen ({{SPEICHERDAUER-SERVERLOG}}).
 
 Wir können den Zugang zur App für ein Konto sperren, etwa bei Missbrauch. Dann trennen wir
 die verbundenen Geräte, und die App lässt sich nicht mehr verbinden, bis wir die Sperre
@@ -544,18 +606,19 @@ create the keys first, see [Troubleshooting](#troubleshooting).
    | `APP_CONNECT_STORE_APP_STORE`, `APP_CONNECT_STORE_GOOGLE_PLAY` | store links on the page "Get the app" |
    | `APP_CONNECT_FEATURE_COURSE_CATALOGUE`, `…_BLUBBER`, `…_MENSA` | additional features of the app |
    | `APP_CONNECT_ROOM_FINDER_PROPERTY` | name of the room property that holds a link to your room finder (e.g. `Lageplan`); the apps show it next to the room of a course date (https only) |
-   | `APP_CONNECT_SUPPORT_EMAIL` | support address of your institution; the apps offer it for help and for reporting content (barriers in the app go to the Stud.App support). **Please set it:** without an address, content reports go to support@studapp2.de, the support of the Stud.App project, and not to your university. While it is missing, the configuration after saving and "Stud.App connection" for `root` show a notice |
-   | `APP_CONNECT_LOGO_URL` | address of the logo (https); the plugin fetches the picture and serves it to the apps from this server, see [Logo](#logo-1) |
+   | `APP_CONNECT_SUPPORT_EMAIL` | support address of your institution; the apps offer it for help and for reporting content (barriers in the app go to the Stud.App support). **Please set it:** without an address, content reports go to support@studapp2.de, the support of the Stud.App project, and not to your university. While it is missing, the configuration after saving and Admin → System → Stud.App show a notice |
+   | `APP_CONNECT_DISCLAIMER`, `APP_CONNECT_DISCLAIMER_EN` | your notice in German and English, for example that the Stud.App is not an offering of the university, see [Notice](#notice) |
+   | `APP_CONNECT_LOGO_URL` | address of the logo (https); the plugin fetches the picture and serves it to the apps from this server; uploading works as well, see [Logo](#logo-1) |
    | `APP_CONNECT_ACCENT_COLOR` | accent colour (`#RRGGBB`); the apps derive a contrast-safe colour scheme from it |
    | `APP_CONNECT_LINK_HOMEPAGE`, `…_CAMPUS_MANAGEMENT`, `…_LIBRARY`, `…_IT_HELP` | links shown in the app (https) |
    | `APP_CONNECT_MENSA_OPENMENSA_IDS`, `APP_CONNECT_MENSA_URL` | mensa source: OpenMensa ids (comma separated, the first is the default) or a web menu link; needed for `APP_CONNECT_FEATURE_MENSA` |
    | `APP_CONNECT_FEATURE_MESSAGES`, `APP_CONNECT_FEATURE_EVENT_PLACES` | messages and places of course dates in the app (on by default) |
    | `APP_CONNECT_FEATURE_COURSEWARE` | reading Courseware in the app (on by default; only while the core module Courseware is active) |
    | `APP_CONNECT_FEATURE_WEB_LOGIN` | web pages opened from the app without signing in again (on by default, see [Web login from the app](#web-login-from-the-app)) |
-   | `APP_CONNECT_WEB_LOGIN_PRIVILEGED` | web login from the app also for admin and root (off by default) |
+   | `APP_CONNECT_WEB_LOGIN_PRIVILEGED` | accounts with the roles admin and root may connect and use the app (off by default), see [Admin and root accounts](#admin-and-root-accounts) |
    | `APP_CONNECT_FEATURE_ICAL_KEY` | subscribing to the calendar from the app (on by default, see [Calendar key](#calendar-key)) |
    | `APP_CONNECT_FEATURE_USER_EVENTS` | the person's calendar in one call with the course colours (on by default); when off, the app builds it from the core routes |
-   | `APP_CONNECT_STATISTICS_RETENTION_DAYS` | days the statistics of the app's requests are kept (90 by default, at most 3650); 0 switches counting off, see [Statistics and blocking](#statistics-and-blocking) |
+   | `APP_CONNECT_STATISTICS_RETENTION_DAYS` | days the statistics and the error log of the app's requests are kept (90 by default, at most 3650); 0 switches both off, see [Statistics and blocking](#statistics-and-blocking) |
 
    Addresses must start with `https://`, the support address must be an e-mail address,
    the colour `#RRGGBB` and the OpenMensa ids numbers; the core editor accepts anything, so
@@ -588,8 +651,10 @@ with a version (`?v=…`) that changes with every new picture. This also applies
 already lives on the Stud.IP server.
 
 - The plugin fetches the logo right after the address is saved and then daily in the cronjob
-  "app-connect: cleanup". For root, "Stud.App connection" shows the stored logo, when it was
-  fetched or why it was refused, and the button "Logo neu laden" (fetch the logo again).
+  "app-connect: cleanup". Under Admin → System → Konfiguration, "Logo für die App verwalten"
+  (manage the logo for the app) in the sidebar opens the stored logo, when it was fetched or
+  why it was refused, and the button "Logo neu laden" (fetch the logo again). The same dialog
+  is available under Admin → System → Stud.App.
 - PNG, JPEG and WebP up to 512 KB with 32 to 2048 pixels per side are accepted. The plugin
   recognises the type by the bytes, not by the `Content-Type`. SVG is refused: the apps show
   raster pictures only, and an SVG can contain scripts.
@@ -604,10 +669,20 @@ already lives on the Stud.IP server.
   apps get no logo until it can.
 - Without a valid picture, `branding.logoUrl` is left out of the discovery and the apps show
   a generic symbol. Emptying `APP_CONNECT_LOGO_URL` deletes the copy.
-- Instead of an address, root can upload a picture on "Stud.App connection". It passes the
+- Instead of an address, root can upload a picture in the same dialog. It passes the
   same checks (PNG, JPEG or WebP, no SVG) and takes precedence: while it is there, the plugin
   neither fetches nor serves the address. "Hochgeladenes Logo entfernen" (remove uploaded
   logo) switches back to the address and fetches it at once.
+
+### Notice
+
+`APP_CONNECT_DISCLAIMER` holds a notice of your own, for example that the Stud.App is a
+third-party application and not an offering of the university. It appears on "Stud.App
+connection", and the app shows it once after connecting and has it confirmed; when you change
+the text, it asks again. `APP_CONNECT_DISCLAIMER_EN` is the English version for people with an
+English interface; without it, the German text appears. The English text alone is not used.
+Each text may be at most 2000 characters long. After saving, the plugin says so when it cannot
+use a text.
 
 ### Connecting devices
 
@@ -659,6 +734,22 @@ the web login from the app only if you switch `APP_CONNECT_WEB_LOGIN_PRIVILEGED`
 default they sign in on the web as usual. Check the web login from the app against your
 university's sign-in policy. Details: [`contract/web-login.md`](../../contract/web-login.md).
 
+### Admin and root accounts
+
+`APP_CONNECT_WEB_LOGIN_PRIVILEGED` governs the whole app connection of these accounts, not only
+the web login. By default it is off:
+
+- The entry "Stud.App connection" is missing from the profile, and neither the QR code nor the
+  sign-in in the browser gives the app tokens.
+- Devices connected before are refused at the JSON:API with `403 app-connect-access-privileged`
+  and when they refresh their tokens. The app then signs the person out and names the reason.
+- While devices are still connected, "Stud.App connection" stays reachable, so the person can
+  remove them.
+
+The server does not revoke the tokens. The Stud.App, however, deletes them when it signs out:
+once you switch the entry on again, the person connects the app anew. root manages the logo,
+the statistics and blocks independently of this switch.
+
 ### Calendar key
 
 Stud.IP serves a person's calendar at `dispatch.php/ical/index/<key>` without a session;
@@ -676,7 +767,8 @@ Details: [`contract/ical-key.md`](../../contract/ical-key.md).
 
 ### Statistics and blocking
 
-Under Admin → System → **Stud.App** root finds two pages.
+Under Admin → System → **Stud.App** root finds three pages. A notice there says when the
+OAuth2 keys or the support address are missing.
 
 **Statistics:** the plugin counts the app's requests at the JSON:API. A request counts as
 the app's when it carries a valid access token of the app, to the core or to the plugin,
@@ -684,17 +776,41 @@ and any request to the plugin's own routes (`app-connect/…`), which only the a
 Requests of other applications and of the browser are not counted. Counting happens after
 the response, per day and anonymously: by method, the route as the JSON:API knows it (such
 as `/v1/courses/{id}/memberships`, never the address with ids), status of the response and
-platform (iOS, Android or without device). Person, device and token are not stored; of the
+platform (iOS, Android or without device) and reason. The reason is the error code of the
+plugin, such as `app-connect-feature-off`; core routes have none. It decides whether a request
+is sorted as ok, correctly refused, an error or unclear. Person, device and token are not stored; of the
 device only the platform remains.
 
 The page shows the totals by kind, by status and per day for 7, 30, 90 or 365 days, at
 most for the retention period, and how many devices per platform are connected right
-now. "Als CSV exportieren" in the sidebar returns the stored rows of the period for your
-own analyses: per day, method, route, status and platform the number of requests, as UTF-8
+now and were newly paired in the period. For long periods, devices that were removed or not
+used for a long time may be missing from the second number, because their rows are deleted. "Als CSV exportieren" in the sidebar returns the stored rows of the period for your
+own analyses: per day, method, route, status, reason and platform the number of requests, as UTF-8
 with semicolons like Stud.IP's other exports. `APP_CONNECT_STATISTICS_RETENTION_DAYS` sets how long the statistics are kept (90
 days by default, at most 3650); 0 switches counting off, and the next cleanup deletes what
 was counted. Each counted request costs two short database writes after the response has
 been sent.
+
+**Error log:** requests that are probably a problem are also listed one by one in the error
+log: server errors (5xx) of the core or the plugin, and requests the plugin refused because
+the app sent something wrong. An entry names the time, method, route, status, reason, short
+cause, platform, the versions of the app, Stud.IP and the plugin, and a random reference. The
+app sends its version in the header `X-App-Version`.
+
+- For errors of the plugin, the app shows the reference. When a person reports it, the search
+  field in the sidebar finds the entry.
+- For each entry the plugin writes one line to PHP's error log:
+  `app-connect error [reference] status method route`. For an error of the core it stands next
+  to the core's stack trace.
+- Errors of the same kind (same status and reason) enter the log at most 50 times per hour; the
+  statistics count all of them.
+- The log is kept as long as the statistics. With `APP_CONNECT_STATISTICS_RETENTION_DAYS` = 0
+  nothing is logged.
+
+An entry contains no person, device, token or IP address. By its time or reference, however, it
+can be matched with the logs of your web server, which may contain an IP address, and by a
+reported reference with the person who reports it. The plugin does not delete the line in PHP's
+log; it follows the retention of your server logs.
 
 **Blocked people:** root can block a person for the app: on this page with the person
 search, or under Admin → Benutzer → "Person verwalten" in the sidebar ("Für die Stud.App
@@ -719,7 +835,7 @@ the event log.
 
 **What happens:** The app cannot connect. When signing in from the app, Stud.IP shows this
 message ("The OAuth2 setup of this Stud.IP installation is faulty"). The plugin does not let
-you switch the app connection on, or "Stud.App Verbindung" shows root a notice that the
+you switch the app connection on, or Admin → System → Stud.App shows a notice that the
 app cannot sign in.
 
 **Cause:** When the app signs in, Stud.IP issues it an access token and signs it with a
@@ -777,7 +893,9 @@ Pages of the plugin (`plugins.php/appconnect/…`):
 
 | Page | Sign-in | What it does |
 |---|---|---|
-| `connect` | `autor` and up | "Stud.App connection": QR code, device list, removing devices; for root also the state of the logo, "Logo neu laden" and uploading a logo |
+| `connect` | `autor` and up | "Stud.App connection": QR code, device list, removing devices |
+| `logo` | `root` | logo of the app: state, fetching again, uploading, removing; a dialog from the sidebar of the configuration |
+| `manage` | `root` | Admin → System → Stud.App: statistics, error log, blocked people |
 | `get` | none | "Get the app": store links and "Open in the app"; the pairing code stays in the URL fragment |
 | `web/enter`, `web/redeem`, `web/confirm` | none | web login from the app |
 
@@ -806,8 +924,8 @@ on by the plugin, daily at 03:17; Admin → System → Cronjobs) deletes
 - web login links a day after they were issued,
 - device rows a month after the device's refresh token expired – removed devices as well
   as devices that were not used again,
-- days of the statistics after `APP_CONNECT_STATISTICS_RETENTION_DAYS` (90 days by
-  default).
+- days of the statistics and entries of the error log after
+  `APP_CONNECT_STATISTICS_RETENTION_DAYS` (90 days by default).
 
 The same job fetches the logo again (see [Logo](#logo-1)).
 
@@ -815,8 +933,8 @@ When an account is deleted, its devices, codes, web login links and a block are 
 once. The Stud.IP personal data view and export (user administration →
 actions → "Anzeige Personendaten" / "Export Personendaten als CSV") contain a person's
 devices, pairing codes and web login links with their times and the ids of the related
-tokens, without the hashes of codes and links, plus a block. The statistics hold no
-personal data.
+tokens, without the hashes of codes and links, plus a block. The statistics and the
+error log hold no identifier of a person.
 Event log entries about web logins, the calendar key and blocks are deleted by the core
 after 90 days; the other entries of the plugin follow your event log settings.
 
@@ -831,7 +949,8 @@ after 90 days; the other entries of the plugin follow your event log settings.
 | failed pairing attempts | `app_connect_counters` | counter per address, 10 minutes |
 | token revocations | `app_connect_counters` | counter per address, 10 minutes |
 | wrong passwords at the web login | `app_connect_counters` | counter per person (keyed id), 15 minutes |
-| statistics of the app's requests | `app_connect_usage` | day, method, route, status, platform, count; no person, no device, no token |
+| statistics of the app's requests | `app_connect_usage` | day, method, route, status, reason, platform, count; no person, no device, no token |
+| error log | `app_connect_errors` | time, method, route, status, reason, cause, platform, versions of the app, Stud.IP and the plugin, reference; no person, no device, no token, no IP address |
 | blocked people | `app_connect_blocked_users` | person, who blocked, time; until root lifts the block or the account is deleted |
 
 The counters live in the database, so concurrent requests are all counted and every web
@@ -898,7 +1017,12 @@ entries after 90 days.
 [If the statistics of app requests are switched on:] For operating the service we count
 anonymously how often the app calls which interface of our instance, per day and by
 platform (iOS, Android). We store neither your person nor your device nor the content of
-the requests; we delete the numbers after {{STATISTICS-RETENTION}} days.
+the requests; we delete the numbers after {{STATISTICS-RETENTION}} days. When a request fails
+because of an error, we record the time, interface, kind of error, platform, app version and a
+random reference for troubleshooting, without your person or your device. The app may show you
+the reference; if you report the error with it, we can match the entry with your report. We
+delete these entries after the same period. A line with the reference is also in the server
+logs ({{SERVER-LOG-RETENTION}}).
 
 We can block an account's access to the app, for example in case of misuse. We then
 disconnect the connected devices, and the app cannot be connected again until we lift the

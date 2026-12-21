@@ -20,13 +20,14 @@ use AppConnect\RateLimit\DatabaseCounterStore;
 use AppConnect\Settings\Settings;
 use DateInterval;
 use League\OAuth2\Server\AuthorizationServer;
+use League\OAuth2\Server\Repositories\AuthCodeRepositoryInterface;
 use League\OAuth2\Server\Repositories\RefreshTokenRepositoryInterface;
 
 /**
  * The authorization server behind the plugin's token endpoint: the core
- * server with its keys and repositories, the authorization code grant
- * unchanged, the refresh grant replaced by the lineage-aware one and the
- * pairing grant added.
+ * server with its keys and repositories, the authorization code grant with the
+ * rule who may use the app, the refresh grant replaced by the lineage-aware
+ * one and the pairing grant added.
  */
 final class TokenServer
 {
@@ -37,6 +38,15 @@ final class TokenServer
         $refreshTokens = $container->get(RefreshTokenRepositoryInterface::class);
         $ledger = new TokenLedger();
         $devices = new DeviceService($ledger, (string) $settings->clientId());
+
+        // Ten minutes for the code and PKCE, as the core sets up this grant.
+        $authCode = new GatedAuthCodeGrant(
+            $container->get(AuthCodeRepositoryInterface::class),
+            $refreshTokens,
+            new DateInterval('PT10M')
+        );
+        $authCode->setRefreshTokenTTL(new DateInterval('P1M'));
+        $server->enableGrantType($authCode, new DateInterval('PT1H'));
 
         $refresh = new LineageRefreshTokenGrant($refreshTokens, new TokenLineage($ledger), $devices);
         $refresh->setRefreshTokenTTL(new DateInterval('P1M'));

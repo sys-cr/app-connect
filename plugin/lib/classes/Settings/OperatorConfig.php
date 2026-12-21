@@ -139,7 +139,7 @@ final class OperatorConfig
             self::DISCLAIMER_EN => ['type' => 'string', 'value' => '', 'description' =>
                 'Englische Fassung des Hinweistextes. Leer: Es wird der deutsche Text verwendet.'],
             self::LOGO_URL => ['type' => 'string', 'value' => '', 'description' =>
-                'Adresse des Hochschul-Logos für die App, beginnend mit https://. Das Bild wird vom Plugin abgerufen und auf diesem Server ausgeliefert; PNG, JPEG oder WebP, höchstens 512 KB, 32 bis 2048 Pixel je Seite.'],
+                'Adresse des Hochschul-Logos für die App (https://). Das Plugin ruft das Bild ab und liefert es von diesem Server aus; PNG, JPEG oder WebP, höchstens 512 KB. Statt der Adresse eine Datei hochladen: „Logo für die App verwalten“ in der Seitenleiste.'],
             self::ACCENT_COLOR => ['type' => 'string', 'value' => '', 'description' =>
                 'Akzentfarbe der Hochschule als #RRGGBB. Die App leitet daraus ein kontrastsicheres Farbschema ab. Leer: Standardschema.'],
             self::LINK_HOMEPAGE => ['type' => 'string', 'value' => '', 'description' =>
