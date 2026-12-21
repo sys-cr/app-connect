@@ -538,8 +538,8 @@ msgstr "Counting of app requests is switched off (APP_CONNECT_STATISTICS_RETENTI
 msgid "Hier stehen die App-Aufrufe, die wahrscheinlich ein Problem sind: Serverfehler (5xx) des Kerns oder des Plugins und Aufrufe, die das Plugin wegen falscher Angaben der App abgelehnt hat. Korrekt abgelehnte Aufrufe (etwa ein ausgeschaltetes Feature) und sonstige 4xx der Kernrouten stehen nur in der Statistik, nicht hier."
 msgstr "These are the app requests that are likely a problem: server errors (5xx) of the core or the plugin, and requests the plugin refused because the app sent something wrong. Correctly refused requests (such as a switched-off feature) and other 4xx of the core routes are only in the statistics, not here."
 
-msgid "Protokolliert wird anonym: ohne Person, ohne einzelnes Gerät, ohne Token. Die Referenz zeigt die App der nutzenden Person an; damit lässt sich eine gemeldete Störung hier wiederfinden."
-msgstr "Logging is anonymous: without a person, without a single device, without a token. The app shows the reference to the person using it, so a reported problem can be found again here."
+msgid "Gespeichert wird hier weder eine Person noch ein einzelnes Gerät noch ein Token. Über Zeitpunkt und Referenz lässt sich ein Eintrag aber den Protokollen des Webservers zuordnen. Die Referenz zeigt die App der nutzenden Person an; damit lässt sich eine gemeldete Störung hier wiederfinden."
+msgstr "Neither a person nor a single device nor a token is stored here. By its time and reference, however, an entry can be matched with the logs of the web server. The app shows the reference to the person using it, so a reported problem can be found again here."
 
 msgid "Gespeichert bleibt der Log %1$u Tage. Zurzeit sind %2$s Einträge gespeichert."
 msgstr "The log is kept for %1$u days. %2$s entries are stored right now."
@@ -561,6 +561,15 @@ msgstr "Reference"
 
 msgid "Es sind keine Fehler protokolliert."
 msgstr "No errors are logged."
+
+msgid "Gleichartige Fehler (gleicher Status und Grund) stehen hier höchstens %u Mal je Stunde. Die Statistik zählt alle."
+msgstr "Errors of the same kind (same status and reason) are listed at most %u times per hour. The statistics count all of them."
+
+msgid "Zu dieser Referenz gibt es keinen Eintrag."
+msgstr "There is no entry for this reference."
+
+msgid "Geräte, die entfernt oder lange nicht genutzt wurden, können darin fehlen."
+msgstr "Devices that were removed or not used for a long time may be missing here."
 
 msgid "Konten mit den Rollen Admin oder Root können die App an dieser Hochschule nicht verbinden. Geräte, die noch verbunden sind, können Sie hier entfernen."
 msgstr "Accounts with the roles admin or root cannot connect the app at this university. You can remove devices that are still connected here."

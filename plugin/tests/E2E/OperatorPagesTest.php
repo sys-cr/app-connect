@@ -80,6 +80,51 @@ final class OperatorPagesTest extends E2ETestCase
         self::assertStringContainsString('Fehlerbehebung', $page->body);
     }
 
+    public function testTheErrorLogIsBoundedAndSearchedByReference(): void
+    {
+        self::helper('clear-errors');
+        $tokens = self::pair(self::AUTOR);
+        $wrong = static fn (): Response => self::request(
+            'GET',
+            self::url('jsonapi.php/v1/app-connect/user-events?filter[timestamp]=notatime'),
+            null,
+            ['Authorization: Bearer ' . $tokens['access_token']]
+        );
+        $reference = (string) ($wrong()->json()['errors'][0]['id'] ?? '');
+        self::assertMatchesRegularExpression('/^[0-9a-f]{10}$/', $reference);
+        for ($i = 0; $i < 20 && self::helper('errors')['errors'] === []; $i++) {
+            usleep(100000);
+        }
+
+        self::assertStringContainsString('<code>' . $reference . '</code>', $this->page('plugins.php/appconnect/manage/errors?reference=' . $reference)->body);
+        self::assertStringContainsString('Zu dieser Referenz gibt es keinen Eintrag.', $this->page('plugins.php/appconnect/manage/errors?reference=zzz')->body);
+
+        self::helper('log-errors', '50');
+        $full = $wrong();
+        self::assertSame(400, $full->status);
+        self::assertArrayNotHasKey('id', $full->json()['errors'][0], 'no reference for an error that is not logged');
+        self::helper('clear-errors');
+    }
+
+    public function testNoReferenceWhileNothingIsLogged(): void
+    {
+        $tokens = self::pair(self::AUTOR);
+        self::helper('config', 'APP_CONNECT_STATISTICS_RETENTION_DAYS', '0');
+        try {
+            $error = self::request(
+                'GET',
+                self::url('jsonapi.php/v1/app-connect/user-events?filter[timestamp]=notatime'),
+                null,
+                ['Authorization: Bearer ' . $tokens['access_token']]
+            );
+            self::assertSame(400, $error->status);
+            self::assertArrayNotHasKey('id', $error->json()['errors'][0]);
+            self::assertStringNotContainsString('In den letzten', $this->page('plugins.php/appconnect/manage/statistics')->body);
+        } finally {
+            self::helper('config', 'APP_CONNECT_STATISTICS_RETENTION_DAYS', '90');
+        }
+    }
+
     private function logo(): Response
     {
         return $this->page('plugins.php/appconnect/logo/index');

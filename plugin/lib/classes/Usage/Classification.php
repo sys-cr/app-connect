@@ -17,7 +17,8 @@ namespace AppConnect\Usage;
  * - "ok": the request went through (below 400).
  * - "refused": a correct rejection the operator need not act on, such as a
  *   feature the operator switched off, a missing sign-in, a blocked account,
- *   a normal token refresh (401) or the rate limit (429).
+ *   a normal token refresh (401) or the rate limit (429), an OAuth2 refusal
+ *   of the token endpoint, or a sign-in that is registered already.
  * - "error": a likely problem worth looking at: any 5xx (the core or the
  *   plugin failed) and a plugin 4xx that means the app sent something wrong
  *   (a validation code), which points at an app bug.
@@ -44,7 +45,11 @@ final class Classification
         'app-connect-too-many-requests',
         'app-connect-wrong-client',
         'app-connect-token-required',
+        'app-connect-already-registered',
     ];
+
+    /** Prefix of the reasons the token endpoint notes for an OAuth2 error, such as "oauth-invalid-grant". */
+    public const OAUTH_PREFIX = 'oauth-';
 
     /** The category of a request; $reason is the plugin error code or "" for none. */
     public static function of(int $status, string $reason): string
@@ -58,7 +63,7 @@ final class Classification
         if ($status >= 500) {
             return self::ERROR;
         }
-        if ($reason !== '' && in_array($reason, self::REFUSED_CODES, true)) {
+        if (in_array($reason, self::REFUSED_CODES, true) || str_starts_with($reason, self::OAUTH_PREFIX)) {
             return self::REFUSED;
         }
         return $reason !== '' ? self::ERROR : self::UNCLEAR;

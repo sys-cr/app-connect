@@ -37,10 +37,16 @@ final class ClassificationTest extends TestCase
         }
     }
 
+    public function testOAuthErrorsOfTheTokenEndpointAreRefused(): void
+    {
+        self::assertSame(Classification::REFUSED, Classification::of(400, 'oauth-invalid-grant'));
+        self::assertSame(Classification::ERROR, Classification::of(500, 'oauth-server-error'));
+    }
+
     public function testPluginValidationFourxxIsAnError(): void
     {
         self::assertSame(Classification::ERROR, Classification::of(422, 'app-connect-invalid-timestamp'));
-        self::assertSame(Classification::ERROR, Classification::of(409, 'app-connect-already-registered'));
+        self::assertSame(Classification::ERROR, Classification::of(400, 'app-connect-invalid-device'));
         self::assertSame(Classification::ERROR, Classification::of(400, 'app-connect-invalid-body'));
     }
 

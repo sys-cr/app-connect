@@ -20,6 +20,9 @@ final class DeviceRetention
 {
     public const GRACE_SECONDS = 30 * 86400;
 
+    /** Every device paired in the last so many days still has its row, used again or not: the grace alone. */
+    public const COMPLETE_DAYS = 30;
+
     /**
      * Deletes rows whose lineage ended more than a month ago. The end is the
      * expiry of the bound refresh token, else of the access token (browser

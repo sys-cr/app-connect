@@ -6,6 +6,7 @@
  * @var ManageController $controller
  * @var int $retention days kept, 0 when counting is off
  * @var int $stored how many errors are stored in all
+ * @var string $reference the reference searched for, "" for none
  * @var list<array{at: int, method: string, route: string, status: int, reason: string,
  *     platform: string, app_version: string, core_version: string, plugin_version: string,
  *     title: string, reference: string}> $entries
@@ -43,7 +44,10 @@ $versions = static function (array $row) use ($_): string {
             <?= htmlReady($_('Hier stehen die App-Aufrufe, die wahrscheinlich ein Problem sind: Serverfehler (5xx) des Kerns oder des Plugins und Aufrufe, die das Plugin wegen falscher Angaben der App abgelehnt hat. Korrekt abgelehnte Aufrufe (etwa ein ausgeschaltetes Feature) und sonstige 4xx der Kernrouten stehen nur in der Statistik, nicht hier.')) ?>
         </p>
         <p>
-            <?= htmlReady($_('Protokolliert wird anonym: ohne Person, ohne einzelnes Gerät, ohne Token. Die Referenz zeigt die App der nutzenden Person an; damit lässt sich eine gemeldete Störung hier wiederfinden.')) ?>
+            <?= htmlReady($_('Gespeichert wird hier weder eine Person noch ein einzelnes Gerät noch ein Token. Über Zeitpunkt und Referenz lässt sich ein Eintrag aber den Protokollen des Webservers zuordnen. Die Referenz zeigt die App der nutzenden Person an; damit lässt sich eine gemeldete Störung hier wiederfinden.')) ?>
+        </p>
+        <p>
+            <?= htmlReady(sprintf($_('Gleichartige Fehler (gleicher Status und Grund) stehen hier höchstens %u Mal je Stunde. Die Statistik zählt alle.'), \AppConnect\Usage\ErrorLog::PER_HOUR)) ?>
         </p>
         <? if ($retention > 0) : ?>
         <p>
@@ -70,7 +74,7 @@ $versions = static function (array $row) use ($_): string {
     </thead>
     <tbody>
     <? if (!$entries) : ?>
-        <tr><td colspan="9"><?= $_('Es sind keine Fehler protokolliert.') ?></td></tr>
+        <tr><td colspan="9"><?= $reference === '' ? $_('Es sind keine Fehler protokolliert.') : $_('Zu dieser Referenz gibt es keinen Eintrag.') ?></td></tr>
     <? endif ?>
     <? foreach ($entries as $row) : ?>
         <tr>
