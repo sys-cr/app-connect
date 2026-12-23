@@ -117,40 +117,6 @@ final class AppAccessTest extends E2ETestCase
         self::assertSame([], array_values(array_diff($expected, $counted)));
     }
 
-    /** The authorization code flow with PKCE as the app runs it, up to the answer of the token endpoint. */
-    private function browserSignIn(string $cookieJar): Response
-    {
-        $oauth = self::discovery()['oauth2'];
-        $redirect = (string) ($oauth['redirectUri'] ?? $oauth['redirectUris'][0]);
-        $verifier = bin2hex(random_bytes(32));
-        $address = $oauth['authorizationEndpoint'] . '?' . http_build_query([
-            'response_type' => 'code',
-            'client_id' => $oauth['clientId'],
-            'redirect_uri' => $redirect,
-            'scope' => 'api',
-            'state' => 'e2e',
-            'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '='),
-            'code_challenge_method' => 'S256',
-        ]);
-        $page = self::request('GET', $address, null, [], $cookieJar);
-        self::assertSame(200, $page->status, $page->body);
-        self::assertSame(1, preg_match('/name="auth_token"\s+value="([^"]+)"/', $page->body, $token), $page->body);
-        $approved = self::request('POST', $address, [
-            'security_token' => $page->csrfToken(),
-            'auth_token' => $token[1],
-            'state' => 'e2e',
-        ], [], $cookieJar);
-        self::assertSame(302, $approved->status, $approved->body);
-        parse_str((string) parse_url((string) $approved->header('Location'), PHP_URL_QUERY), $answer);
-        return self::request('POST', (string) $oauth['tokenEndpoint'], [
-            'grant_type' => 'authorization_code',
-            'client_id' => $oauth['clientId'],
-            'redirect_uri' => $redirect,
-            'code' => (string) ($answer['code'] ?? ''),
-            'code_verifier' => $verifier,
-        ]);
-    }
-
     /** @return array{access_token: string, refresh_token: string, device_id: string} */
     private function rootTokensWithTheRoleKeptOut(): array
     {

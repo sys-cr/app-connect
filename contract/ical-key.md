@@ -40,6 +40,9 @@ configuration section "Stud.App".
   app-connect-token-required`, `403 app-connect-wrong-client`): the key is a
   lasting read access, and a third-party token must not turn into one that
   outlives it. The same holds for `DELETE`.
+- `GET` also needs a registered device for the token (`403
+  app-connect-device-required` without one); `DELETE` does not, it only ends
+  access.
 - Returns the key of the token holder and no one else; there is no way to
   read another person's key.
 - Without a key one is created, so the person does not have to find a page
