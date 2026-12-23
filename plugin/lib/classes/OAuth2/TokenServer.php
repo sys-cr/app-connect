@@ -17,6 +17,7 @@ use AppConnect\Pairing\PairingService;
 use AppConnect\RateLimit\Limits;
 use AppConnect\RateLimit\RateLimiter;
 use AppConnect\RateLimit\DatabaseCounterStore;
+use AppConnect\Runtime;
 use AppConnect\Settings\Settings;
 use DateInterval;
 use League\OAuth2\Server\AuthorizationServer;
@@ -27,7 +28,8 @@ use League\OAuth2\Server\Repositories\RefreshTokenRepositoryInterface;
  * The authorization server behind the plugin's token endpoint: the core
  * server with its keys and repositories, the authorization code grant with the
  * rule who may use the app, the refresh grant replaced by the lineage-aware
- * one and the pairing grant added.
+ * one and the pairing grant added; all three check the instance's app
+ * attestation.
  */
 final class TokenServer
 {
@@ -46,9 +48,14 @@ final class TokenServer
             new DateInterval('PT10M')
         );
         $authCode->setRefreshTokenTTL(new DateInterval('P1M'));
+        $mail = static function (string $userId, DeviceRecord $device): void {
+            AfterResponse::run(static fn () => ConnectedMail::send($userId, $device));
+        };
+        $attestation = Runtime::attestationPolicy($settings);
+        $authCode->withDevices($attestation, $devices, $mail);
         $server->enableGrantType($authCode, new DateInterval('PT1H'));
 
-        $refresh = new LineageRefreshTokenGrant($refreshTokens, new TokenLineage($ledger), $devices);
+        $refresh = new LineageRefreshTokenGrant($refreshTokens, new TokenLineage($ledger), $devices, $attestation);
         $refresh->setRefreshTokenTTL(new DateInterval('P1M'));
         $server->enableGrantType($refresh, new DateInterval('PT1H'));
 
@@ -60,9 +67,8 @@ final class TokenServer
                 $devices,
                 new RateLimiter(new DatabaseCounterStore(), Limits::pairingFailures(), $settings->rateLimitKey()),
                 $clientAddress,
-                static function (string $userId, DeviceRecord $device): void {
-                    AfterResponse::run(static fn () => ConnectedMail::send($userId, $device));
-                }
+                $mail,
+                $attestation
             ),
             new DateInterval('PT1H')
         );

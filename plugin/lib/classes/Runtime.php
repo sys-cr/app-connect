@@ -8,6 +8,14 @@ declare(strict_types=1);
 namespace AppConnect;
 
 use AppConnect\Discovery\InstanceInfo;
+use AppConnect\Attestation\AppAttestVerifier;
+use AppConnect\Attestation\AppIdentity;
+use AppConnect\Attestation\AttestationPolicy;
+use AppConnect\Attestation\DatabaseChallengeStore;
+use AppConnect\Attestation\KeyAttestationVerifier;
+use AppConnect\Attestation\RevocationFetch;
+use AppConnect\Attestation\RevocationStore;
+use AppConnect\Attestation\TrustAnchors;
 use AppConnect\Logo\CurlHttpFetcher;
 use AppConnect\Logo\DatabaseLogoStore;
 use AppConnect\Logo\LogoFetch;
@@ -18,6 +26,7 @@ use AppConnect\Settings\ConfigBackedSettingsStore;
 use AppConnect\Settings\DatabaseSettingsStore;
 use AppConnect\Settings\Settings;
 use AppConnect\Settings\StudipConfigAccess;
+use AppConnect\Usage\AttestationCount;
 
 /**
  * Wiring to the running Stud.IP: settings from the configuration section
@@ -116,6 +125,37 @@ final class Runtime
         return new LogoService(
             new DatabaseLogoStore(),
             new LogoFetch(new CurlHttpFetcher($proxy), self::resolver(), $host)
+        );
+    }
+
+    /**
+     * The attestation rules of this instance for one token request, with
+     * the shipped roots, the last fetched revocation list and the counting
+     * in the request statistics.
+     */
+    public static function attestationPolicy(Settings $settings): AttestationPolicy
+    {
+        $identity = AppIdentity::studApp();
+        $anchors = new TrustAnchors();
+        $mode = $settings->attestationMode();
+        return new AttestationPolicy(
+            $mode,
+            $settings->isAttestationRkpOnly(),
+            new DatabaseChallengeStore(),
+            new AppAttestVerifier($identity, $anchors),
+            new KeyAttestationVerifier($identity, $anchors),
+            $mode !== AttestationPolicy::OFF ? (new RevocationStore($settings))->load() : null,
+            AttestationCount::recorder(),
+            time()
+        );
+    }
+
+    /** Fetches Google's revocation list over the core's proxy, as the logo is fetched. */
+    public static function revocationFetch(): RevocationFetch
+    {
+        return new RevocationFetch(
+            new CurlHttpFetcher(self::proxyFor(RevocationFetch::URL), 'application/json'),
+            self::resolver()
         );
     }
 

@@ -185,7 +185,7 @@ switch ($args[0] ?? '') {
         break;
     case 'devices':
         out(DBManager::get()->fetchAll(
-            'SELECT `id`, `device_id`, `paired_via`, `access_token_id`, `refresh_token_id`, `revoked_at`
+            'SELECT `id`, `device_id`, `paired_via`, `access_token_id`, `refresh_token_id`, `revoked_at`, `attest_format`
                FROM `app_connect_devices` WHERE `user_id` = ? ORDER BY `id`',
             [user((string) $args[1])->id]
         ));

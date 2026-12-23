@@ -241,8 +241,8 @@ msgstr "“Devices connected with the app” lists every device that has access 
 msgid "app-connect: Aufräumen"
 msgstr "app-connect: cleanup"
 
-msgid "Löscht abgelaufene Kopplungscodes, Web-Anmeldelinks, Gerätezeilen und Statistiktage der App-Anbindung nach Ablauf ihrer Aufbewahrungsfrist und lädt das Logo der Hochschule neu."
-msgstr "Deletes expired pairing codes, web sign-in links, device rows and statistics days of the app connection once their retention period has passed, and fetches the institution logo again."
+msgid "Löscht abgelaufene Kopplungscodes, Web-Anmeldelinks, Gerätezeilen und Statistiktage der App-Anbindung nach Ablauf ihrer Aufbewahrungsfrist, lädt das Logo der Hochschule neu und, wenn der App-Nachweis eingeschaltet ist, die Sperrliste von Google."
+msgstr "Deletes expired pairing codes, web sign-in links, device rows and statistics days of the app connection once their retention period has passed, fetches the institution logo again and, while the app check is switched on, Google's revocation list."
 
 msgid "Logo für die App"
 msgstr "Logo for the app"
@@ -623,3 +623,33 @@ msgstr ""
 "\n"
 "The Stud.App always registers its device right after signing in. Wasn't that you? Then change your password. You can see your connected devices on this page:\n"
 "%2$s\n"
+
+msgid "Die Sperrliste von Google für Android-Schlüssel wurde noch nicht geladen. Bis der Cronjob „app-connect: Aufräumen“ sie lädt, gelten Android-Geräte mit Werksschlüssel als nicht prüfbar (outdated)."
+msgstr "Google's revocation list for Android keys has not been fetched yet. Until the cron job “app-connect: cleanup” fetches it, Android devices with a factory key cannot be checked (outdated)."
+
+msgid "Die Sperrliste von Google für Android-Schlüssel ist %u Tage alt. Android-Geräte mit Werksschlüssel gelten als nicht prüfbar (outdated), bis der Cronjob „app-connect: Aufräumen“ sie wieder lädt."
+msgstr "Google's revocation list for Android keys is %u days old. Android devices with a factory key cannot be checked (outdated) until the cron job “app-connect: cleanup” fetches it again."
+
+msgid "App-Nachweis"
+msgstr "App check"
+
+msgid "Betriebsart: %s"
+msgstr "Mode: %s"
+
+msgid "Prüfstelle"
+msgstr "Check point"
+
+msgid "Ergebnis"
+msgstr "Result"
+
+msgid "Kette"
+msgstr "Chain"
+
+msgid "Anzahl"
+msgstr "Count"
+
+msgid "Erlaubt sind off, observe und enforce; bis dahin gilt off."
+msgstr "Allowed are off, observe and enforce; until then off applies."
+
+msgid "Die Sperrliste von Google für Android-Schlüssel ließ sich nicht laden. Der Cronjob „app-connect: Aufräumen“ versucht es erneut; bis dahin gelten Android-Geräte mit Werksschlüssel als nicht prüfbar."
+msgstr "Google's revocation list for Android keys could not be fetched. The cron job “app-connect: cleanup” tries again; until then Android devices with a factory key cannot be checked."

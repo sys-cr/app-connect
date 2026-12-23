@@ -13,6 +13,10 @@ namespace AppConnect\Usage;
  * calls. No person, no device, no token: the platform comes from the device
  * the token is bound to and is all that is kept of it. One statement adds
  * one, so concurrent requests do not overwrite each other.
+ *
+ * App attestations are counted in the same table under the method CHECK
+ * ({@see AttestationCount}); the views of the requests leave them out, and
+ * {@see self::attestations()} shows them.
  */
 final class UsageStore
 {
@@ -63,9 +67,9 @@ final class UsageStore
         ], \DBManager::get()->fetchAll(
             'SELECT `method`, `route`, SUM(`calls`) AS `calls`,
                     SUM(CASE WHEN `status` >= 400 THEN `calls` ELSE 0 END) AS `errors`
-               FROM `app_connect_usage` WHERE `day` >= ?
+               FROM `app_connect_usage` WHERE `day` >= ? AND `method` <> ?
               GROUP BY `method`, `route` ORDER BY `calls` DESC, `route`, `method`',
-            [$from]
+            [$from, AttestationCount::METHOD]
         ));
     }
 
@@ -87,10 +91,10 @@ final class UsageStore
             'calls' => (int) $row['calls'],
         ], \DBManager::get()->fetchAll(
             'SELECT `method`, `route`, `status`, `reason`, SUM(`calls`) AS `calls`
-               FROM `app_connect_usage` WHERE `day` >= ?
+               FROM `app_connect_usage` WHERE `day` >= ? AND `method` <> ?
               GROUP BY `method`, `route`, `status`, `reason`
               ORDER BY `calls` DESC, `route`, `method`, `status`',
-            [$from]
+            [$from, AttestationCount::METHOD]
         ));
     }
 
@@ -128,9 +132,9 @@ final class UsageStore
             'status' => (int) $row['status'],
             'calls' => (int) $row['calls'],
         ], \DBManager::get()->fetchAll(
-            'SELECT `status`, SUM(`calls`) AS `calls` FROM `app_connect_usage` WHERE `day` >= ?
+            'SELECT `status`, SUM(`calls`) AS `calls` FROM `app_connect_usage` WHERE `day` >= ? AND `method` <> ?
               GROUP BY `status` ORDER BY `status`',
-            [$from]
+            [$from, AttestationCount::METHOD]
         ));
     }
 
@@ -146,10 +150,37 @@ final class UsageStore
             'platform' => (string) $row['platform'],
             'calls' => (int) $row['calls'],
         ], \DBManager::get()->fetchAll(
-            'SELECT `day`, `platform`, SUM(`calls`) AS `calls` FROM `app_connect_usage` WHERE `day` >= ?
+            'SELECT `day`, `platform`, SUM(`calls`) AS `calls` FROM `app_connect_usage` WHERE `day` >= ? AND `method` <> ?
               GROUP BY `day`, `platform` ORDER BY `day` DESC, `platform`',
-            [$from]
+            [$from, AttestationCount::METHOD]
         ));
+    }
+
+    /**
+     * Attestation checks since $from (Y-m-d) per check point, result, kind of
+     * chain and platform; Android's boot states with the point "boot".
+     *
+     * @return list<array{point: string, result: string, chain: string, platform: string, calls: int}>
+     */
+    public function attestations(string $from): array
+    {
+        $rows = [];
+        foreach (\DBManager::get()->fetchAll(
+            "SELECT `route`, `platform`, SUM(`calls`) AS `calls` FROM `app_connect_usage`
+              WHERE `day` >= ? AND `method` = ?
+              GROUP BY `route`, `platform` ORDER BY `route`, `platform`",
+            [$from, AttestationCount::METHOD]
+        ) as $row) {
+            $parts = explode('/', substr((string) $row['route'], strlen(AttestationCount::PREFIX)));
+            $rows[] = [
+                'point' => $parts[0],
+                'result' => $parts[1] ?? '',
+                'chain' => $parts[2] ?? '',
+                'platform' => (string) $row['platform'],
+                'calls' => (int) $row['calls'],
+            ];
+        }
+        return $rows;
     }
 
     /**
