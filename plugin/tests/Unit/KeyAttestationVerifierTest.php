@@ -75,6 +75,19 @@ final class KeyAttestationVerifierTest extends TestCase
         self::assertSame($reason, $result->reason);
     }
 
+    public function testEitherPlaySigningKeyIsAccepted_alsoWithTheRotationLineage(): void
+    {
+        [$current, $previous] = AppIdentity::ANDROID_SIGNING_DIGESTS;
+        $lineage = ['00' . substr($previous, 2), $current];
+
+        foreach ([[$current], [$previous], $lineage] as $digests) {
+            $result = $this->verify($this->chain(['digests' => $digests])['chain']);
+            self::assertTrue($result->isValid(), implode(',', $digests) . ': ' . $result->reason);
+        }
+        $upload = 'b2f86a5967d0846c17ad54a63fb20bf029bd49b74ae9d256961d4503143addd8';
+        self::assertSame('application-signature', $this->verify($this->chain(['digests' => [$upload]])['chain'])->reason);
+    }
+
     public function testRefusesAnotherChallenge(): void
     {
         $chain = $this->factory->androidChain('another challenge', $this->identity->androidPackage, $this->identity->androidSigningDigests[0]);
