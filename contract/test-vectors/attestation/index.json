@@ -1,0 +1,309 @@
+{
+  "description": "Attestation checks of contract/attestation.md. Each case names an attestation, the identity the plugin expects (appId for iOS, package and digests for Android; otherwise the Stud.App), the check time and the expected result. Android challenges are base64. revocationListAgeDays: age of Google's revocation list at the check time, absent when none was fetched; revoked: serial numbers (hex) on it. skipCategory: Apple's sample object has category 1, so its chain and nonce are checked once without the category rule.",
+  "cases": [
+    {
+      "name": "apple-sample-chain-and-nonce",
+      "format": "apple-appattest",
+      "file": "apple-sample.json",
+      "now": 1776772800,
+      "skipCategory": true,
+      "expect": {
+        "result": "valid",
+        "chain": "apple"
+      }
+    },
+    {
+      "name": "apple-sample-category-not-store",
+      "format": "apple-appattest",
+      "file": "apple-sample.json",
+      "now": 1776772800,
+      "expect": {
+        "result": "invalid",
+        "chain": "apple"
+      }
+    },
+    {
+      "name": "apple-sample-other-app-id",
+      "format": "apple-appattest",
+      "file": "apple-sample.json",
+      "appId": "A1B2C3D4E5.de.studapp.ios2",
+      "now": 1776772800,
+      "skipCategory": true,
+      "expect": {
+        "result": "invalid",
+        "chain": "apple"
+      }
+    },
+    {
+      "name": "apple-sample-wrong-challenge",
+      "format": "apple-appattest",
+      "file": "apple-sample.json",
+      "clientDataHash": {
+        "utf8": "another_challenge"
+      },
+      "now": 1776772800,
+      "skipCategory": true,
+      "expect": {
+        "result": "invalid",
+        "chain": "apple"
+      }
+    },
+    {
+      "name": "apple-sample-expired",
+      "format": "apple-appattest",
+      "file": "apple-sample.json",
+      "now": 1777118400,
+      "skipCategory": true,
+      "expect": {
+        "result": "invalid",
+        "chain": "apple"
+      }
+    },
+    {
+      "name": "android-rkp-tee",
+      "format": "android-key",
+      "file": "android/rkp-tee.pem",
+      "challenge": "NjQxN2Y5MmMtZGFlZi00Y2MxLTg4MjgtNWJiMzkzMzhmZmQ1",
+      "package": "com.google.android.attestation",
+      "digests": [
+        "103938ee4537e59e8ee792f654504fb8346fc6b346d0bbc4415fc339fcfc8ec1"
+      ],
+      "now": 1772366400,
+      "revocationListAgeDays": 0,
+      "expect": {
+        "result": "valid",
+        "chain": "rkp"
+      }
+    },
+    {
+      "name": "android-rkp-strongbox",
+      "format": "android-key",
+      "file": "android/rkp-strongbox.pem",
+      "challenge": "OTA1NzhlMWQtZjViZi00Y2NmLWEyN2YtYTRmNGQ4OWVlMjFm",
+      "package": "com.google.android.attestation",
+      "digests": [
+        "103938ee4537e59e8ee792f654504fb8346fc6b346d0bbc4415fc339fcfc8ec1"
+      ],
+      "now": 1772366400,
+      "revocationListAgeDays": 0,
+      "expect": {
+        "result": "valid",
+        "chain": "rkp"
+      }
+    },
+    {
+      "name": "android-rkp-without-revocation-list",
+      "format": "android-key",
+      "file": "android/rkp-tee.pem",
+      "challenge": "NjQxN2Y5MmMtZGFlZi00Y2MxLTg4MjgtNWJiMzkzMzhmZmQ1",
+      "package": "com.google.android.attestation",
+      "digests": [
+        "103938ee4537e59e8ee792f654504fb8346fc6b346d0bbc4415fc339fcfc8ec1"
+      ],
+      "now": 1772366400,
+      "expect": {
+        "result": "valid",
+        "chain": "rkp"
+      }
+    },
+    {
+      "name": "android-rkp-below-rsa-root",
+      "format": "android-key",
+      "file": "android/rkp-rsa-root.pem",
+      "challenge": "Y2hhbGxlbmdl",
+      "package": "com.google.wireless.android.security.attestationverifier.collector",
+      "digests": [
+        "103938ee4537e59e8ee792f654504fb8346fc6b346d0bbc4415fc339fcfc8ec1"
+      ],
+      "now": 1726833600,
+      "revocationListAgeDays": 0,
+      "expect": {
+        "result": "valid",
+        "chain": "rkp"
+      }
+    },
+    {
+      "name": "android-rkp-expired",
+      "format": "android-key",
+      "file": "android/rkp-tee.pem",
+      "challenge": "NjQxN2Y5MmMtZGFlZi00Y2MxLTg4MjgtNWJiMzkzMzhmZmQ1",
+      "package": "com.google.android.attestation",
+      "digests": [
+        "103938ee4537e59e8ee792f654504fb8346fc6b346d0bbc4415fc339fcfc8ec1"
+      ],
+      "now": 1780315200,
+      "revocationListAgeDays": 0,
+      "expect": {
+        "result": "invalid",
+        "chain": "rkp"
+      }
+    },
+    {
+      "name": "android-rkp-other-package",
+      "format": "android-key",
+      "file": "android/rkp-tee.pem",
+      "challenge": "NjQxN2Y5MmMtZGFlZi00Y2MxLTg4MjgtNWJiMzkzMzhmZmQ1",
+      "package": "studapp.android",
+      "digests": [
+        "103938ee4537e59e8ee792f654504fb8346fc6b346d0bbc4415fc339fcfc8ec1"
+      ],
+      "now": 1772366400,
+      "revocationListAgeDays": 0,
+      "expect": {
+        "result": "invalid",
+        "chain": "rkp"
+      }
+    },
+    {
+      "name": "android-rkp-other-signing-digest",
+      "format": "android-key",
+      "file": "android/rkp-tee.pem",
+      "challenge": "NjQxN2Y5MmMtZGFlZi00Y2MxLTg4MjgtNWJiMzkzMzhmZmQ1",
+      "package": "com.google.android.attestation",
+      "digests": [
+        "b2f86a5967d0846c17ad54a63fb20bf029bd49b74ae9d256961d4503143addd8"
+      ],
+      "now": 1772366400,
+      "revocationListAgeDays": 0,
+      "expect": {
+        "result": "invalid",
+        "chain": "rkp"
+      }
+    },
+    {
+      "name": "android-rkp-wrong-challenge",
+      "format": "android-key",
+      "file": "android/rkp-tee.pem",
+      "challenge": "YW5vdGhlciBjaGFsbGVuZ2U=",
+      "package": "com.google.android.attestation",
+      "digests": [
+        "103938ee4537e59e8ee792f654504fb8346fc6b346d0bbc4415fc339fcfc8ec1"
+      ],
+      "now": 1772366400,
+      "revocationListAgeDays": 0,
+      "expect": {
+        "result": "invalid",
+        "chain": "rkp"
+      }
+    },
+    {
+      "name": "android-rkp-revoked-attestation-key",
+      "format": "android-key",
+      "file": "android/rkp-tee.pem",
+      "challenge": "NjQxN2Y5MmMtZGFlZi00Y2MxLTg4MjgtNWJiMzkzMzhmZmQ1",
+      "package": "com.google.android.attestation",
+      "digests": [
+        "103938ee4537e59e8ee792f654504fb8346fc6b346d0bbc4415fc339fcfc8ec1"
+      ],
+      "now": 1772366400,
+      "revocationListAgeDays": 0,
+      "revoked": [
+        "2c85cdc15c3042f25698906669c35137"
+      ],
+      "expect": {
+        "result": "revoked",
+        "chain": "rkp"
+      }
+    },
+    {
+      "name": "android-factory",
+      "format": "android-key",
+      "file": "android/factory-tee.pem",
+      "challenge": "Pq/k1d0AkN5aQrQytCSBr1zimWNlayWExZpJLeFtAMk=",
+      "package": "com.android.vending",
+      "digests": [
+        "f0fd6c5b410f25cb25c3b53346c8972fae30f8ee7411df910480ad6b2d60db83"
+      ],
+      "now": 1796126400,
+      "revocationListAgeDays": 1,
+      "expect": {
+        "result": "valid",
+        "chain": "factory"
+      }
+    },
+    {
+      "name": "android-factory-revocation-list-outdated",
+      "format": "android-key",
+      "file": "android/factory-tee.pem",
+      "challenge": "Pq/k1d0AkN5aQrQytCSBr1zimWNlayWExZpJLeFtAMk=",
+      "package": "com.android.vending",
+      "digests": [
+        "f0fd6c5b410f25cb25c3b53346c8972fae30f8ee7411df910480ad6b2d60db83"
+      ],
+      "now": 1796126400,
+      "revocationListAgeDays": 8,
+      "expect": {
+        "result": "outdated",
+        "chain": "factory"
+      }
+    },
+    {
+      "name": "android-factory-without-revocation-list",
+      "format": "android-key",
+      "file": "android/factory-tee.pem",
+      "challenge": "Pq/k1d0AkN5aQrQytCSBr1zimWNlayWExZpJLeFtAMk=",
+      "package": "com.android.vending",
+      "digests": [
+        "f0fd6c5b410f25cb25c3b53346c8972fae30f8ee7411df910480ad6b2d60db83"
+      ],
+      "now": 1796126400,
+      "expect": {
+        "result": "outdated",
+        "chain": "factory"
+      }
+    },
+    {
+      "name": "android-factory-revoked",
+      "format": "android-key",
+      "file": "android/factory-tee.pem",
+      "challenge": "Pq/k1d0AkN5aQrQytCSBr1zimWNlayWExZpJLeFtAMk=",
+      "package": "com.android.vending",
+      "digests": [
+        "f0fd6c5b410f25cb25c3b53346c8972fae30f8ee7411df910480ad6b2d60db83"
+      ],
+      "now": 1796126400,
+      "revocationListAgeDays": 1,
+      "revoked": [
+        "016580768335559031605"
+      ],
+      "expect": {
+        "result": "revoked",
+        "chain": "factory"
+      }
+    },
+    {
+      "name": "android-factory-rkp-only",
+      "format": "android-key",
+      "file": "android/factory-tee.pem",
+      "challenge": "Pq/k1d0AkN5aQrQytCSBr1zimWNlayWExZpJLeFtAMk=",
+      "package": "com.android.vending",
+      "digests": [
+        "f0fd6c5b410f25cb25c3b53346c8972fae30f8ee7411df910480ad6b2d60db83"
+      ],
+      "now": 1796126400,
+      "revocationListAgeDays": 1,
+      "rkpOnly": true,
+      "expect": {
+        "result": "invalid",
+        "chain": "factory"
+      }
+    },
+    {
+      "name": "android-chain-without-root",
+      "format": "android-key",
+      "file": "android/rkp-tee.pem",
+      "dropRoot": true,
+      "challenge": "NjQxN2Y5MmMtZGFlZi00Y2MxLTg4MjgtNWJiMzkzMzhmZmQ1",
+      "package": "com.google.android.attestation",
+      "digests": [
+        "103938ee4537e59e8ee792f654504fb8346fc6b346d0bbc4415fc339fcfc8ec1"
+      ],
+      "now": 1772366400,
+      "revocationListAgeDays": 0,
+      "expect": {
+        "result": "invalid",
+        "chain": "none"
+      }
+    }
+  ]
+}
