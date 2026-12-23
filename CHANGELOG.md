@@ -8,6 +8,14 @@ Alle nennenswerten Änderungen an diesem Projekt stehen in dieser Datei. Das For
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- App-Verbindungen enden jetzt auch, wenn die Person in Stud.IP ein neues Passwort setzt, wenn
+  ein schon verbrauchtes Refresh-Token erneut vorgelegt wird (die Person bekommt dann die Mail
+  „Verbindung der App beendet“) und nach einer einstellbaren Höchstdauer
+  (`APP_CONNECT_MAX_CONNECTION_DAYS`, ab Werk keine). Eine Wiederholung innerhalb einer Minute
+  gilt als Versuch der App nach einer verlorenen Antwort (#88).
+
 ### Geändert
 
 - Die Grenze für fehlgeschlagene Kopplungen je Adresse steigt von 10 auf 100 in 10 Minuten. Teilen
@@ -380,6 +388,14 @@ All notable changes to this project are documented in this file. The format foll
 [Semantic Versioning](https://semver.org/).
 
 ### [Unreleased]
+
+#### Added
+
+- App connections now also end when the person sets a new password in Stud.IP, when a refresh
+  token that was already used up is presented again (the person then gets the mail "App
+  connection ended"), and after a configurable maximum age (`APP_CONNECT_MAX_CONNECTION_DAYS`,
+  none by default). A repeat within a minute counts as the app retrying after a lost answer
+  (#88).
 
 #### Changed
 

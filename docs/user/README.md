@@ -52,6 +52,9 @@ Verbindung (per QR-Code, per Browser-Anmeldung) und letzter Nutzung.
 
 Jede neue Verbindung meldet eine Mail an dein Konto mit Gerätename, Plattform und Uhrzeit.
 Warst du es nicht, entferne das Gerät auf „Stud.App Verbindung“ und ändere dein Passwort.
+Ein neues Passwort in Stud.IP beendet alle Verbindungen der App, du verbindest sie danach neu.
+Wird ein schon verbrauchter Zugangsschlüssel der App erneut verwendet, endet die Verbindung
+dieses Geräts, und du bekommst die Mail „Verbindung der App beendet“.
 
 Deine Hochschule kann den Zugang zur App für dein Konto sperren. Dann sind deine Geräte
 getrennt, „Stud.App Verbindung“ zeigt einen Hinweis statt des QR-Codes, und die App lässt
@@ -147,7 +150,9 @@ connected (per QR-Code, per Browser-Anmeldung) and when it was used last.
 
 Every new connection sends a mail to your account with the device name, the platform and
 the time. If it was not you, remove the device on "Stud.App connection" and change your
-password.
+password. A new password in Stud.IP ends every connection of the app; connect it again
+afterwards. When an access key of the app that was already used up is used again, the
+connection of that device ends, and you get the mail "App connection ended".
 
 Your university can block your account's access to the app. Your devices are then
 disconnected, "Stud.App connection" shows a notice instead of the QR code, and the app can

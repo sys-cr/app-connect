@@ -83,6 +83,7 @@ Schlüssel anlegen lassen, siehe [Fehlerbehebung](#fehlerbehebung).
    | `APP_CONNECT_FEATURE_ICAL_KEY` | Kalender aus der App abonnieren (ab Werk an, siehe [Kalender-Schlüssel](#kalender-schlüssel)) |
    | `APP_CONNECT_FEATURE_USER_EVENTS` | Kalender der Person in einem Abruf mit den Farben der Veranstaltungen (ab Werk an); aus setzt die App ihn aus den Routen des Kerns zusammen |
    | `APP_CONNECT_STATISTICS_RETENTION_DAYS` | Tage, die Statistik und Fehler-Log der App-Aufrufe aufbewahrt werden (ab Werk 90, höchstens 3650); 0 schaltet beides aus, siehe [Statistik und Sperren](#statistik-und-sperren) |
+   | `APP_CONNECT_MAX_CONNECTION_DAYS` | Höchstdauer einer App-Verbindung in Tagen ab dem Verbinden (ab Werk 0: keine); danach muss die App neu verbunden werden |
 
    Adressen müssen mit `https://` beginnen, die Support-Adresse muss eine E-Mail-Adresse
    sein, die Farbe `#RRGGBB` und die OpenMensa-IDs Zahlen. Der Editor des Kerns nimmt alles
@@ -187,6 +188,19 @@ Passwortanmeldung des Kerns: nicht gesperrt, nicht abgelaufen, E-Mail-Adresse be
 Status ab `autor`. Ein gesperrtes oder abgelaufenes Konto kann kein Gerät verbinden; ein
 schon verbundenes Gerät verliert den Zugang bei der nächsten Erneuerung, spätestens nach
 einer Stunde, und gilt dann als entfernt.
+
+Außerdem enden App-Verbindungen,
+
+- wenn die Person in Stud.IP ein neues Passwort setzt oder ein Admin es ändert: alle ihre
+  Geräte, Anmeldungen ohne Gerät und ein offener QR-Code. Wird das Passwort außerhalb von
+  Stud.IP verwaltet (LDAP, Shibboleth), erfährt Stud.IP davon nichts; dort hilft nur das
+  Entfernen der Geräte auf „Stud.App Verbindung“ oder die Sperre für die App;
+- wenn ein schon verbrauchtes Refresh-Token erneut vorgelegt wird. Das deutet auf eine Kopie
+  hin (RFC 9700). Das Gerät gilt als entfernt, und die Person bekommt die Mail „Verbindung
+  der App beendet“. Innerhalb einer Minute nach der Erneuerung gilt eine Wiederholung als
+  Versuch der App nach einer verlorenen Antwort und beendet nichts;
+- nach der Höchstdauer `APP_CONNECT_MAX_CONNECTION_DAYS`, gerechnet ab dem Verbinden. Ab Werk
+  gibt es keine.
 
 ## Anmeldung im Web aus der App
 
@@ -427,6 +441,7 @@ des Ereignisprotokolls.
 | Fehlversuche beim Koppeln | `app_connect_counters` | Zähler je Adresse, 10 Minuten |
 | Widerrufe von Tokens | `app_connect_counters` | Zähler je Adresse, 10 Minuten |
 | Falsche Passwörter bei der Anmeldung im Web | `app_connect_counters` | Zähler je Person (verschlüsselte Kennung), 15 Minuten |
+| Verbrauchte Refresh-Tokens | `app_connect_replaced_tokens` | ID des Tokens (nicht das Token), Gerätezeile, Zeitpunkt; ein Monat |
 | Statistik der App-Aufrufe | `app_connect_usage` | Tag, Methode, Route, Status, Grund, Plattform, Anzahl; keine Person, kein Gerät, kein Token |
 | Fehler-Log | `app_connect_errors` | Zeitpunkt, Methode, Route, Status, Grund, Ursache, Plattform, Versionen von App, Stud.IP und Plugin, Referenz; keine Person, kein Gerät, kein Token, keine IP-Adresse |
 | Gesperrte Personen | `app_connect_blocked_users` | Person, wer gesperrt hat, Zeitpunkt; bis root die Sperre aufhebt oder das Konto gelöscht wird |
@@ -622,6 +637,7 @@ create the keys first, see [Troubleshooting](#troubleshooting).
    | `APP_CONNECT_FEATURE_ICAL_KEY` | subscribing to the calendar from the app (on by default, see [Calendar key](#calendar-key)) |
    | `APP_CONNECT_FEATURE_USER_EVENTS` | the person's calendar in one call with the course colours (on by default); when off, the app builds it from the core routes |
    | `APP_CONNECT_STATISTICS_RETENTION_DAYS` | days the statistics and the error log of the app's requests are kept (90 by default, at most 3650); 0 switches both off, see [Statistics and blocking](#statistics-and-blocking) |
+   | `APP_CONNECT_MAX_CONNECTION_DAYS` | maximum age of an app connection in days from connecting (0 by default: none); after that the app has to be connected anew |
 
    Addresses must start with `https://`, the support address must be an e-mail address,
    the colour `#RRGGBB` and the OpenMensa ids numbers; the core editor accepts anything, so
@@ -722,6 +738,19 @@ Pairing, token refresh and the web login check the account like the core's passw
 not locked, not expired, e-mail address confirmed, status `autor` or higher. A locked or
 expired account cannot connect a device; a device already connected loses access at its
 next refresh, within an hour at most, and then counts as removed.
+
+App connections also end
+
+- when the person sets a new password in Stud.IP or an admin changes it: all their devices,
+  sign-ins without a device and an open QR code. Where the password is kept outside Stud.IP
+  (LDAP, Shibboleth), Stud.IP does not learn of the change; there only removing the devices on
+  "Stud.App connection" or blocking the person for the app helps;
+- when a refresh token that was already used up is presented again. That points to a copy
+  (RFC 9700). The device counts as removed, and the person gets the mail "App connection
+  ended". Within a minute of the refresh a repeat counts as the app retrying after a lost
+  answer and ends nothing;
+- after the maximum age `APP_CONNECT_MAX_CONNECTION_DAYS`, counted from connecting. By default
+  there is none.
 
 ### Web login from the app
 
@@ -955,6 +984,7 @@ after 90 days; the other entries of the plugin follow your event log settings.
 | failed pairing attempts | `app_connect_counters` | counter per address, 10 minutes |
 | token revocations | `app_connect_counters` | counter per address, 10 minutes |
 | wrong passwords at the web login | `app_connect_counters` | counter per person (keyed id), 15 minutes |
+| used-up refresh tokens | `app_connect_replaced_tokens` | id of the token (not the token), device row, time; one month |
 | statistics of the app's requests | `app_connect_usage` | day, method, route, status, reason, platform, count; no person, no device, no token |
 | error log | `app_connect_errors` | time, method, route, status, reason, cause, platform, versions of the app, Stud.IP and the plugin, reference; no person, no device, no token, no IP address |
 | blocked people | `app_connect_blocked_users` | person, who blocked, time; until root lifts the block or the account is deleted |
