@@ -60,7 +60,7 @@ final class WebSignIn
      * Whether the app sign-in the ticket came from is still connected. A
      * ticket from a device needs the device row, still active and with a
      * usable access token; one from an app sign-in without a device needs
-     * that access token. A ticket requested with a password has neither.
+     * that access token. A ticket with neither is refused.
      */
     public static function appSignInIsActive(TicketGrant $grant): bool
     {
@@ -75,7 +75,7 @@ final class WebSignIn
         if ($grant->accessTokenId !== null) {
             return !$ledger->isAccessTokenRevoked($grant->accessTokenId);
         }
-        return true;
+        return false;
     }
 
     /**

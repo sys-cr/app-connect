@@ -25,12 +25,9 @@ the browser).
 
 `POST /jsonapi.php/v1/app-connect/web-login`
 
-- Authenticated with the OAuth2 token of the app client. HTTP Basic is also
-  accepted for the same person; the plugin checks the password itself, also
-  when the request carries a web session, and counts wrong passwords per
-  person (5 in 15 minutes). Tokens of other OAuth2 clients and
-  web sessions are refused, so a third-party token never turns into a web
-  session.
+- Only with the OAuth2 token of the app client. HTTP Basic, tokens of other
+  OAuth2 clients and web sessions are refused, so every link belongs to an
+  app connection and ends with it.
 - Body (optional), `Content-Type: application/json`:
 
   ```json
@@ -62,14 +59,13 @@ Errors (JSON:API error documents):
 
 | Status | `code` | When |
 |---|---|---|
-| `401` | `app-connect-sign-in-required` / `app-connect-token-required` | not signed in; neither the app's token nor HTTP Basic |
+| `401` | `app-connect-sign-in-required` / `app-connect-token-required` | not signed in; not the app's token |
 | `403` | `app-connect-wrong-client` | OAuth2 token of another client |
 | `404` | `app-connect-disabled` | app connection switched off |
 | `404` | `app-connect-web-login-disabled` | `APP_CONNECT_FEATURE_WEB_LOGIN` off |
 | `400` | `app-connect-invalid-return-to` | `return_to` refused |
 | `400` | `app-connect-invalid-body` | body is not a JSON object |
 | `429` | `app-connect-too-many-requests` | more than 10 tickets for the person in 5 minutes; `Retry-After: 300` |
-| `429` | `app-connect-too-many-requests` | HTTP Basic after 5 wrong passwords for the person in 15 minutes; `Retry-After: 900` |
 
 ## The browser side
 

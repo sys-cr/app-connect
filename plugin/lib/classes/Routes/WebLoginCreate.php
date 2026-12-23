@@ -9,9 +9,6 @@ namespace AppConnect\Routes;
 
 use AppConnect\Audit\EventLog;
 use AppConnect\Devices\DeviceRecord;
-use AppConnect\RateLimit\DatabaseCounterStore;
-use AppConnect\RateLimit\Limits;
-use AppConnect\RateLimit\RateLimiter;
 use AppConnect\Runtime;
 use AppConnect\Settings\Settings;
 use AppConnect\WebLogin\DatabaseTicketStore;
@@ -23,9 +20,9 @@ use Psr\Http\Message\ServerRequestInterface as Request;
 /**
  * POST /jsonapi.php/v1/app-connect/web-login – a one-time link that signs
  * the person in on the web (contract/web-login.md). Only the app client may
- * ask for it with its OAuth2 token, or the person with their password (HTTP
- * Basic); other OAuth2 clients and web sessions may not, so a third-party
- * token never turns into a web session.
+ * ask for it with its OAuth2 token; a password (HTTP Basic), other OAuth2
+ * clients and web sessions may not, so the link always belongs to an app
+ * connection and nothing else turns into a web session.
  */
 final class WebLoginCreate extends Route
 {
@@ -44,7 +41,7 @@ final class WebLoginCreate extends Route
         if (!$user) {
             return JsonErrors::write($response, 401, 'app-connect-sign-in-required', 'Sign-in required');
         }
-        $caller = $this->caller($request, $response, $settings, (string) $user->id, (string) $user->username);
+        $caller = $this->caller($request, $response, $settings, (string) $user->id);
         if ($caller instanceof Response) {
             return $caller;
         }
@@ -80,52 +77,26 @@ final class WebLoginCreate extends Route
     }
 
     /**
-     * Who is asking: an OAuth2 token of the app client (with its access token
-     * and device, if bound) or HTTP Basic for the same person. Anything else
-     * is refused.
+     * The access token of the app client that asks, and its device if the
+     * sign-in is bound to one. Anything else is refused.
      *
-     * @return array{0: ?string, 1: ?int}|Response
+     * @return array{0: string, 1: ?int}|Response
      */
-    private function caller(Request $request, Response $response, Settings $settings, string $userId, string $username): array|Response
+    private function caller(Request $request, Response $response, Settings $settings, string $userId): array|Response
     {
-        $authorization = $request->getHeaderLine('Authorization');
-        if (preg_match('/^Bearer\s/i', $authorization) === 1) {
-            $validated = AppToken::validated($request, $response, (string) $settings->clientId());
-            if ($validated instanceof Response) {
-                return $validated;
-            }
-            if ((string) $validated->getAttribute('oauth_user_id') !== $userId) {
-                return AppToken::tokenRequired($response);
-            }
-            $accessTokenId = (string) $validated->getAttribute('oauth_access_token_id');
-            $device = DeviceRecord::findOneBySQL(
-                '`access_token_id` = ? AND `user_id` = ? AND `revoked_at` IS NULL',
-                [$accessTokenId, $userId]
-            );
-            return [$accessTokenId, $device !== null ? (int) $device->id : null];
+        $validated = AppToken::validated($request, $response, (string) $settings->clientId());
+        if ($validated instanceof Response) {
+            return $validated;
         }
-        // With HTTP Basic the password is checked here as well: when a web
-        // session came first, the core never looked at it. Failed checks are
-        // counted per person, so a session alone does not allow guessing the
-        // password.
-        $server = $request->getServerParams();
-        $basicUser = $server['PHP_AUTH_USER'] ?? null;
-        $basicPassword = $server['PHP_AUTH_PW'] ?? null;
-        if (preg_match('/^Basic\s/i', $authorization) !== 1 || !is_string($basicUser) || !is_string($basicPassword)
-            || strcasecmp($basicUser, $username) !== 0) {
+        if ((string) $validated->getAttribute('oauth_user_id') !== $userId) {
             return AppToken::tokenRequired($response);
         }
-        $limits = Limits::webLoginPasswords();
-        $limiter = new RateLimiter(new DatabaseCounterStore(), $limits, $settings->rateLimitKey());
-        if ($limiter->isBlocked($userId)) {
-            return JsonErrors::write($response, 429, 'app-connect-too-many-requests', 'Too many failed password checks, try again later')
-                ->withHeader('Retry-After', (string) $limits->perAddressWindow);
-        }
-        if ((\StudipAuthAbstract::CheckAuthentication($basicUser, $basicPassword)['uid'] ?? null) === $userId) {
-            return [null, null];
-        }
-        $limiter->record($userId);
-        return AppToken::tokenRequired($response);
+        $accessTokenId = (string) $validated->getAttribute('oauth_access_token_id');
+        $device = DeviceRecord::findOneBySQL(
+            '`access_token_id` = ? AND `user_id` = ? AND `revoked_at` IS NULL',
+            [$accessTokenId, $userId]
+        );
+        return [$accessTokenId, $device !== null ? (int) $device->id : null];
     }
 
     /** @return array<string, mixed>|null the JSON object of the body; [] for an empty body */
