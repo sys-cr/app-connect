@@ -12,7 +12,7 @@
 | `plugin/controllers/`, `plugin/views/` | Profilseite (`connect`), öffentliche Landing-Page (`get`), Anmeldung im Web aus der App (`web`: `enter`, `redeem`, `confirm`); die Betreiber-Einstellungen sind Konfigurationseinträge der Sektion „Stud.App“ (`Settings\OperatorConfig`, Migration `004`) |
 | `plugin/migrations/` | Datenbank-Migrationen (`NNN_name.php`); `003` registriert den Aufräum-Cronjob, `010` und `011` setzen die Aufbewahrung der Ereignisprotokoll-Einträge zu Web-Anmeldung und Kalender-Schlüssel, `015` legt die Tabelle der Logo-Kopie an, `016` den Schalter der Web-Anmeldung für admin und root, `017` die Tabelle der Zähler |
 | `plugin/cronjobs/` | `AppConnectCleanupJob` (tägliches Aufräumen, abgelaufene Zähler, Logo neu abrufen); lädt `bootstrap.php` selbst, weil der Cron-Runner das Plugin nicht lädt |
-| `plugin/tests/` | PHPUnit: `Unit` (Logik ohne Stud.IP), `Contract` (Schema, gemeinsame Test-Vektoren) `Integration` (gegen MariaDB) und `E2E` (gegen Stud.IP in Docker); `Fixtures/logo` mit kleinen Bildern, `Support/FakeHttpFetcher` beantwortet Abrufe ohne Netz |
+| `plugin/tests/` | PHPUnit: `Unit` (Logik ohne Stud.IP), `Contract` (Schema, gemeinsame Test-Vektoren) `Integration` (gegen MariaDB) und `E2E` (gegen Stud.IP in Docker); `Fixtures/logo` mit kleinen Bildern, `Support/FakeHttpFetcher` beantwortet Abrufe ohne Netz, `Support/AttestationFactory` baut Nachweise wie Apple und Google unter eigenen Test-Wurzeln |
 | `plugin/LICENSE`, `plugin/SUPPLEMENTAL-TERMS.txt` | Kopien von `LICENSES/GPL-3.0-or-later.txt` und `SUPPLEMENTAL-TERMS.txt`, damit das Plugin-Verzeichnis beide mitbringt; `AttributionTest` hält sie gleich |
 
 Komponenten in `plugin/lib/classes/`:
@@ -33,13 +33,14 @@ Komponenten in `plugin/lib/classes/`:
 | `Help` | kurze Hilfetexte für die Hilfelasche von `connect` und `get` |
 | `ContentBox` | Stil der h2-Überschriften in den Inhaltskästen, mit den Werten des Kerns |
 | `Attribution` | rechtliche Hinweise im Sinne der GPL (Nennung, Copyright, Lizenz mit Zusatzbedingungen, Weitergabe, keine Gewährleistung) mit Link zur Lizenz; setzt sie ans Ende der Hilfelasche von `connect` und `get` |
+| `Attestation` | Prüfung des Nachweises der echten App ohne Anruf bei Apple oder Google ([`contract/attestation.md`](../../contract/attestation.md)): App Attest (`AppAttestVerifier`) und Key Attestation (`KeyAttestationVerifier`) gegen die Wurzeln in `lib/resources/attestation/` (`TrustAnchors`), die Unterschrift einer Erneuerung (`DeviceProof`), Googles Sperrliste (`RevocationList`); kleine Leser für CBOR und DER, die erwartete Identität der App (`AppIdentity`) |
 | `Runtime` | Verbindung zum laufenden Stud.IP (Einstellungen, Basis-Adresse, Instanzdaten); baut die Objekte, die Routen und Controller brauchen |
 
 Klassen ohne Abhängigkeit von Stud.IP (`Discovery\DiscoveryBuilder`,
 `Discovery\DiscoveryResponse`, `Connect\*`, `Settings\Settings`, `Calendar\UserEvents`,
 `Calendar\IcalSubscription`, `Calendar\IcalKey`, `Calendar\IcalKeyLimit`,
 `WebLogin\WebLoginService`, `RateLimit\RateLimiter`, `Logo\LogoImage`, `Logo\LogoFetch`,
-`Logo\AddressGuard`, `Logo\LogoService`, `Logo\LogoResponse`) sind mit
+`Logo\AddressGuard`, `Logo\LogoService`, `Logo\LogoResponse`, `Attestation\*`) sind mit
 PHPUnit abgedeckt; die schlanke Stud.IP-Schicht (`Runtime`, `Routes\*`,
 `OAuth2\ClientProvisioner`, `Devices\TokenLedger`, `Logo\CurlHttpFetcher`,
 `Logo\DatabaseLogoStore`, die Controller) wird gegen ein laufendes
@@ -54,6 +55,13 @@ make test     # PHPUnit, beide Suiten (installiert beim ersten Lauf die Dev-Abh�
 make test-integration   # gegen eine MariaDB 10.11 in Docker, die danach wieder verschwindet
 make test-e2e STUDIP=6.0   # gegen Stud.IP 6.0 in Docker (6.0 bis 6.3, ohne STUDIP 6.3)
 ```
+
+Die Prüfer des App-Nachweises testen zwei Quellen: echte Objekte als gemeinsame Vektoren
+(`contract/test-vectors/attestation`: Apples Beispielobjekt, Geräteketten aus Googles
+Prüfbibliothek) mit den Wurzeln, die das Plugin mitbringt, und Fälle, die kein Gerät auf
+Wunsch liefert (Software-Schlüssel, fremdes Paket, Zähler der Assertions), von
+`Support/AttestationFactory` unter eigenen Test-Wurzeln gebaut. Ein gültiger Nachweis lässt
+sich in den End-to-End-Tests nicht erzeugen, weil er an die Challenge gebunden ist.
 
 Die Integrationstests laufen gegen eine echte Datenbank. Die Tabellen des Plugins legen
 seine eigenen Migrationen an, von den OAuth2-Tabellen des Kerns nur die Spalten, die das
@@ -246,7 +254,7 @@ entfernt; das genannte Paar wird in jedem Fall widerrufen.
 | `plugin/controllers/`, `plugin/views/` | profile page (`connect`), public landing page (`get`), web login from the app (`web`: `enter`, `redeem`, `confirm`); the operator settings are configuration entries of the section "Stud.App" (`Settings\OperatorConfig`, migration `004`) |
 | `plugin/migrations/` | database migrations (`NNN_name.php`); `003` registers the cleanup cronjob, `010` and `011` set the retention of the event log entries about the web login and the calendar key, `015` creates the table of the logo copy, `016` the switch of the web login for admin and root, `017` the table of the counters |
 | `plugin/cronjobs/` | `AppConnectCleanupJob` (daily retention cleanup, expired counters, fetching the logo again); loads `bootstrap.php` itself because the cron runner does not load the plugin |
-| `plugin/tests/` | PHPUnit: `Unit` (logic without Stud.IP), `Contract` (schema, shared test vectors) `Integration` (against MariaDB) and `E2E` (against Stud.IP in Docker); `Fixtures/logo` holds tiny pictures, `Support/FakeHttpFetcher` answers fetches without network |
+| `plugin/tests/` | PHPUnit: `Unit` (logic without Stud.IP), `Contract` (schema, shared test vectors) `Integration` (against MariaDB) and `E2E` (against Stud.IP in Docker); `Fixtures/logo` holds tiny pictures, `Support/FakeHttpFetcher` answers fetches without network, `Support/AttestationFactory` builds attestations as Apple and Google do below test roots of its own |
 | `plugin/LICENSE`, `plugin/SUPPLEMENTAL-TERMS.txt` | copies of `LICENSES/GPL-3.0-or-later.txt` and `SUPPLEMENTAL-TERMS.txt`, so the plugin directory ships both; `AttributionTest` keeps them identical |
 
 Components in `plugin/lib/classes/`:
@@ -267,13 +275,14 @@ Components in `plugin/lib/classes/`:
 | `Help` | short help texts for the help bar of `connect` and `get` |
 | `ContentBox` | style of the h2 headings in the content boxes, with the core's values |
 | `Attribution` | the legal notices in the GPL's sense (attribution, copyright, license with additional terms, conveying, no warranty) with a link to the license; adds them to the end of the help bar of `connect` and `get` |
+| `Attestation` | verifying proof of the genuine app without calling Apple or Google ([`contract/attestation.md`](../../contract/attestation.md)): App Attest (`AppAttestVerifier`) and Key Attestation (`KeyAttestationVerifier`) against the roots in `lib/resources/attestation/` (`TrustAnchors`), the signature of a refresh (`DeviceProof`), Google's revocation list (`RevocationList`); small readers for CBOR and DER, the expected identity of the app (`AppIdentity`) |
 | `Runtime` | wiring to the running Stud.IP (settings, base URL, instance data); builds what routes and controllers need |
 
 Classes without a Stud.IP dependency (`Discovery\DiscoveryBuilder`,
 `Discovery\DiscoveryResponse`, `Connect\*`, `Settings\Settings`, `Calendar\UserEvents`,
 `Calendar\IcalSubscription`, `Calendar\IcalKey`, `Calendar\IcalKeyLimit`,
 `WebLogin\WebLoginService`, `RateLimit\RateLimiter`, `Logo\LogoImage`, `Logo\LogoFetch`,
-`Logo\AddressGuard`, `Logo\LogoService`, `Logo\LogoResponse`) are
+`Logo\AddressGuard`, `Logo\LogoService`, `Logo\LogoResponse`, `Attestation\*`) are
 covered by PHPUnit; the thin Stud.IP layer (`Runtime`, `Routes\*`,
 `OAuth2\ClientProvisioner`, `Devices\TokenLedger`, `Logo\CurlHttpFetcher`,
 `Logo\DatabaseLogoStore`, the controllers) is tested against a
@@ -288,6 +297,13 @@ make test     # PHPUnit, both suites (installs the dev dependencies on first run
 make test-integration   # against MariaDB 10.11 in Docker, removed again afterwards
 make test-e2e STUDIP=6.0   # against Stud.IP 6.0 in Docker (6.0 to 6.3, 6.3 without STUDIP)
 ```
+
+The verifiers of the app attestation are tested from two sources: real objects as shared
+vectors (`contract/test-vectors/attestation`: Apple's sample object, device chains from
+Google's verification library) with the roots the plugin ships, and cases no device
+produces on request (software key, other package, assertion counters), built by
+`Support/AttestationFactory` below test roots of its own. A valid attestation cannot be
+created in the end-to-end tests, since it is bound to the challenge.
 
 The integration tests run against a real database. The plugin's own migrations create its
 tables; of the core's OAuth2 tables only the columns the plugin reads are created.
