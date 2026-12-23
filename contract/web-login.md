@@ -61,6 +61,7 @@ Errors (JSON:API error documents):
 |---|---|---|
 | `401` | `app-connect-sign-in-required` / `app-connect-token-required` | not signed in; not the app's token |
 | `403` | `app-connect-wrong-client` | OAuth2 token of another client |
+| `403` | `app-connect-device-required` | the app's token belongs to no registered device |
 | `404` | `app-connect-disabled` | app connection switched off |
 | `404` | `app-connect-web-login-disabled` | `APP_CONNECT_FEATURE_WEB_LOGIN` off |
 | `400` | `app-connect-invalid-return-to` | `return_to` refused |
@@ -84,8 +85,8 @@ now`; only the request that changed the row continues. It then requires:
   operator switch `APP_CONNECT_WEB_LOGIN_PRIVILEGED` is on (off by default);
 - app connection and web login still switched on;
 - the app sign-in behind the ticket is still there: the device row active and
-  its access token not revoked; without a device row the access token the
-  ticket was requested with must not be revoked.
+  its access token not revoked. Tickets are only issued to a sign-in with a
+  registered device.
 
 If the same person is signed in already, the browser is only redirected
 (`303`). Otherwise `redeem` does not sign in yet: it keeps the claimed ticket

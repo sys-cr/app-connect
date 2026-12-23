@@ -268,6 +268,18 @@ abstract class E2ETestCase extends TestCase
         self::assertSame(303, $signedIn->status, $signedIn->body);
     }
 
+    /** The authorization code flow with PKCE as the app runs it, up to the answer of the token endpoint. */
+    protected static function browserSignIn(string $cookieJar): Response
+    {
+        $oauth = self::discovery()['oauth2'];
+        return self::authorizationCode(
+            $cookieJar,
+            (string) $oauth['clientId'],
+            (string) ($oauth['redirectUri'] ?? $oauth['redirectUris'][0]),
+            (string) $oauth['tokenEndpoint']
+        );
+    }
+
     /**
      * The authorization code flow with PKCE for any client of the core, with
      * the web session in $cookieJar, up to the answer of $tokenEndpoint.

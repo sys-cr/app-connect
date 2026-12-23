@@ -52,7 +52,7 @@ final class IcalKeyShow extends Route
             return JsonErrors::write($response, 401, 'app-connect-sign-in-required', 'Sign-in required');
         }
         $userId = (string) $user->id;
-        $refusal = AppToken::refusal($request, $response, (string) $settings->clientId(), $userId);
+        $refusal = AppToken::refusal($request, $response, (string) $settings->clientId(), $userId, true);
         if ($refusal !== null) {
             return $refusal;
         }

@@ -46,6 +46,9 @@ final class WebLoginCreate extends Route
             return $caller;
         }
         [$accessTokenId, $deviceRowId] = $caller;
+        if ($deviceRowId === null) {
+            return AppToken::deviceRequired($response);
+        }
 
         $body = self::body($request);
         if ($body === null) {

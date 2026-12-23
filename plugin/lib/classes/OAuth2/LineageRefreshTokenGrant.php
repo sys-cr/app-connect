@@ -17,6 +17,7 @@ use AppConnect\Devices\LineageEnded;
 use AppConnect\Devices\ReplacedTokens;
 use AppConnect\Devices\TokenLineage;
 use AppConnect\Mail\ConnectionEndedMail;
+use AppConnect\Mail\UnregisteredSignInMail;
 use DateInterval;
 use League\OAuth2\Server\Entities\AccessTokenEntityInterface;
 use League\OAuth2\Server\Entities\ClientEntityInterface;
@@ -46,6 +47,11 @@ use Throwable;
  * than the operator's maximum age ({@see ConnectionAge}) cannot be
  * refreshed either; its device counts as removed.
  *
+ * A sign-in without a registered device cannot be refreshed: the browser
+ * sign-in registers its device with the first access token, so one that did
+ * not is ended within that token's hour, and the person gets a mail
+ * ({@see UnregisteredSignInMail}).
+ *
  * Someone kept out of the app learns the reason with the refusal
  * ({@see AccountRefusal}), also when the token itself is already revoked:
  * blocking a person ends their tokens at once.
@@ -63,6 +69,8 @@ final class LineageRefreshTokenGrant extends RefreshTokenGrant
     private ?array $tooOld = null;
     /** @var array{0: string, 1: int, 2: string}|null user, device row and device name of a connection whose used-up token came back */
     private ?array $reused = null;
+    /** @var array{0: string, 1: string, 2: string}|null access and refresh token id and user of a sign-in without a device */
+    private ?array $unregistered = null;
 
     public function __construct(
         RefreshTokenRepositoryInterface $refreshTokenRepository,
@@ -108,6 +116,12 @@ final class LineageRefreshTokenGrant extends RefreshTokenGrant
                     AfterResponse::run(static fn () => ConnectionEndedMail::send($userId, $name, $now));
                 }
             }
+            if ($this->unregistered !== null) {
+                [$accessTokenId, $refreshTokenId, $userId] = $this->unregistered;
+                $this->devices->revokePair($accessTokenId, $refreshTokenId);
+                $now = time();
+                AfterResponse::run(static fn () => UnregisteredSignInMail::send($userId, $now));
+            }
             throw $exception;
         }
     }
@@ -145,12 +159,17 @@ final class LineageRefreshTokenGrant extends RefreshTokenGrant
         // refresh token again: a removal or a parallel refresh that came
         // first has revoked it by now.
         $this->boundRowId = $this->lineage->lock((string) $data['refresh_token_id']);
-        if ($this->boundRowId !== null) {
-            $device = DeviceRecord::find($this->boundRowId);
-            if ($device !== null && ConnectionAge::isOver((int) $device->paired_at, ConnectionAge::configuredDays(), time())) {
-                $this->tooOld = [(string) $data['access_token_id'], (string) $data['refresh_token_id']];
-                throw OAuthServerException::invalidRefreshToken('The connection reached its maximum age');
-            }
+        if ($this->boundRowId === null) {
+            // A browser sign-in registers its device with the first access
+            // token (POST devices). One that never did ends here, and the
+            // person learns of it.
+            $this->unregistered = [(string) $data['access_token_id'], (string) $data['refresh_token_id'], (string) $data['user_id']];
+            throw OAuthServerException::invalidRefreshToken('The sign-in has no registered device');
+        }
+        $device = DeviceRecord::find($this->boundRowId);
+        if ($device !== null && ConnectionAge::isOver((int) $device->paired_at, ConnectionAge::configuredDays(), time())) {
+            $this->tooOld = [(string) $data['access_token_id'], (string) $data['refresh_token_id']];
+            throw OAuthServerException::invalidRefreshToken('The connection reached its maximum age');
         }
         return $data;
     }

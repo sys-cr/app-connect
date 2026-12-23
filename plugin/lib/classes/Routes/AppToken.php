@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace AppConnect\Routes;
 
+use AppConnect\Devices\DeviceRecord;
 use League\OAuth2\Server\Exception\OAuthServerException;
 use League\OAuth2\Server\ResourceServer;
 use Psr\Http\Message\ResponseInterface as Response;
@@ -21,14 +22,48 @@ use Psr\Http\Message\ServerRequestInterface as Request;
  */
 final class AppToken
 {
-    /** Null when the request carries the app's token for $userId, else the error response. */
-    public static function refusal(Request $request, Response $response, string $clientId, string $userId): ?Response
-    {
+    /**
+     * Null when the request carries the app's token for $userId, else the
+     * error response. With $withDevice the token must also belong to a
+     * registered device ({@see self::deviceRequired()}).
+     */
+    public static function refusal(
+        Request $request,
+        Response $response,
+        string $clientId,
+        string $userId,
+        bool $withDevice = false
+    ): ?Response {
         $validated = self::validated($request, $response, $clientId);
         if ($validated instanceof Response) {
             return $validated;
         }
-        return (string) $validated->getAttribute('oauth_user_id') === $userId ? null : self::tokenRequired($response);
+        if ((string) $validated->getAttribute('oauth_user_id') !== $userId) {
+            return self::tokenRequired($response);
+        }
+        if ($withDevice && !self::hasDevice((string) $validated->getAttribute('oauth_access_token_id'), $userId)) {
+            return self::deviceRequired($response);
+        }
+        return null;
+    }
+
+    /** Whether $accessTokenId is bound to an active device of $userId. */
+    public static function hasDevice(string $accessTokenId, string $userId): bool
+    {
+        return DeviceRecord::countBySQL(
+            '`access_token_id` = ? AND `user_id` = ? AND `revoked_at` IS NULL',
+            [$accessTokenId, $userId]
+        ) > 0;
+    }
+
+    /**
+     * A sign-in without a registered device gets nothing that outlasts its
+     * token: no web session and no calendar key. The app registers right
+     * after the browser sign-in, so it never meets this answer.
+     */
+    public static function deviceRequired(Response $response): Response
+    {
+        return JsonErrors::write($response, 403, 'app-connect-device-required', 'The sign-in has no registered device');
     }
 
     /**
