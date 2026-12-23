@@ -54,6 +54,11 @@ final class OperatorConfig
     public const MENSA_URL = 'APP_CONNECT_MENSA_URL';
     public const STATISTICS_RETENTION_DAYS = 'APP_CONNECT_STATISTICS_RETENTION_DAYS';
     public const MAX_CONNECTION_DAYS = 'APP_CONNECT_MAX_CONNECTION_DAYS';
+    public const APP_ATTESTATION = 'APP_CONNECT_APP_ATTESTATION';
+    public const APP_ATTESTATION_ANDROID_RKP_ONLY = 'APP_CONNECT_APP_ATTESTATION_ANDROID_RKP_ONLY';
+
+    /** Values of {@see self::APP_ATTESTATION}. */
+    public const ATTESTATION_MODES = ['off', 'observe', 'enforce'];
 
     /** Optional app feature id → configuration field. */
     public const FEATURE_FIELDS = [
@@ -161,6 +166,10 @@ final class OperatorConfig
                 'Tage, die die Statistik der App-Aufrufe aufbewahrt wird (Admin → System → Stud.App). 0 schaltet die Zählung aus und löscht beim nächsten Aufräumen, was gezählt wurde. Höchstens 3650.'],
             self::MAX_CONNECTION_DAYS => ['type' => 'integer', 'value' => 0, 'description' =>
                 'Höchstdauer einer App-Verbindung in Tagen, gerechnet ab dem Verbinden. Danach muss die App neu verbunden werden. 0: keine Höchstdauer. Höchstens 3650.'],
+            self::APP_ATTESTATION => ['type' => 'string', 'value' => 'off', 'description' =>
+                'Nachweis der echten Stud.App: off (aus), observe (prüfen und zählen, nichts ablehnen) oder enforce (ohne gültigen Nachweis keine Verbindung). Vor enforce einige Wochen observe und die Statistik ansehen.'],
+            self::APP_ATTESTATION_ANDROID_RKP_ONLY => ['type' => 'boolean', 'value' => false, 'description' =>
+                'Android nur mit Schlüsseln aus der Fernbereitstellung von Google (RKP) zulassen. Lehnt viele ältere Geräte ab; erst einschalten, wenn die Statistik kaum Werksketten zeigt.'],
         ];
     }
 
@@ -194,6 +203,13 @@ final class OperatorConfig
             $ids[] = (int) $m[1];
         }
         return array_values(array_unique($ids));
+    }
+
+    /** The attestation mode of a configured value; anything unknown counts as off. */
+    public static function attestationMode(mixed $value): string
+    {
+        $mode = is_string($value) ? strtolower(trim($value)) : '';
+        return in_array($mode, self::ATTESTATION_MODES, true) ? $mode : 'off';
     }
 
     public static function isHttpsUrl(mixed $value): bool

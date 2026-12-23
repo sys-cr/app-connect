@@ -22,6 +22,12 @@ namespace AppConnect\Devices;
  * @property int         $bound_at
  * @property int         $paired_at
  * @property int|null    $revoked_at
+ * @property string|null $attest_format     apple-appattest | android-key, with an attested key
+ * @property string|null $attest_key_id     App Attest key id
+ * @property string|null $attest_public_key base64 of the DER SubjectPublicKeyInfo
+ * @property int|null    $attest_counter    highest App Attest counter seen
+ * @property string|null $attest_chain      apple | rkp | factory
+ * @property int|null    $attested_at
  */
 final class DeviceRecord extends \SimpleORMap
 {

@@ -49,6 +49,9 @@ final class DiscoveryBuilder
      */
     public const LOGO_ROUTE = 'app-connect/logo';
 
+    /** Route below `jsonapi.php/v1/` for the challenge of an app attestation, announced while attestation is on. */
+    public const ATTESTATION_CHALLENGE_ROUTE = 'app-connect/attestation/challenge';
+
     private const LINK_TYPES = ['campusManagement', 'homepage', 'mensa', 'library', 'itHelp', 'privacyPolicy', 'other'];
 
     /**
@@ -75,6 +78,14 @@ final class DiscoveryBuilder
         $payload['features'] = $this->featuresBlock($settings, $instance, isset($links['mensa']));
         if ($settings->isPairingEnabled()) {
             $payload['pairing'] = ['version' => 1];
+        }
+        $attestation = $settings->attestationMode();
+        if ($attestation !== 'off') {
+            $payload['attestation'] = [
+                'version' => 1,
+                'mode' => $attestation,
+                'challengeEndpoint' => $base . '/jsonapi.php/v1/' . self::ATTESTATION_CHALLENGE_ROUTE,
+            ];
         }
         $optional = [
             'branding' => $this->brandingBlock($settings, $instance),

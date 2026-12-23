@@ -74,6 +74,17 @@
       "required": ["version"],
       "properties": { "version": { "const": 1 } }
     },
+    "attestation": {
+      "description": "App attestation of the instance (attestation.md); absent while it is off.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "mode", "challengeEndpoint"],
+      "properties": {
+        "version": { "const": 1 },
+        "mode": { "enum": ["observe", "enforce"] },
+        "challengeEndpoint": { "$ref": "#/$defs/instanceUrl" }
+      }
+    },
     "branding": {
       "type": "object",
       "additionalProperties": false,

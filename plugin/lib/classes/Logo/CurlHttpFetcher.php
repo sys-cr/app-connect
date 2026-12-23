@@ -20,9 +20,14 @@ final class CurlHttpFetcher implements HttpFetcher
 {
     public const TIMEOUT_SECONDS = 5;
 
-    /** @param string|null $proxy host:port of the core's HTTP_PROXY, null for a direct connection */
-    public function __construct(private readonly ?string $proxy = null)
-    {
+    /**
+     * @param string|null $proxy  host:port of the core's HTTP_PROXY, null for a direct connection
+     * @param string      $accept the Accept header: pictures for the logo, JSON for the revocation list
+     */
+    public function __construct(
+        private readonly ?string $proxy = null,
+        private readonly string $accept = 'image/png, image/jpeg, image/webp'
+    ) {
     }
 
     public function get(string $url, string $address, int $maxBytes): HttpReply
@@ -50,7 +55,7 @@ final class CurlHttpFetcher implements HttpFetcher
             CURLOPT_RESOLVE => [$host . ':' . $port . ':' . $pinned],
             CURLOPT_CONNECT_TO => [$host . ':' . $port . ':' . $pinned . ':' . $port],
             CURLOPT_USERAGENT => 'app-connect (Stud.IP plugin)',
-            CURLOPT_HTTPHEADER => ['Accept: image/png, image/jpeg, image/webp'],
+            CURLOPT_HTTPHEADER => ['Accept: ' . $this->accept],
             CURLOPT_HEADERFUNCTION => static function ($handle, string $line) use (&$location): int {
                 if (stripos($line, 'Location:') === 0) {
                     $location = trim(substr($line, strlen('Location:')));

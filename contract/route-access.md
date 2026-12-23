@@ -18,6 +18,7 @@ an operator switch answer `404` with their own code while it is off:
 | `GET course-dates/places` | `APP_CONNECT_FEATURE_EVENT_PLACES` | `app-connect-feature-off` |
 | `GET`/`DELETE me/ical-key` | `APP_CONNECT_FEATURE_ICAL_KEY` | `app-connect-ical-key-disabled` |
 | `POST web-login` | `APP_CONNECT_FEATURE_WEB_LOGIN` | `app-connect-web-login-disabled` |
+| `POST attestation/challenge` | `APP_CONNECT_APP_ATTESTATION` (`off`) | `app-connect-attestation-off` |
 
 The codes differ for historical reasons and stay as they are: both apps read
 them. A new switch uses `app-connect-feature-off`.
@@ -28,6 +29,7 @@ them. A new switch uses `app-connect-feature-off`.
 |---|---|---|
 | `GET discovery`, `GET logo` | none | public facts of the instance |
 | `POST token`, `POST revoke` | none, the app's `client_id` | OAuth2 endpoints of a public client (RFC 6749, RFC 7009) |
+| `POST attestation/challenge` | none, rate-limited | an app asks for it before it has tokens ([attestation.md](attestation.md)) |
 | `POST devices` | OAuth2 token of the app client | binds the token's lineage to a device; no other credential has one. A browser sign-in must do this with its first access token: a sign-in without a device cannot be refreshed |
 | `GET`/`DELETE me/ical-key` | OAuth2 token of the app client | the key gives lasting access to the calendar, beyond the token; a third-party token must not turn into it |
 | `POST web-login` | OAuth2 token of the app client | the link becomes a web session; nothing but an app connection may turn into one ([web-login.md](web-login.md)) |

@@ -19,7 +19,117 @@ calls neither Apple nor Google; the cron job only fetches Google's public
 revocation list. Once attested, the key is bound to the device, and every
 token refresh is signed with it.
 
-<!-- attestation-protocol -->
+## Modes
+
+The operator chooses per instance (`APP_CONNECT_APP_ATTESTATION`):
+
+| Mode | Discovery | Checks |
+|---|---|---|
+| `off` (default) | no `attestation` block | none; the fields below are ignored, nothing is counted |
+| `observe` | `"mode": "observe"` | checked and counted, never refused; valid keys are bound to the device |
+| `enforce` | `"mode": "enforce"` | pairing, code exchange and refresh only with a valid proof |
+
+`APP_CONNECT_APP_ATTESTATION_ANDROID_RKP_ONLY` (default off) refuses Android
+keys from the factory (see Checks).
+
+## Discovery
+
+```json
+"attestation": {
+  "version": 1,
+  "mode": "observe",
+  "challengeEndpoint": "https://studip.example.org/jsonapi.php/v1/app-connect/attestation/challenge"
+}
+```
+
+Without the block an app sends no attestation, so an instance on `off` makes
+no app talk to Apple for it. An app ignores the block when `mode` is unknown
+or `challengeEndpoint` is on another origin than the instance (test vectors
+`discovery/attestation-*.json`).
+
+## Challenge
+
+`POST /jsonapi.php/v1/app-connect/attestation/challenge`, without sign-in
+and without a body. Answer `201`, `Cache-Control: no-store`:
+
+```json
+{"challenge": "<base64url of 32 random bytes>", "expiresIn": 300}
+```
+
+The challenge is valid for 300 seconds and once; the plugin keeps only its
+SHA-256. Errors: `404 app-connect-disabled`, `404 app-connect-attestation-off`,
+`429 app-connect-too-many-requests` with `Retry-After` (30 per address in
+10 minutes, 3000 per minute for the instance). An app fetches a new
+challenge for every attestation.
+
+## Pairing and code exchange
+
+Extra form fields at the token endpoint with
+`grant_type=urn:studip:app-connect:pairing` and `authorization_code`:
+
+| Field | iOS | Android |
+|---|---|---|
+| `attestation_format` | `apple-appattest` | `android-key` |
+| `attestation_challenge` | the challenge as received | the challenge as received |
+| `attestation` | see Encodings | see Encodings |
+| `attestation_key_id` | the key id of `generateKey` | not sent |
+
+The code exchange also takes the device fields of the pairing: `device_id`,
+`device_name`, `platform`. With them the plugin connects the device at the
+exchange, with its key; the app's following `POST devices` answers `409
+app-connect-already-registered`, which the apps take as success. Without them
+the exchange works as before, and the attested key waits for `POST devices`
+(at most as long as the access token lives).
+
+A refused attestation leaves the pairing code or the authorization code
+unused; a refused pairing counts as a failed attempt for the rate limit.
+
+## Refresh
+
+Extra form fields with `grant_type=refresh_token`, once the device has a key:
+
+| Field | Content |
+|---|---|
+| `device_proof_format` | `apple-appattest` or `android-key`, as attested |
+| `device_proof_time` | Unix seconds |
+| `device_proof` | see Encodings |
+
+The time may be off by 300 seconds at most. The refresh token is single-use
+anyway; App Attest counters must rise as well.
+
+A device without a key (connected before, or under `off`) may add one under
+`observe`: instead of `device_proof*` the refresh carries the fields of an
+attestation (with a new challenge). Under `enforce` such a device cannot
+refresh and must connect again.
+
+## Errors
+
+OAuth2 errors of their own (RFC 6749 § 5.2 allows extension codes), HTTP 400:
+
+| `error` | Meaning | The app shows |
+|---|---|---|
+| `app_connect_attestation_required` | `enforce`, no proof | "Bitte aktualisieren Sie die Stud.App." / "Please update Stud.App." |
+| `app_connect_attestation_invalid` | proof invalid, revoked, outdated or of another app | "Diese App oder dieses Gerät kann sich nicht als Stud.App ausweisen." / "This app or device cannot prove that it is Stud.App." |
+
+`error_description` names no detail of the check. Older apps take an unknown
+error as a general failure; at a refresh their session ends, which is the
+point of `enforce`.
+
+## Counting
+
+Every check is counted in the request statistics, anonymously, as method
+`CHECK` and label `/app-connect/attestation/<point>/<result>/<chain>` with
+the platform: point `pairing`, `code` or `refresh`, result `valid`,
+`missing`, `invalid`, `revoked` or `outdated`, chain `apple`, `rkp`,
+`factory` or `none`. Android's verified boot state is a row of its own,
+`/app-connect/attestation/boot/<state>`. No person, no device, no key.
+
+## Stored data
+
+Per device: format, key id (iOS), public key, App Attest counter, kind of
+chain and time of the attestation, deleted with the device and named in the
+data export. Challenges: only their hash, until they expire. Keys waiting for
+`POST devices`: until the access token expires.
 
 ## Encodings
 

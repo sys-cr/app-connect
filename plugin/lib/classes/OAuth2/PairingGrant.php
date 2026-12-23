@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace AppConnect\OAuth2;
 
+use AppConnect\Attestation\AttestationPolicy;
+use AppConnect\Attestation\AttestationRefused;
 use AppConnect\Connect\PairingCode;
 use AppConnect\Devices\DeviceInput;
 use AppConnect\Devices\DeviceRecord;
@@ -45,7 +47,8 @@ final class PairingGrant extends AbstractGrant
         private readonly DeviceService $devices,
         private readonly RateLimiter $limiter,
         private readonly string $clientAddress,
-        ?\Closure $onConnected = null
+        ?\Closure $onConnected = null,
+        private readonly ?AttestationPolicy $attestation = null
     ) {
         $this->setRefreshTokenRepository($refreshTokenRepository);
         $this->setRefreshTokenTTL(new DateInterval('P1M'));
@@ -84,6 +87,14 @@ final class PairingGrant extends AbstractGrant
         if ($device === null) {
             throw OAuthServerException::invalidRequest('device_id', 'device_id, device_name and platform are required');
         }
+        // Checked before the code is redeemed: a refused attestation leaves
+        // the code unused and counts as a failed attempt.
+        try {
+            $key = $this->attestation?->attest(AttestationPolicy::POINT_PAIRING, (array) $request->getParsedBody());
+        } catch (AttestationRefused $refused) {
+            $this->limiter->record($this->clientAddress);
+            throw AttestationError::from($refused);
+        }
         $code = PairingCode::normalize((string) $this->getRequestParameter('code', $request, ''));
 
         $db = \DBManager::get();
@@ -110,7 +121,8 @@ final class PairingGrant extends AbstractGrant
                 $device,
                 DeviceService::VIA_PAIRING,
                 (string) $accessToken->getIdentifier(),
-                $refreshToken !== null ? (string) $refreshToken->getIdentifier() : null
+                $refreshToken !== null ? (string) $refreshToken->getIdentifier() : null,
+                $key
             );
             $db->commit();
         } catch (Throwable $exception) {

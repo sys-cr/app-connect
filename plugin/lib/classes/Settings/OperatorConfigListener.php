@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace AppConnect\Settings;
 
+use AppConnect\Attestation\AttestationFailure;
+use AppConnect\Attestation\RevocationStore;
 use AppConnect\Audit\EventLog;
 use AppConnect\Connect\ConnectLink;
 use AppConnect\Connect\Disclaimer;
@@ -45,8 +47,15 @@ final class OperatorConfigListener
             in_array((string) ($change['new_value'] ?? ''), ['1', 'true'], true) ? $this->switchedOn() : $this->switchedOff();
             return;
         }
-        EventLog::record(EventLog::SETTINGS_CHANGE, $field);
         $value = trim((string) ($change['new_value'] ?? ''));
+        // The attestation mode changes who may connect, so its entry names the new value.
+        EventLog::record(
+            EventLog::SETTINGS_CHANGE,
+            $field === OperatorConfig::APP_ATTESTATION ? $field . '=' . OperatorConfig::attestationMode($value) : $field
+        );
+        if ($field === OperatorConfig::APP_ATTESTATION && OperatorConfig::attestationMode($value) !== 'off') {
+            $this->attestationOn();
+        }
         if ($field === OperatorConfig::LOGO_URL) {
             $this->logoChanged($value);
         }
@@ -120,10 +129,33 @@ final class OperatorConfigListener
                 => Translation::text('Die Farbe muss die Form #RRGGBB haben.'),
             $field === OperatorConfig::MENSA_OPENMENSA_IDS && OperatorConfig::canteenIds($value) === null
                 => Translation::text('Erwartet werden OpenMensa-IDs (Zahlen), durch Komma getrennt.'),
+            $field === OperatorConfig::APP_ATTESTATION && !in_array(strtolower($value), OperatorConfig::ATTESTATION_MODES, true)
+                => Translation::text('Erlaubt sind off, observe und enforce; bis dahin gilt off.'),
             in_array($field, [OperatorConfig::DISCLAIMER, OperatorConfig::DISCLAIMER_EN], true) && !Disclaimer::fits($value)
                 => sprintf(Translation::text('Der Text darf höchstens %u Zeichen lang sein.'), Disclaimer::MAX_LENGTH),
             default => null,
         };
+    }
+
+    /**
+     * Fetches Google's revocation list at once when attestation is switched
+     * on, so Android devices with a factory key are not counted as
+     * "outdated" until the cron job runs.
+     */
+    private function attestationOn(): void
+    {
+        $settings = Runtime::settings();
+        $store = new RevocationStore($settings);
+        if ($store->load()?->isFresh(time())) {
+            return;
+        }
+        try {
+            $store->save(Runtime::revocationFetch()->fetch(time()));
+        } catch (AttestationFailure) {
+            \PageLayout::postWarning(htmlReady(Translation::text(
+                'Die Sperrliste von Google für Android-Schlüssel ließ sich nicht laden. Der Cronjob „app-connect: Aufräumen“ versucht es erneut; bis dahin gelten Android-Geräte mit Werksschlüssel als nicht prüfbar.'
+            )));
+        }
     }
 
     /** An English notice without a German one is shown nowhere. */
