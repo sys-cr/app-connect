@@ -48,4 +48,14 @@ final class Limits
     {
         return new self('revocations', 300, 600, 1200, 60);
     }
+
+    /**
+     * Attestation challenges: 30 per address in 10 minutes, 3000 per minute
+     * overall. An app needs one per pairing, sign-in or added key; the
+     * limits only keep the table of challenges small.
+     */
+    public static function attestationChallenges(): self
+    {
+        return new self('attestation-challenges', 30, 600, 3000, 60);
+    }
 }

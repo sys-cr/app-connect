@@ -44,7 +44,7 @@ final class RouteAccessTest extends TestCase
     public function testTheContractNamesEveryRoute(): void
     {
         $contract = (string) file_get_contents(__DIR__ . '/../../../contract/route-access.md');
-        foreach (['discovery', 'logo', 'token', 'revoke', 'devices', 'me/ical-key', 'web-login', 'user-events', 'course-dates/places', 'user-language'] as $route) {
+        foreach (['discovery', 'logo', 'token', 'revoke', 'devices', 'me/ical-key', 'web-login', 'user-events', 'course-dates/places', 'user-language', 'attestation/challenge'] as $route) {
             self::assertStringContainsString(' ' . $route . '`', $contract, $route);
         }
     }

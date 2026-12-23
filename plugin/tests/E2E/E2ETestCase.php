@@ -18,6 +18,9 @@ use PHPUnit\Framework\TestCase;
  */
 abstract class E2ETestCase extends TestCase
 {
+    /** @var array{0: string, 1: array<string, string>}|null the last code exchange: endpoint and fields */
+    protected static ?array $lastExchange = null;
+
     /** The base path of the second address of the instance. */
     protected const BELOW = '/studip';
 
@@ -268,24 +271,38 @@ abstract class E2ETestCase extends TestCase
         self::assertSame(303, $signedIn->status, $signedIn->body);
     }
 
-    /** The authorization code flow with PKCE as the app runs it, up to the answer of the token endpoint. */
-    protected static function browserSignIn(string $cookieJar): Response
+    /**
+     * The authorization code flow with PKCE as the app runs it, up to the
+     * answer of the token endpoint; $extra goes into the code exchange.
+     *
+     * @param array<string, string> $extra
+     */
+    protected static function browserSignIn(string $cookieJar, array $extra = []): Response
     {
         $oauth = self::discovery()['oauth2'];
         return self::authorizationCode(
             $cookieJar,
             (string) $oauth['clientId'],
             (string) ($oauth['redirectUri'] ?? $oauth['redirectUris'][0]),
-            (string) $oauth['tokenEndpoint']
+            (string) $oauth['tokenEndpoint'],
+            $extra
         );
     }
 
     /**
      * The authorization code flow with PKCE for any client of the core, with
-     * the web session in $cookieJar, up to the answer of $tokenEndpoint.
+     * the web session in $cookieJar, up to the answer of $tokenEndpoint. The
+     * code exchange is kept in {@see self::$lastExchange}, to send it again.
+     *
+     * @param array<string, string> $extra more fields of the code exchange
      */
-    protected static function authorizationCode(string $cookieJar, string $clientId, string $redirect, string $tokenEndpoint): Response
-    {
+    protected static function authorizationCode(
+        string $cookieJar,
+        string $clientId,
+        string $redirect,
+        string $tokenEndpoint,
+        array $extra = []
+    ): Response {
         $verifier = bin2hex(random_bytes(32));
         $address = (string) self::discovery()['oauth2']['authorizationEndpoint'] . '?' . http_build_query([
             'response_type' => 'code',
@@ -306,12 +323,13 @@ abstract class E2ETestCase extends TestCase
         ], [], $cookieJar);
         self::assertSame(302, $approved->status, $approved->body);
         parse_str((string) parse_url((string) $approved->header('Location'), PHP_URL_QUERY), $answer);
-        return self::request('POST', $tokenEndpoint, [
+        self::$lastExchange = [$tokenEndpoint, [
             'grant_type' => 'authorization_code',
             'client_id' => $clientId,
             'redirect_uri' => $redirect,
             'code' => (string) ($answer['code'] ?? ''),
             'code_verifier' => $verifier,
-        ]);
+        ] + $extra];
+        return self::request('POST', $tokenEndpoint, self::$lastExchange[1]);
     }
 }

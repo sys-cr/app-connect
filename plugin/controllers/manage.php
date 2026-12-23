@@ -6,6 +6,7 @@
 declare(strict_types=1);
 
 use AppConnect\Account\AppBlockList;
+use AppConnect\Attestation\RevocationStore;
 use AppConnect\Attribution;
 use AppConnect\Devices\DeviceRetention;
 use AppConnect\Help;
@@ -77,6 +78,12 @@ class ManageController extends PluginController
         $this->newly_incomplete = $this->days > DeviceRetention::COMPLETE_DAYS;
         $this->total = array_sum(array_column($this->routes, 'calls'));
         $this->failed = array_sum(array_column($this->routes, 'errors'));
+        $this->attestations = $store->attestations($from);
+        $settings = Runtime::settings();
+        $this->attestation_mode = $settings->attestationMode();
+        $this->revocation_age = $this->attestation_mode !== 'off'
+            ? (new RevocationStore($settings))->load()?->ageDays(time())
+            : null;
 
         if ($this->periods !== []) {
             $select = new SelectWidget($this->_('Zeitraum'), $this->url_for('manage/statistics'), 'days');

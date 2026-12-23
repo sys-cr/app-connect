@@ -1,5 +1,5 @@
 {
-  "description": "Discovery responses as the apps receive them from https://studip.example.org. 'app' is the verdict the apps must reach: valid (use the instance), invalid (refuse it, e.g. endpoints on another host (the revocation endpoint as well), another redirect URI, PKCE other than S256, no token endpoint) or updateRequired (payloadVersion newer than the app understands); 'schemaValid' says whether the plugin schema accepts it – the plugin never emits a schema-invalid response.",
+  "description": "Discovery responses as the apps receive them from https://studip.example.org. 'app' is the verdict the apps must reach: valid (use the instance), invalid (refuse it, e.g. endpoints on another host (the revocation endpoint as well), another redirect URI, PKCE other than S256, no token endpoint) or updateRequired (payloadVersion newer than the app understands); 'schemaValid' says whether the plugin schema accepts it – the plugin never emits a schema-invalid response. 'attestation' is what the apps make of the attestation block: observe or enforce (send attestations), or ignored (no attestation: unknown mode, or a challenge endpoint on another host).",
   "host": "studip.example.org",
   "cases": [
     {
@@ -56,6 +56,30 @@
       "file": "missing-token-endpoint.json",
       "app": "invalid",
       "schemaValid": false
+    },
+    {
+      "file": "attestation-observe.json",
+      "app": "valid",
+      "schemaValid": true,
+      "attestation": "observe"
+    },
+    {
+      "file": "attestation-enforce.json",
+      "app": "valid",
+      "schemaValid": true,
+      "attestation": "enforce"
+    },
+    {
+      "file": "attestation-unknown-mode.json",
+      "app": "valid",
+      "schemaValid": false,
+      "attestation": "ignored"
+    },
+    {
+      "file": "attestation-cross-host-challenge.json",
+      "app": "valid",
+      "schemaValid": true,
+      "attestation": "ignored"
     }
   ]
 }

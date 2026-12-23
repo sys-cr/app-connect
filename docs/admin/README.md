@@ -84,6 +84,8 @@ Schlüssel anlegen lassen, siehe [Fehlerbehebung](#fehlerbehebung).
    | `APP_CONNECT_FEATURE_USER_EVENTS` | Kalender der Person in einem Abruf mit den Farben der Veranstaltungen (ab Werk an); aus setzt die App ihn aus den Routen des Kerns zusammen |
    | `APP_CONNECT_STATISTICS_RETENTION_DAYS` | Tage, die Statistik und Fehler-Log der App-Aufrufe aufbewahrt werden (ab Werk 90, höchstens 3650); 0 schaltet beides aus, siehe [Statistik und Sperren](#statistik-und-sperren) |
    | `APP_CONNECT_MAX_CONNECTION_DAYS` | Höchstdauer einer App-Verbindung in Tagen ab dem Verbinden (ab Werk 0: keine); danach muss die App neu verbunden werden |
+   | `APP_CONNECT_APP_ATTESTATION` | Nachweis der echten Stud.App: `off` (ab Werk), `observe` oder `enforce`, siehe [App-Nachweis](#app-nachweis) |
+   | `APP_CONNECT_APP_ATTESTATION_ANDROID_RKP_ONLY` | unter Android nur Schlüssel aus der Fernbereitstellung von Google (ab Werk aus), siehe [App-Nachweis](#app-nachweis) |
 
    Adressen müssen mit `https://` beginnen, die Support-Adresse muss eine E-Mail-Adresse
    sein, die Farbe `#RRGGBB` und die OpenMensa-IDs Zahlen. Der Editor des Kerns nimmt alles
@@ -254,6 +256,66 @@ zurücksetzt, damit bestehende Abos weiterlaufen. Ausgeschaltet
 (`APP_CONNECT_FEATURE_ICAL_KEY`) bleibt der Weg über die Kalender-Seite im Browser.
 Einzelheiten: [`contract/ical-key.md`](../../contract/ical-key.md).
 
+## App-Nachweis
+
+Die Client-ID der App ist öffentlich, und die Stud.App ist freie Software. Eine nachgebaute
+App kann sich deshalb mit derselben Client-ID als Stud.App ausgeben: Gibt ihr eine Person
+den QR-Code oder stimmt im Browser zu, bekäme sie Tokens. Der App-Nachweis schließt das:
+Die App weist bei der Kopplung, bei der Anmeldung im Browser und bei jeder Erneuerung nach,
+dass sie die von Apple und Google signierte Stud.App auf einem echten Gerät ist.
+
+- **iOS:** App Attest. Die App erzeugt einen Schlüssel in der Secure Enclave und lässt ihn
+  einmal von Apple bestätigen.
+- **Android:** Key Attestation. Das Gerät bestätigt den Schlüssel selbst, mit einer
+  Zertifikatskette bis zu Google.
+
+Das Plugin prüft beides selbst, gegen die mitgelieferten Wurzelzertifikate von Apple und
+Google. Es ruft weder Apple noch Google an und braucht kein Konto, keinen Schlüssel und
+keinen zentralen Dienst. Einziger Abruf: Der Cronjob „app-connect: Aufräumen“ lädt die
+öffentliche Sperrliste von Google für Android-Schlüssel
+(`https://android.googleapis.com/attestation/status`), ohne Daten zu Personen oder Geräten,
+über den Proxy aus `HTTP_PROXY`. Der geprüfte öffentliche Schlüssel wird am Gerät
+gespeichert; jede Erneuerung ist damit unterschrieben, ein kopierter Refresh-Token allein
+reicht dann nicht mehr. Einzelheiten:
+[`contract/attestation.md`](../../contract/attestation.md).
+
+**Betriebsarten** (`APP_CONNECT_APP_ATTESTATION`):
+
+| Wert | Wirkung |
+|---|---|
+| `off` (ab Werk) | wie bisher: kein Nachweis, nichts gezählt, die Discovery kündigt nichts an |
+| `observe` | Nachweise werden geprüft und unter Admin → System → Stud.App → Statistik gezählt, abgelehnt wird nichts. Gültige Schlüssel werden an die Geräte gebunden; schon verbundene Geräte reichen ihren Schlüssel bei der nächsten Erneuerung nach |
+| `enforce` | Kopplung, Anmeldung im Browser und Erneuerung nur mit gültigem Nachweis |
+
+**Empfehlung:** erst mindestens vier Wochen `observe` und die Tabelle „App-Nachweis“ der
+Statistik ansehen. Bei `enforce` werden abgelehnt:
+
+- App-Versionen ohne Nachweis: Kopplung und Anmeldung mit `app_connect_attestation_required`
+  („Bitte aktualisieren Sie die Stud.App.“), schon verbundene Geräte bei der nächsten
+  Erneuerung, wenn sie unter `observe` keinen Schlüssel nachgereicht haben. Sie müssen sich
+  neu verbinden;
+- eigene Builds und Builds aus anderen Quellen, etwa F-Droid, weil sie anders signiert sind,
+  sowie Entwicklungs-Builds: `app_connect_attestation_invalid` („Diese App oder dieses Gerät
+  kann sich nicht als Stud.App ausweisen.“);
+- Geräte ohne passende Sicherheits-Hardware und Android-Schlüssel, die Google gesperrt hat.
+
+Geräte mit entsperrtem Bootloader werden zugelassen und nur gezählt
+(`/app-connect/attestation/boot/…`). Custom-ROMs und gerootete Geräte deckt der Nachweis
+nicht eigens ab; wer das eigene Gerät manipuliert, kann sich selbst täuschen.
+
+**Android-Strenge:** Ältere Android-Geräte haben einen Schlüssel aus dem Werk; neuere
+bekommen ihn aus der Fernbereitstellung von Google (RKP), mit Zertifikaten, die höchstens
+zwei Monate gelten. Werksschlüssel sind von einzelnen Modellen öffentlich geworden. Das
+Plugin nimmt beide an, Werksschlüssel aber nur mit einer Sperrliste, die höchstens sieben
+Tage alt ist; sonst zählt der Nachweis als `outdated` und wird bei `enforce` abgelehnt. Die
+Statistikseite warnt dann. `APP_CONNECT_APP_ATTESTATION_ANDROID_RKP_ONLY` lässt nur
+RKP-Schlüssel zu. Das lehnt auch viele echte, ältere Geräte ab; erst einschalten, wenn die
+Statistik kaum noch Werksketten (`factory`) zeigt.
+
+**Statistik:** Die Tabelle „App-Nachweis“ zählt je Prüfstelle (`pairing`, `code`,
+`refresh`), Ergebnis (`valid`, `missing`, `invalid`, `revoked`, `outdated`), Art der Kette
+(`apple`, `rkp`, `factory`, `none`) und Plattform, anonym.
+
 ## Statistik und Sperren
 
 Unter Admin → System → **Stud.App** findet root drei Seiten. Fehlen die OAuth2-Schlüssel
@@ -372,7 +434,8 @@ OAuth2-Fehlern (`invalid_grant`, `invalid_client`, …) nach RFC 6749. Jede Rout
 |---|---|---|
 | `GET app-connect/discovery` | keine | Öffentliche Instanzdaten, mit denen die Apps starten: Name, Adressen, Client-ID und Endpunkte des OAuth2-Clients, eingeschaltete Funktionen und – falls gesetzt – Gestaltung, Links, Mensa-Quelle. Aus einer festen Feldliste; enthält nie Geheimnisse. `ETag`/`304`, 5 Minuten cachebar. Der Server hält sie eine Minute im Cache von Stud.IP; Änderungen in der Sektion „Stud.App“ und am Logo gelten sofort, andere (etwa Sprache oder Courseware) spätestens nach dieser Minute. Schema: [`contract/discovery.schema.json`](../../contract/discovery.schema.json) |
 | `GET app-connect/logo` | keine | Die Kopie des Logos (siehe [Logo](#logo)) mit dem geprüften `Content-Type`, `ETag`/`304`, einen Tag cachebar; `404 app-connect-no-logo` ohne gültige Kopie. In der Discovery als `branding.logoUrl` |
-| `POST app-connect/token` | keine (Client-ID der App) | Token-Endpunkt des App-Clients: `authorization_code` (Browser-Anmeldung mit PKCE), `refresh_token` (behält die Gerätebindung) und der Kopplungs-Grant (QR-Code, `urn:studip:app-connect:pairing`). Andere Clients werden abgewiesen. Darf das Konto die App nicht nutzen, nennt der OAuth2-Fehler in `app_connect_code` den Grund. Fehlgeschlagene Kopplungen sind begrenzt (`429 slow_down`) |
+| `POST app-connect/token` | keine (Client-ID der App) | Token-Endpunkt des App-Clients: `authorization_code` (Browser-Anmeldung mit PKCE), `refresh_token` (behält die Gerätebindung) und der Kopplungs-Grant (QR-Code, `urn:studip:app-connect:pairing`). Andere Clients werden abgewiesen. Darf das Konto die App nicht nutzen, nennt der OAuth2-Fehler in `app_connect_code` den Grund. Fehlgeschlagene Kopplungen sind begrenzt (`429 slow_down`). Mit eingeschaltetem [App-Nachweis](#app-nachweis) tragen Kopplung, Code-Tausch und Erneuerung den Nachweis; der Code-Tausch nimmt auch die Gerätedaten der Kopplung und verbindet das Gerät dann gleich |
+| `POST app-connect/attestation/challenge` | keine | Einmalige Challenge für den App-Nachweis, 300 Sekunden gültig. `201`; `404 app-connect-attestation-off`, solange er aus ist; höchstens 30 je Adresse in 10 Minuten und 3000 je Minute insgesamt (`429`, `Retry-After`). In der Discovery als `attestation.challengeEndpoint`. [`contract/attestation.md`](../../contract/attestation.md) |
 | `POST app-connect/revoke` | keine (Client-ID der App) | Widerruf nach RFC 7009 beim Abmelden in der App: `token` (Refresh- oder Access-Token) und `client_id`. Widerruft das Token, das andere Token seines Paars und das gebundene Gerät. Antwortet `200` auch für unbekannte, abgelaufene oder fremde Tokens, damit sich Tokens damit nicht prüfen lassen. Höchstens 300 Anfragen je Adresse in 10 Minuten und 1200 je Minute insgesamt (`503`, `Retry-After`). In der Discovery als `oauth2.revocationEndpoint`. [`contract/token-revocation.md`](../../contract/token-revocation.md) |
 | `POST app-connect/devices` | App-Token | Registriert das Gerät nach einer Browser-Anmeldung und schickt die Verbindungsmail. `201`; `409 app-connect-already-registered`, wenn die Anmeldung schon gebunden ist; `401`/`403` für andere Tokens. Ohne Registrierung lässt sich die Anmeldung nicht erneuern: Sie endet nach spätestens einer Stunde, und die Person bekommt die Mail „Anmeldung der App beendet“. Web-Login und Kalender-Schlüssel gibt es erst nach der Registrierung (`403 app-connect-device-required`) |
 | `GET app-connect/course-dates/places?filter[ids]=…` | App-Token | Wo bis zu 50 Termine stattfinden: gebuchte Räume mit Koordinaten (Raum, Gebäude oder Standort) und Raumfinder-Link, sonst die Freitext-Raumangabe. Termine, die die Person nicht sehen darf, fehlen. Funktion `eventPlaces`. [`contract/course-date-places.md`](../../contract/course-date-places.md) |
@@ -421,7 +484,9 @@ Ein Cronjob „app-connect: Aufräumen“ (vom Plugin angelegt und eingeschaltet
 - Tage der Statistik und Einträge des Fehler-Logs nach
   `APP_CONNECT_STATISTICS_RETENTION_DAYS` (ab Werk 90 Tage).
 
-Derselbe Job ruft das Logo neu ab (siehe [Logo](#logo)).
+Derselbe Job ruft das Logo neu ab (siehe [Logo](#logo)). Ist der App-Nachweis eingeschaltet,
+lädt er die Sperrliste von Google und löscht abgelaufene Challenges und Nachweise, die kein
+Gerät übernommen hat.
 
 Wird ein Konto gelöscht, verschwinden seine Geräte, Codes, Links und eine Sperre sofort.
 Die Personendaten von Stud.IP (Benutzerverwaltung → Aktionen → „Anzeige Personendaten“
@@ -435,7 +500,10 @@ des Ereignisprotokolls.
 | Daten | Ort | Form |
 |---|---|---|
 | Kopplungscodes | `app_connect_pairing_codes` | SHA-256-Hash, Person, Geräte-ID, Fassung des bestätigten Hinweistextes, Zeitpunkte |
-| Geräte | `app_connect_devices` | in der App gewählter Gerätename, Plattform, Art der Verbindung, IDs der OAuth2-Tokens (nicht die Tokens), Zeitpunkte |
+| Geräte | `app_connect_devices` | in der App gewählter Gerätename, Plattform, Art der Verbindung, IDs der OAuth2-Tokens (nicht die Tokens), Zeitpunkte; mit App-Nachweis der öffentliche Schlüssel der App, unter iOS seine Key-ID und sein Zähler, Art der Kette, Zeitpunkt des Nachweises; mit dem Gerät gelöscht und im Datenexport enthalten |
+| Challenges des App-Nachweises | `app_connect_attestation_challenges` | SHA-256-Hash, Ablauf (5 Minuten), Zeitpunkt der Verwendung; keine Personendaten |
+| Nachweise vor der Registrierung | `app_connect_pending_attestations` | ID des Access-Tokens, öffentlicher Schlüssel und Art der Kette, bis die App ihr Gerät registriert, höchstens eine Stunde |
+| Sperrliste von Google | `app_connect_settings` | Seriennummern gesperrter Android-Attestierungsschlüssel und Abrufzeit; keine Personendaten |
 | Links für die Anmeldung im Web | `app_connect_web_login_tickets` | SHA-256-Hash, Person, zu öffnende Seite, Verweis auf Token und Gerät, Zeitpunkte |
 | Kalender-Schlüssel | Konfiguration der Person (Kern, `IcalExport`) | wie vom Kern verwaltet; das Plugin legt ihn an oder löscht ihn, ein Zähler der neuen Schlüssel liegt eine Stunde in `app_connect_counters` |
 | Logo | `app_connect_logo` | eine Zeile: Adresse oder Kennung `upload`, Bild (PNG, JPEG oder WebP, höchstens 512 KB), SHA-256, Zeitpunkte von Abruf oder Hochladen und letztem Versuch, Grund einer Ablehnung; keine Personendaten. Gelöscht, wenn `APP_CONNECT_LOGO_URL` geleert und kein Logo hochgeladen ist, wenn root das hochgeladene Logo entfernt oder wenn das Plugin deinstalliert wird |
@@ -460,7 +528,8 @@ Ein- und Ausschalten, Anlegen oder Wiederverwenden des Clients, geänderte Einst
 Anmeldungen im Web (angefordert, angemeldet, abgelehnt), Anlegen und Zurücksetzen des
 Kalender-Schlüssels sowie Sperren und Freigeben einer Person für die App stehen im
 Ereignisprotokoll von Stud.IP (Aktionen `APPCONNECT_*`) – mit der Person, nie mit Link
-oder Schlüssel.
+oder Schlüssel. Ein Wechsel der Betriebsart des App-Nachweises nennt den neuen Wert
+(`APP_CONNECT_APP_ATTESTATION=enforce`).
 
 ## Datenschutz-Textbaustein
 
@@ -481,7 +550,7 @@ Die Anmeldung erfolgt über unsere Anmeldeseite im Browser Ihres Geräts oder ü
 QR-Code aus Ihrem Stud.IP-Profil; die App erhält kein Passwort, sondern ein Zugriffstoken,
 das auf Ihrem Gerät gespeichert wird. Melden Sie sich in der App ab, widerruft die App das
 Token bei uns. Zu jedem verbundenen Gerät speichern wir Gerätename, Plattform, Zeitpunkt der
-Verbindung und der letzten Nutzung; Sie sehen und entfernen Ihre Geräte im Profil unter
+Verbindung und der letzten Nutzung [und den öffentlichen Schlüssel der App]; Sie sehen und entfernen Ihre Geräte im Profil unter
 „Stud.App Verbindung“ und erhalten nach jeder Verbindung eine E-Mail. Die in der App
 angezeigten Inhalte werden auf Ihrem Gerät zwischengespeichert. Der Herausgeber der App
 erhält nur Nachrichten, die Sie ihm selbst schicken (siehe „Inhalte melden“).
@@ -498,6 +567,18 @@ Stud.IP-Weboberfläche, meldet ein einmaliger Link (60 Sekunden gültig) Sie dor
 an, nachdem Sie bestätigt haben. Das Anfordern und Einlösen solcher Links sowie abgelehnte
 Einlösungen halten wir mit Ihrer Kennung im Ereignisprotokoll von Stud.IP fest; diese Einträge löschen wir nach
 90 Tagen.
+
+[Wenn der App-Nachweis eingeschaltet ist:] Damit sich nur die echte Stud.App mit Ihrem
+Konto verbinden kann, weist die App bei der Verbindung und bei jeder Erneuerung des
+Zugriffs nach, dass sie unverändert vom Herausgeber stammt. Dazu erzeugt sie auf Ihrem
+Gerät einen Schlüssel in der Sicherheits-Hardware des Geräts. Zu Ihrem verbundenen Gerät
+speichern wir den öffentlichen Teil dieses Schlüssels; er wird mit dem Gerät gelöscht.
+Auf iPhones lässt die App den Schlüssel einmal von Apple bestätigen. Apple erfährt dabei,
+dass die Stud.App auf diesem Gerät einen Schlüssel erzeugt hat, aber weder Ihr Konto noch
+unsere Hochschule noch Inhalte. Auf Android-Geräten bestätigt das Gerät den Schlüssel
+selbst, ohne Verbindung zu Google. Wir übermitteln dafür keine Daten an Apple oder
+Google; wir laden lediglich regelmäßig eine öffentliche Sperrliste von Google, ohne Bezug
+zu Personen.
 
 [Wenn eine Mensa über OpenMensa eingerichtet ist:] Den Speiseplan der Mensa ruft die App
 direkt bei OpenMensa (openmensa.org) ab. Dabei erhält OpenMensa Ihre IP-Adresse und die
@@ -639,6 +720,8 @@ create the keys first, see [Troubleshooting](#troubleshooting).
    | `APP_CONNECT_FEATURE_USER_EVENTS` | the person's calendar in one call with the course colours (on by default); when off, the app builds it from the core routes |
    | `APP_CONNECT_STATISTICS_RETENTION_DAYS` | days the statistics and the error log of the app's requests are kept (90 by default, at most 3650); 0 switches both off, see [Statistics and blocking](#statistics-and-blocking) |
    | `APP_CONNECT_MAX_CONNECTION_DAYS` | maximum age of an app connection in days from connecting (0 by default: none); after that the app has to be connected anew |
+   | `APP_CONNECT_APP_ATTESTATION` | proof of the genuine Stud.App: `off` (default), `observe` or `enforce`, see [App check](#app-check) |
+   | `APP_CONNECT_APP_ATTESTATION_ANDROID_RKP_ONLY` | on Android only keys from Google's remote provisioning (off by default), see [App check](#app-check) |
 
    Addresses must start with `https://`, the support address must be an e-mail address,
    the colour `#RRGGBB` and the OpenMensa ids numbers; the core editor accepts anything, so
@@ -803,6 +886,63 @@ Switched off
 (`APP_CONNECT_FEATURE_ICAL_KEY`), the way through the calendar page in the browser remains.
 Details: [`contract/ical-key.md`](../../contract/ical-key.md).
 
+### App check
+
+The app's client id is public, and Stud.App is free software. A copied app can therefore
+pass itself off as Stud.App with the same client id: once a person gives it the QR code or
+approves it in the browser, it would get tokens. The app check closes this: at pairing, at
+the browser sign-in and at every refresh the app proves that it is Stud.App as Apple and
+Google sign it, on a real device.
+
+- **iOS:** App Attest. The app creates a key in the Secure Enclave and has Apple confirm it
+  once.
+- **Android:** Key Attestation. The device confirms the key itself, with a certificate
+  chain up to Google.
+
+The plugin checks both itself, against Apple's and Google's root certificates it ships. It
+calls neither Apple nor Google and needs no account, no key and no central service. The
+only fetch: the cron job "app-connect: cleanup" downloads Google's public revocation list
+for Android keys (`https://android.googleapis.com/attestation/status`), without any data on
+persons or devices, through the proxy in `HTTP_PROXY`. The verified public key is stored
+with the device; every refresh is signed with it, so a copied refresh token alone is no
+longer enough. Details: [`contract/attestation.md`](../../contract/attestation.md).
+
+**Modes** (`APP_CONNECT_APP_ATTESTATION`):
+
+| Value | Effect |
+|---|---|
+| `off` (default) | as before: no check, nothing counted, the discovery announces nothing |
+| `observe` | attestations are checked and counted under Admin → System → Stud.App → Statistics, nothing is refused. Valid keys are bound to the devices; devices connected before add their key at their next refresh |
+| `enforce` | pairing, browser sign-in and refresh only with a valid attestation |
+
+**Recommendation:** run `observe` for at least four weeks and look at the table "App check"
+of the statistics first. Under `enforce` these are refused:
+
+- app versions without the check: pairing and sign-in with `app_connect_attestation_required`
+  ("Please update Stud.App."), devices connected before at their next refresh unless they
+  added a key under `observe`. They have to connect anew;
+- own builds and builds from other sources, such as F-Droid, since they are signed
+  differently, and development builds: `app_connect_attestation_invalid` ("This app or device
+  cannot prove that it is Stud.App.");
+- devices without suitable security hardware, and Android keys Google revoked.
+
+Devices with an unlocked bootloader are admitted and only counted
+(`/app-connect/attestation/boot/…`). Custom ROMs and rooted devices are not specifically
+covered; whoever manipulates their own device can fool themselves.
+
+**Strictness on Android:** older Android devices have a key from the factory; newer ones get
+theirs from Google's remote key provisioning (RKP), with certificates valid for two months
+at most. Factory keys of some models have become public. The plugin accepts both, factory
+keys only with a revocation list at most seven days old; otherwise the attestation counts
+as `outdated` and is refused under `enforce`. The statistics page warns then.
+`APP_CONNECT_APP_ATTESTATION_ANDROID_RKP_ONLY` admits RKP keys only. That refuses many
+genuine older devices as well; switch it on only once the statistics show hardly any
+factory chains (`factory`).
+
+**Statistics:** the table "App check" counts per check point (`pairing`, `code`, `refresh`),
+result (`valid`, `missing`, `invalid`, `revoked`, `outdated`), kind of chain (`apple`, `rkp`,
+`factory`, `none`) and platform, anonymously.
+
 ### Statistics and blocking
 
 Under Admin → System → **Stud.App** root finds three pages. A notice there says when the
@@ -918,7 +1058,8 @@ errors (`invalid_grant`, `invalid_client`, …) as RFC 6749 describes. Every rou
 |---|---|---|
 | `GET app-connect/discovery` | none | Public instance data the apps start with: name, addresses, OAuth2 client id and endpoints, enabled features, and – if you set them – branding, links, mensa source. Built from a fixed list of fields; never contains secrets. `ETag`/`304`, cacheable for 5 minutes. The server keeps it in the Stud.IP cache for a minute; changes in the section "Stud.App" and to the logo apply at once, others (such as language or Courseware) within that minute. Schema: [`contract/discovery.schema.json`](../../contract/discovery.schema.json) |
 | `GET app-connect/logo` | none | The copy of the logo (see [Logo](#logo-1)) with the checked `Content-Type`, `ETag`/`304`, cacheable for a day; `404 app-connect-no-logo` without a valid copy. Announced in the discovery as `branding.logoUrl` |
-| `POST app-connect/token` | none (app client id) | Token endpoint of the app client: `authorization_code` (browser sign-in with PKCE), `refresh_token` (keeps the device binding) and the pairing grant (QR code, `urn:studip:app-connect:pairing`). Other clients are refused. When the account may not use the app, the OAuth2 error names the reason in `app_connect_code`. Failed pairing attempts are rate limited (`429 slow_down`) |
+| `POST app-connect/token` | none (app client id) | Token endpoint of the app client: `authorization_code` (browser sign-in with PKCE), `refresh_token` (keeps the device binding) and the pairing grant (QR code, `urn:studip:app-connect:pairing`). Other clients are refused. When the account may not use the app, the OAuth2 error names the reason in `app_connect_code`. Failed pairing attempts are rate limited (`429 slow_down`). With the [app check](#app-check) on, pairing, code exchange and refresh carry the attestation; the code exchange also takes the device data of a pairing and then connects the device at once |
+| `POST app-connect/attestation/challenge` | none | one-time challenge for the app check, valid for 300 seconds. `201`; `404 app-connect-attestation-off` while it is off; at most 30 per address in 10 minutes and 3000 per minute overall (`429`, `Retry-After`). In the discovery as `attestation.challengeEndpoint`. [`contract/attestation.md`](../../contract/attestation.md) |
 | `POST app-connect/revoke` | none (app client id) | Revocation per RFC 7009 when someone signs out in the app: `token` (refresh or access token) and `client_id`. Revokes the token, the other token of its pair and the bound device. Answers `200` for unknown, expired or foreign tokens as well, so it cannot be used to test tokens. At most 300 requests per address in 10 minutes and 1200 per minute overall (`503`, `Retry-After`). Announced in the discovery as `oauth2.revocationEndpoint`. [`contract/token-revocation.md`](../../contract/token-revocation.md) |
 | `POST app-connect/devices` | app token | Registers the device after a browser sign-in and sends the connection mail. `201`; `409 app-connect-already-registered` when the sign-in is bound already; `401`/`403` for other tokens. Without a registration the sign-in cannot be refreshed: it ends after an hour at most, and the person gets the mail "App sign-in ended". The web login and the calendar key come only after the registration (`403 app-connect-device-required`) |
 | `GET app-connect/course-dates/places?filter[ids]=…` | app token | Where up to 50 course dates take place: booked rooms with coordinates (room, building or site) and the room finder link, else the free-text room. Dates the person may not see are left out. Feature `eventPlaces`. [`contract/course-date-places.md`](../../contract/course-date-places.md) |
@@ -965,7 +1106,9 @@ on by the plugin, daily at 03:17; Admin → System → Cronjobs) deletes
 - days of the statistics and entries of the error log after
   `APP_CONNECT_STATISTICS_RETENTION_DAYS` (90 days by default).
 
-The same job fetches the logo again (see [Logo](#logo-1)).
+The same job fetches the logo again (see [Logo](#logo-1)). With the app check on, it
+downloads Google's revocation list and deletes expired challenges and attestations no device
+took up.
 
 When an account is deleted, its devices, codes, web login links and a block are removed at
 once. The Stud.IP personal data view and export (user administration →
@@ -979,7 +1122,10 @@ after 90 days; the other entries of the plugin follow your event log settings.
 | Data | Where | Form |
 |---|---|---|
 | pairing codes | `app_connect_pairing_codes` | SHA-256 hash, person, device id, version of the confirmed notice, times |
-| devices | `app_connect_devices` | device name chosen in the app, platform, how it was connected, ids of the OAuth2 tokens (not the tokens), times |
+| devices | `app_connect_devices` | device name chosen in the app, platform, how it was connected, ids of the OAuth2 tokens (not the tokens), times; with the app check the app's public key, on iOS its key id and counter, kind of chain, time of the attestation; deleted with the device and part of the data export |
+| challenges of the app check | `app_connect_attestation_challenges` | SHA-256 hash, expiry (5 minutes), time of use; no personal data |
+| attestations before registration | `app_connect_pending_attestations` | id of the access token, public key and kind of chain until the app registers its device, one hour at most |
+| Google's revocation list | `app_connect_settings` | serial numbers of revoked Android attestation keys and time of the fetch; no personal data |
 | web login links | `app_connect_web_login_tickets` | SHA-256 hash, person, page to open, token/device reference, times |
 | calendar key | the person's configuration (core, `IcalExport`) | as the core keeps it; the plugin creates or deletes it, a count of new keys stays in `app_connect_counters` for an hour |
 | logo | `app_connect_logo` | one row: address or the marker `upload`, picture (PNG, JPEG or WebP, at most 512 KB), SHA-256, times of the fetch or upload and the last attempt, reason of a refusal; no personal data. Deleted when `APP_CONNECT_LOGO_URL` is emptied and no logo is uploaded, when root removes the uploaded logo, or when the plugin is uninstalled |
@@ -1003,7 +1149,8 @@ request and lives only in `app_connect_settings`.
 Switching on and off, creating or reusing the client, changing settings, web logins
 (requested, signed in, refused), creating or resetting the calendar key, and blocking or
 unblocking a person for the app are recorded in the Stud.IP event log (actions
-`APPCONNECT_*`) – with the person, never the link or the key.
+`APPCONNECT_*`) – with the person, never the link or the key. A change of the app check's
+mode names the new value (`APP_CONNECT_APP_ATTESTATION=enforce`).
 
 ### Privacy paragraph for your policy
 
@@ -1024,7 +1171,8 @@ content (courses, files, messages and so on) from our Stud.IP instance only. You
 our sign-in page in your device's browser or with a QR code from your Stud.IP profile; the
 app never receives your password but an access token, which is stored on your device. When
 you sign out in the app, the app revokes the token with us. For every connected device we
-store the device name, the platform, when it was connected and when it was last used; you
+store the device name, the platform, when it was connected and when it was last used [and
+the app's public key]; you
 see and remove your devices in your profile under "Stud.App Verbindung" and receive an
 e-mail after every new connection. Content shown in the app is cached on your device. The
 app's publisher receives only messages you send them yourself (see "Reporting content").
@@ -1040,6 +1188,16 @@ browser; the privacy policies of their providers apply to those pages.
 the app, a one-time link (valid for 60 seconds) signs you in there in the browser after you
 confirm. We record requesting and redeeming such links, and refused redemptions, with your
 user id in the Stud.IP event log and delete these entries after 90 days.
+
+[If the app check is switched on:] So that only the genuine Stud.App can connect to your
+account, the app proves when connecting and whenever it renews its access that it comes
+unmodified from its publisher. To do so, it creates a key in your device's security
+hardware. We store the public part of this key with your connected device; it is deleted
+together with the device. On iPhones the app has Apple confirm the key once. Apple learns
+that Stud.App created a key on this device, but neither your account nor our university
+nor any content. On Android devices the device confirms the key itself, without
+contacting Google. We do not send any data to Apple or Google for this; we only download
+a public revocation list from Google at regular intervals, unrelated to any person.
 
 [If a canteen is set up through OpenMensa:] The app fetches the canteen menu directly from
 OpenMensa (openmensa.org). OpenMensa receives your IP address and the id of the chosen

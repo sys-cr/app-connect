@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace AppConnect\Devices;
 
+use AppConnect\Attestation\DeviceKey;
+
 /**
  * Connected devices: connect, list, remove, end. Every operation is limited
  * to one user; revoking one device never touches the lineage of another.
@@ -22,15 +24,17 @@ final class DeviceService
     }
 
     /**
-     * Records a new connection. An active row of the same user and device id
-     * is revoked first, so reconnecting an installation replaces it.
+     * Records a new connection, with the key the app attested if any. An
+     * active row of the same user and device id is revoked first, so
+     * reconnecting an installation replaces it.
      */
     public function connect(
         string $userId,
         DeviceInput $device,
         string $via,
         string $accessTokenId,
-        ?string $refreshTokenId
+        ?string $refreshTokenId,
+        ?DeviceKey $key = null
     ): DeviceRecord {
         foreach ($this->activeRows($userId, $device->deviceId) as $previous) {
             // Same lock order as a refresh: device row first.
@@ -51,14 +55,15 @@ final class DeviceService
             'bound_at' => $now,
             'paired_at' => $now,
             'revoked_at' => null,
-        ]);
+        ] + ($key !== null ? $key->columns() : []));
         $row->store();
         return $row;
     }
 
     /**
      * Registration after a browser sign-in: binds the lineage of the calling
-     * access token. Returns null when that token is already bound.
+     * access token, with the key the app attested at the code exchange.
+     * Returns null when that token is already bound.
      */
     public function registerBrowserSignIn(string $userId, string $accessTokenId, DeviceInput $device): ?DeviceRecord
     {
@@ -69,7 +74,8 @@ final class DeviceService
         if ($refreshTokenId !== null && DeviceRecord::countBySQL('`refresh_token_id` = ?', [$refreshTokenId]) > 0) {
             return null;
         }
-        return $this->connect($userId, $device, self::VIA_BROWSER, $accessTokenId, $refreshTokenId);
+        $key = (new PendingAttestations())->take($accessTokenId, time());
+        return $this->connect($userId, $device, self::VIA_BROWSER, $accessTokenId, $refreshTokenId, $key);
     }
 
     /**

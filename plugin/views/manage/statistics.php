@@ -15,6 +15,9 @@
  * @var array{ios: int, android: int} $connected devices connected right now
  * @var array{ios: int, android: int} $newly devices newly paired in the period
  * @var bool $newly_incomplete the period is longer than every device row is kept
+ * @var list<array{point: string, result: string, chain: string, platform: string, calls: int}> $attestations
+ * @var string $attestation_mode off, observe or enforce
+ * @var int|null $revocation_age days since Google's revocation list was fetched, null without one
  */
 $number = static fn (int $value): string => number_format($value, 0, ',', '.');
 $reasonLabel = static fn (string $reason): string => $reason === ''
@@ -136,6 +139,43 @@ $categoryLabel = static function (int $status, string $reason) use ($_): string 
     <? endforeach ?>
     </tbody>
 </table>
+
+<? if ($attestation_mode !== 'off' || $attestations) : ?>
+    <? if ($attestation_mode !== 'off' && ($revocation_age === null || $revocation_age > \AppConnect\Attestation\RevocationList::MAX_AGE_DAYS)) : ?>
+        <?= MessageBox::warning($revocation_age === null
+            ? $_('Die Sperrliste von Google für Android-Schlüssel wurde noch nicht geladen. Bis der Cronjob „app-connect: Aufräumen“ sie lädt, gelten Android-Geräte mit Werksschlüssel als nicht prüfbar (outdated).')
+            : sprintf($_('Die Sperrliste von Google für Android-Schlüssel ist %u Tage alt. Android-Geräte mit Werksschlüssel gelten als nicht prüfbar (outdated), bis der Cronjob „app-connect: Aufräumen“ sie wieder lädt.'), $revocation_age)) ?>
+    <? endif ?>
+<table class="default">
+    <caption>
+        <?= $_('App-Nachweis') ?>
+        (<?= htmlReady(sprintf($_('Betriebsart: %s'), $attestation_mode)) ?>)
+    </caption>
+    <thead>
+        <tr>
+            <th><?= $_('Prüfstelle') ?></th>
+            <th><?= $_('Ergebnis') ?></th>
+            <th><?= $_('Kette') ?></th>
+            <th><?= $_('Plattform') ?></th>
+            <th class="actions"><?= $_('Anzahl') ?></th>
+        </tr>
+    </thead>
+    <tbody>
+    <? if (!$attestations) : ?>
+        <tr><td colspan="5"><?= $_('Im Zeitraum wurde nichts gezählt.') ?></td></tr>
+    <? endif ?>
+    <? foreach ($attestations as $row) : ?>
+        <tr>
+            <td><code><?= htmlReady($row['point']) ?></code></td>
+            <td><code><?= htmlReady($row['result']) ?></code></td>
+            <td><?= $row['chain'] === '' ? '' : '<code>' . htmlReady($row['chain']) . '</code>' ?></td>
+            <td><?= htmlReady($row['platform']) ?></td>
+            <td class="actions"><?= $number($row['calls']) ?></td>
+        </tr>
+    <? endforeach ?>
+    </tbody>
+</table>
+<? endif ?>
 
 <table class="default">
     <caption><?= $_('Aufrufe nach Status') ?></caption>
