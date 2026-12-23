@@ -32,3 +32,8 @@ parameters:
         - '#^Call to an undefined method WidgetContainer::addPlainText\(\)\.$#'
         - '#^Access to an undefined property Event::\$[a-z_]+\.$#'
         - '#^Property Studip\\OAuth2\\Models\\Client::\$revoked \(bool\) does not accept int\.$#'
+        # The core's language functions are found from scanFiles locally and
+        # in a clean Linux container, but not on the GitHub runner.
+        -
+            message: '#^Function (setTempLanguage|restoreLanguage) not found\.$#'
+            reportUnmatched: false
