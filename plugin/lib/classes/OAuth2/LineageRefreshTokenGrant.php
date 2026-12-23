@@ -8,10 +8,15 @@ declare(strict_types=1);
 namespace AppConnect\OAuth2;
 
 use AppConnect\Account\AccountGate;
+use AppConnect\AfterResponse;
 use AppConnect\Account\PrivilegedAccess;
+use AppConnect\Devices\ConnectionAge;
+use AppConnect\Devices\DeviceRecord;
 use AppConnect\Devices\DeviceService;
 use AppConnect\Devices\LineageEnded;
+use AppConnect\Devices\ReplacedTokens;
 use AppConnect\Devices\TokenLineage;
+use AppConnect\Mail\ConnectionEndedMail;
 use DateInterval;
 use League\OAuth2\Server\Entities\AccessTokenEntityInterface;
 use League\OAuth2\Server\Entities\ClientEntityInterface;
@@ -35,6 +40,12 @@ use Throwable;
  * expired, not activated, see {@see AccountGate}): the pair is revoked and
  * the device counts as removed.
  *
+ * A refresh token the device already used up that comes back after the
+ * short grace for a retry ({@see ReplacedTokens}) ends the connection, and
+ * the person gets a mail ({@see ConnectionEndedMail}). A connection older
+ * than the operator's maximum age ({@see ConnectionAge}) cannot be
+ * refreshed either; its device counts as removed.
+ *
  * Someone kept out of the app learns the reason with the refusal
  * ({@see AccountRefusal}), also when the token itself is already revoked:
  * blocking a person ends their tokens at once.
@@ -48,6 +59,10 @@ final class LineageRefreshTokenGrant extends RefreshTokenGrant
     private ?string $revokedInCore = null;
     /** @var array{0: string, 1: string}|null access and refresh token id of an account that may no longer use the app */
     private ?array $accountEnded = null;
+    /** @var array{0: string, 1: string}|null access and refresh token id of a connection past its maximum age */
+    private ?array $tooOld = null;
+    /** @var array{0: string, 1: int, 2: string}|null user, device row and device name of a connection whose used-up token came back */
+    private ?array $reused = null;
 
     public function __construct(
         RefreshTokenRepositoryInterface $refreshTokenRepository,
@@ -83,6 +98,16 @@ final class LineageRefreshTokenGrant extends RefreshTokenGrant
             if ($this->accountEnded !== null) {
                 $this->devices->revokePair($this->accountEnded[0], $this->accountEnded[1]);
             }
+            if ($this->tooOld !== null) {
+                $this->devices->revokePair($this->tooOld[0], $this->tooOld[1]);
+            }
+            if ($this->reused !== null) {
+                [$userId, $rowId, $name] = $this->reused;
+                $now = time();
+                if ($this->devices->remove($userId, $rowId)) {
+                    AfterResponse::run(static fn () => ConnectionEndedMail::send($userId, $name, $now));
+                }
+            }
             throw $exception;
         }
     }
@@ -92,6 +117,7 @@ final class LineageRefreshTokenGrant extends RefreshTokenGrant
         try {
             $data = parent::validateOldRefreshToken($request, $clientId);
         } catch (OAuthServerException $refused) {
+            $this->endOnReuse($request, (string) $clientId);
             throw AccountRefusal::explain($refused, $this->ownerOf($request, (string) $clientId));
         }
         // A normal refresh revokes both tokens, so a revoked access token with
@@ -119,11 +145,47 @@ final class LineageRefreshTokenGrant extends RefreshTokenGrant
         // refresh token again: a removal or a parallel refresh that came
         // first has revoked it by now.
         $this->boundRowId = $this->lineage->lock((string) $data['refresh_token_id']);
+        if ($this->boundRowId !== null) {
+            $device = DeviceRecord::find($this->boundRowId);
+            if ($device !== null && ConnectionAge::isOver((int) $device->paired_at, ConnectionAge::configuredDays(), time())) {
+                $this->tooOld = [(string) $data['access_token_id'], (string) $data['refresh_token_id']];
+                throw OAuthServerException::invalidRefreshToken('The connection reached its maximum age');
+            }
+        }
         return $data;
     }
 
     /** The account a genuine refresh token of $clientId belongs to, valid or not; null for anything else. */
     private function ownerOf(ServerRequestInterface $request, string $clientId): ?\User
+    {
+        $data = $this->genuinePayload($request, $clientId);
+        return $data !== null ? \User::find((string) $data['user_id']) : null;
+    }
+
+    /**
+     * Notes a refused refresh token that the device had used up already:
+     * past the grace for a retry, its connection ends once the transaction
+     * is rolled back, and the person learns of it.
+     */
+    private function endOnReuse(ServerRequestInterface $request, string $clientId): void
+    {
+        try {
+            $data = $this->genuinePayload($request, $clientId);
+            $replaced = is_string($data['refresh_token_id'] ?? null) ? (new ReplacedTokens())->find($data['refresh_token_id']) : null;
+            if ($replaced === null || !ReplacedTokens::isReuse($replaced['replaced_at'], time())) {
+                return;
+            }
+            $device = DeviceRecord::findOneBySQL('`id` = ? AND `revoked_at` IS NULL', [$replaced['device_row_id']]);
+            if ($device !== null) {
+                $this->reused = [(string) $device->user_id, (int) $device->id, (string) $device->name];
+            }
+        } catch (Throwable $exception) {
+            error_log('app-connect: reused refresh token not traced (' . get_class($exception) . ')');
+        }
+    }
+
+    /** @return array<string, mixed>|null the payload of a genuine refresh token of $clientId, valid or not */
+    private function genuinePayload(ServerRequestInterface $request, string $clientId): ?array
     {
         $token = $this->getRequestParameter('refresh_token', $request);
         if (!is_string($token)) {
@@ -137,7 +199,7 @@ final class LineageRefreshTokenGrant extends RefreshTokenGrant
         if (!is_array($data) || !is_string($data['user_id'] ?? null) || ($data['client_id'] ?? null) !== $clientId) {
             return null;
         }
-        return \User::find($data['user_id']);
+        return $data;
     }
 
     protected function issueAccessToken(

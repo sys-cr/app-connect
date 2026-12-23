@@ -117,6 +117,22 @@ final class DeviceService
         return $this->activeDevices($userId) !== [] || $this->unassignedTokens($userId) !== [];
     }
 
+    /**
+     * Ends every connection of the person: all devices, all sign-ins
+     * without one and an open pairing code. Returns the number of devices
+     * that were still connected.
+     */
+    public function endEverything(string $userId): int
+    {
+        $count = 0;
+        foreach ($this->activeDevices($userId) as $device) {
+            $count += $this->remove($userId, (int) $device->id) ? 1 : 0;
+        }
+        $this->endUnassigned($userId);
+        (new \AppConnect\Pairing\PairingService())->discard($userId);
+        return $count;
+    }
+
     /** Removes one of the user's own devices. False when it is not theirs or already removed. */
     public function remove(string $userId, int $rowId): bool
     {

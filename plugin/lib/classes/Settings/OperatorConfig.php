@@ -53,6 +53,7 @@ final class OperatorConfig
     public const MENSA_OPENMENSA_IDS = 'APP_CONNECT_MENSA_OPENMENSA_IDS';
     public const MENSA_URL = 'APP_CONNECT_MENSA_URL';
     public const STATISTICS_RETENTION_DAYS = 'APP_CONNECT_STATISTICS_RETENTION_DAYS';
+    public const MAX_CONNECTION_DAYS = 'APP_CONNECT_MAX_CONNECTION_DAYS';
 
     /** Optional app feature id → configuration field. */
     public const FEATURE_FIELDS = [
@@ -158,6 +159,8 @@ final class OperatorConfig
                 'Name der Raum-Eigenschaft der Raumverwaltung, die einen Link zum Raumfinder der Hochschule enthält (z. B. „Lageplan“). Die App zeigt nur https-Links. Leer: kein Link.'],
             self::STATISTICS_RETENTION_DAYS => ['type' => 'integer', 'value' => 90, 'description' =>
                 'Tage, die die Statistik der App-Aufrufe aufbewahrt wird (Admin → System → Stud.App). 0 schaltet die Zählung aus und löscht beim nächsten Aufräumen, was gezählt wurde. Höchstens 3650.'],
+            self::MAX_CONNECTION_DAYS => ['type' => 'integer', 'value' => 0, 'description' =>
+                'Höchstdauer einer App-Verbindung in Tagen, gerechnet ab dem Verbinden. Danach muss die App neu verbunden werden. 0: keine Höchstdauer. Höchstens 3650.'],
         ];
     }
 

@@ -8,6 +8,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../bootstrap.php';
 
 use AppConnect\Devices\DeviceRetention;
+use AppConnect\Devices\ReplacedTokens;
 use AppConnect\Pairing\PairingService;
 use AppConnect\RateLimit\DatabaseCounterStore;
 use AppConnect\Runtime;
@@ -51,6 +52,7 @@ class AppConnectCleanupJob extends CronJob
         (new WebLoginService(new DatabaseTicketStore()))->purge();
         DatabaseCounterStore::purge(time());
         $removed = (new DeviceRetention())->purge(time());
+        (new ReplacedTokens())->purge(time());
         $retention = UsageRetention::configured();
         $today = new DateTimeImmutable('today');
         $statistics = (new UsageStore())->purge($retention, $today);

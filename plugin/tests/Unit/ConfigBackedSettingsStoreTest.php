@@ -111,7 +111,8 @@ final class ConfigBackedSettingsStoreTest extends TestCase
                 OperatorConfig::ROOM_FINDER_PROPERTY, OperatorConfig::SUPPORT_EMAIL, OperatorConfig::DISCLAIMER,
                 OperatorConfig::DISCLAIMER_EN, OperatorConfig::LOGO_URL,
                 OperatorConfig::ACCENT_COLOR, OperatorConfig::MENSA_OPENMENSA_IDS, OperatorConfig::MENSA_URL,
-                OperatorConfig::WEB_LOGIN_PRIVILEGED, OperatorConfig::STATISTICS_RETENTION_DAYS],
+                OperatorConfig::WEB_LOGIN_PRIVILEGED, OperatorConfig::STATISTICS_RETENTION_DAYS,
+                OperatorConfig::MAX_CONNECTION_DAYS],
             array_values(OperatorConfig::LINK_FIELDS),
             array_values(OperatorConfig::STORE_FIELDS),
             array_values(OperatorConfig::FEATURE_FIELDS)

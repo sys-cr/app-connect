@@ -9,6 +9,7 @@ require_once __DIR__ . '/bootstrap.php';
 
 use AppConnect\Account\AdminUserSidebar;
 use AppConnect\Account\AppRequestGate;
+use AppConnect\Account\PasswordChange;
 use AppConnect\Account\PrivilegedAccess;
 use AppConnect\Devices\DeviceRetention;
 use AppConnect\Devices\DeviceService;
@@ -67,6 +68,10 @@ class AppConnect extends StudIPPlugin implements SystemPlugin, JsonApiPlugin, Pr
                 (new DeviceRetention())->forgetUser((string) $user->id);
             }
         });
+
+        // A new password ends every app connection of the person.
+        NotificationCenter::on('UserWillUpdate', static fn ($event, $user) => PasswordChange::willUpdate($user));
+        NotificationCenter::on('UserDidUpdate', static fn ($event, $user) => PasswordChange::didUpdate($user));
 
         // The operator settings are configuration entries of the section
         // "Stud.App" (Admin → System → Konfiguration); switching the app

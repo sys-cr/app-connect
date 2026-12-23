@@ -46,6 +46,12 @@ final class DeviceRetention
     public function forgetUser(string $userId): void
     {
         $db = \DBManager::get();
+        $db->execute(
+            'DELETE `t` FROM `app_connect_replaced_tokens` `t`
+               JOIN `app_connect_devices` `d` ON `d`.`id` = `t`.`device_row_id`
+              WHERE `d`.`user_id` = ?',
+            [$userId]
+        );
         $db->execute('DELETE FROM `app_connect_devices` WHERE `user_id` = ?', [$userId]);
         $db->execute('DELETE FROM `app_connect_pairing_codes` WHERE `user_id` = ?', [$userId]);
         \AppConnect\RateLimit\DatabaseCounterStore::forgetUser($userId);

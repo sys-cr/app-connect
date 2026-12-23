@@ -49,6 +49,9 @@ final class TokenLineage
         if ($row === null) {
             throw new LineageEnded();
         }
+        if ($row->refresh_token_id !== null && (string) $row->refresh_token_id !== '') {
+            (new ReplacedTokens())->record((string) $row->refresh_token_id, $rowId, time());
+        }
         $row->access_token_id = $accessTokenId;
         $row->refresh_token_id = $refreshTokenId;
         $row->bound_at = time();

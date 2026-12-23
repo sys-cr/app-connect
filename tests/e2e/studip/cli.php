@@ -43,6 +43,7 @@ const E2E_USERS = [
     'e2e_web' => ['autor', 'Wiebke', 'Weblogin'],
     'e2e_password' => ['autor', 'Paul', 'Passwort'],
     'e2e_blocked' => ['autor', 'Berta', 'Gesperrt'],
+    'e2e_secure' => ['autor', 'Sina', 'Sicher'],
 ];
 
 /** The hash of the password "testing", as for root@studip in db/studip-root-user.sql. */
@@ -158,6 +159,29 @@ switch ($args[0] ?? '') {
         break;
     case 'ical-key':
         out(['key' => (string) UserConfig::get(user((string) $args[1])->id)->getValue('ICAL_EXPORT_KEY')]);
+        break;
+    case 'set-password':
+        // As the settings page stores a new password: through the account
+        // object, with the plugin loaded as in every web request.
+        PluginEngine::getPlugin('AppConnect');
+        $account = user((string) $args[1]);
+        $account->password = UserManagement::getPwdHasher()->HashPassword((string) $args[2]);
+        $account->store();
+        out(['ok' => true]);
+        break;
+    case 'age-device':
+        DBManager::get()->execute(
+            'UPDATE `app_connect_devices` SET `paired_at` = `paired_at` - ? WHERE `user_id` = ? AND `revoked_at` IS NULL',
+            [(int) $args[2], user((string) $args[1])->id]
+        );
+        out(['ok' => true]);
+        break;
+    case 'age-replaced':
+        DBManager::get()->execute(
+            'UPDATE `app_connect_replaced_tokens` SET `replaced_at` = `replaced_at` - ?',
+            [(int) $args[1]]
+        );
+        out(['ok' => true]);
         break;
     case 'devices':
         out(DBManager::get()->fetchAll(

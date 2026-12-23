@@ -10,7 +10,6 @@ namespace AppConnect\Account;
 use AppConnect\Audit\EventLog;
 use AppConnect\Devices\DeviceService;
 use AppConnect\Devices\TokenLedger;
-use AppConnect\Pairing\PairingService;
 
 /**
  * People root has shut out of the app. A blocked person keeps using Stud.IP
@@ -103,12 +102,7 @@ final class AppBlockList
 
     private static function endAccess(string $userId, string $clientId): void
     {
-        $devices = new DeviceService(new TokenLedger(), $clientId);
-        foreach ($devices->activeDevices($userId) as $device) {
-            $devices->remove($userId, (int) $device->id);
-        }
-        $devices->endUnassigned($userId);
-        (new PairingService())->discard($userId);
+        (new DeviceService(new TokenLedger(), $clientId))->endEverything($userId);
     }
 
     private function __construct()
