@@ -16,6 +16,9 @@ parameters:
         - %env.STUDIP_CORE%/lib
         - %env.STUDIP_CORE%/app/controllers
         - %env.STUDIP_CORE%/composer
+    # Functions are not found by scanning directories, only in named files.
+    scanFiles:
+        - %env.STUDIP_CORE%/lib/language.inc.php
     # Columns of SimpleORMap records are properties created at run time.
     universalObjectCratesClasses:
         - SimpleORMap
