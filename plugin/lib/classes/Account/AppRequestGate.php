@@ -32,16 +32,27 @@ use Slim\Routing\RouteContext;
  *   is revoked and the request refused with 403. So blocking takes effect
  *   at once, also for a token the app got through the browser sign-in after
  *   the block, and for the core's routes, which the plugin does not answer
- *   itself;
+ *   itself. The refusal stands when the revocation fails;
+ * - a token of an account that may not use the app any more (locked,
+ *   expired, not activated, deleted, a role without app access;
+ *   {@see AccountGate}) is refused with 401, so the app's refresh fails and
+ *   it signs out;
+ * - when these checks cannot be made, the request is refused with 503, so
+ *   the app keeps its tokens and tries again later;
  * - otherwise the request is counted after the response, anonymously, with
  *   the route pattern the JSON:API matched, the status it answered and the
  *   platform of the device ({@see UsageStore}).
  *
  * Requests of other clients and of the browser are neither counted nor
- * touched. A failure here never breaks the request.
+ * touched. A failure of the counting never breaks the request.
  */
 final class AppRequestGate
 {
+    /** An account that may not use the app any more ({@see AccountGate}). */
+    public const ACCOUNT_UNAVAILABLE = 'app-connect-account-unavailable';
+    /** The checks could not be made; the app keeps its tokens and tries again. */
+    public const CHECK_FAILED = 'app-connect-check-failed';
+
     public static function apply(): void
     {
         $target = RequestTarget::current();
@@ -56,13 +67,60 @@ final class AppRequestGate
         if ($claims === null && !RouteLabel::isOwnRoute($target->path())) {
             return;
         }
-        if ($claims !== null && self::isBlocked($claims)) {
-            self::refuseAndExit($claims, AccessRefusal::BLOCKED, 'App access is blocked for this account');
-        }
-        if ($claims !== null && self::privilegedRefused($claims)) {
-            self::refuseAndExit($claims, AccessRefusal::PRIVILEGED, 'App access needs the operator to allow privileged accounts');
+        if ($claims !== null) {
+            $refusal = self::refusal(
+                static function () use ($claims): array {
+                    $user = \User::find($claims->userId);
+                    return [
+                        AppBlockList::isBlocked($claims->userId),
+                        $user !== null && PrivilegedAccess::allows($user),
+                        AccountGate::mayUseApp($user),
+                    ];
+                },
+                static fn () => (new TokenLedger())->revokeLineageStep($claims->tokenId)
+            );
+            if ($refusal !== null) {
+                self::refuseAndExit($claims, ...$refusal);
+            }
         }
         self::count($claims);
+    }
+
+    /**
+     * The answer for a request with a token of the app client: null to let
+     * it through, else status, code and title. $facts returns whether the
+     * person is blocked, whether their role may use the app and whether the
+     * account may use it at all; when it throws, nothing is known and the
+     * request is refused for now. $revoke ends the token of a blocked
+     * person; when it fails, the block still refuses the request.
+     *
+     * @param callable(): array{0: bool, 1: bool, 2: bool} $facts
+     * @param callable(): mixed $revoke
+     * @return array{0: int, 1: string, 2: string}|null
+     */
+    public static function refusal(callable $facts, callable $revoke): ?array
+    {
+        try {
+            [$blocked, $roleAllowed, $accountUsable] = $facts();
+        } catch (\Throwable $exception) {
+            error_log('app-connect: app access could not be checked: ' . $exception->getMessage());
+            return [503, self::CHECK_FAILED, 'App access could not be checked, try again later'];
+        }
+        if ($blocked) {
+            try {
+                $revoke();
+            } catch (\Throwable $exception) {
+                error_log('app-connect: token of a blocked person not revoked: ' . $exception->getMessage());
+            }
+            return [403, AccessRefusal::BLOCKED, 'App access is blocked for this account'];
+        }
+        if (!$roleAllowed) {
+            return [403, AccessRefusal::PRIVILEGED, 'App access needs the operator to allow privileged accounts'];
+        }
+        if (!$accountUsable) {
+            return [401, self::ACCOUNT_UNAVAILABLE, 'This account may not use the app'];
+        }
+        return null;
     }
 
     /** The claims of the request's access token, if it is one of the app client. */
@@ -108,35 +166,6 @@ final class AppRequestGate
         }
         $key = file_get_contents($file);
         return is_string($key) && $key !== '' ? $key : null;
-    }
-
-    private static function isBlocked(AccessTokenClaims $claims): bool
-    {
-        try {
-            if (!AppBlockList::isBlocked($claims->userId)) {
-                return false;
-            }
-            (new TokenLedger())->revokeLineageStep($claims->tokenId);
-        } catch (\Throwable $exception) {
-            return false;
-        }
-        return true;
-    }
-
-    /**
-     * Whether the person is admin or root while the operator keeps privileged
-     * accounts out of the app (APP_CONNECT_WEB_LOGIN_PRIVILEGED off). Unlike a
-     * block, this does not revoke the token: it is a reversible policy, so
-     * turning the switch back on lets the device work again. A failure here
-     * never refuses the request.
-     */
-    private static function privilegedRefused(AccessTokenClaims $claims): bool
-    {
-        try {
-            return !PrivilegedAccess::allows(\User::find($claims->userId));
-        } catch (\Throwable $exception) {
-            return false;
-        }
     }
 
     private static function count(?AccessTokenClaims $claims): void
@@ -232,15 +261,18 @@ final class AppRequestGate
     }
 
     /** Answers with the refusal, counts it with its reason and ends the request before the core routes it. */
-    private static function refuseAndExit(AccessTokenClaims $claims, string $code, string $title): never
+    private static function refuseAndExit(AccessTokenClaims $claims, int $status, string $code, string $title): never
     {
-        ErrorContext::note(403, $code, $title);
+        ErrorContext::note($status, $code, $title);
         self::count($claims);
-        http_response_code(403);
+        http_response_code($status);
         header('Content-Type: application/vnd.api+json');
         header('Cache-Control: no-store');
+        if ($status === 503) {
+            header('Retry-After: 60');
+        }
         echo json_encode(['errors' => [[
-            'status' => '403',
+            'status' => (string) $status,
             'code' => $code,
             'title' => $title,
         ]]]);
