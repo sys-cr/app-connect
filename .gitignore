@@ -14,6 +14,9 @@
 .env.local
 *.key
 *.pem
+# Public certificates: trust anchors and attestation test chains
+!plugin/lib/resources/attestation/*.pem
+!contract/test-vectors/attestation/android/*.pem
 
 # OS / editor
 .DS_Store
