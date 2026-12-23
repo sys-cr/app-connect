@@ -18,7 +18,7 @@ final class RateLimiterTest extends TestCase
 {
     private const SECRET = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
 
-    public function testTenFailuresBlockOneAddressOnly(): void
+    public function testAHundredFailuresBlockOneAddressOnly(): void
     {
         $limits = Limits::pairingFailures();
         $limiter = new RateLimiter(new InMemoryCounterStore(), $limits, self::SECRET, static fn (): int => 1_000_000);
@@ -29,7 +29,7 @@ final class RateLimiterTest extends TestCase
 
         $limiter->record('192.0.2.1');
 
-        self::assertSame(10, $limits->perAddress);
+        self::assertSame(100, $limits->perAddress);
         self::assertTrue($limiter->isBlocked('192.0.2.1'));
         self::assertFalse($limiter->isBlocked('192.0.2.2'));
     }
@@ -104,7 +104,7 @@ final class RateLimiterTest extends TestCase
         $pairing = Limits::pairingFailures();
         $revocations = Limits::revocations();
 
-        self::assertSame([10, 600, 1000, 60], [$pairing->perAddress, $pairing->perAddressWindow, $pairing->global, $pairing->globalWindow]);
+        self::assertSame([100, 600, 1000, 60], [$pairing->perAddress, $pairing->perAddressWindow, $pairing->global, $pairing->globalWindow]);
         self::assertSame([300, 600, 1200, 60], [$revocations->perAddress, $revocations->perAddressWindow, $revocations->global, $revocations->globalWindow]);
     }
 

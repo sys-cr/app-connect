@@ -6,6 +6,14 @@ Alle nennenswerten Änderungen an diesem Projekt stehen in dieser Datei. Das For
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/).
 
+## [Unveröffentlicht]
+
+### Geändert
+
+- Die Grenze für fehlgeschlagene Kopplungen je Adresse steigt von 10 auf 100 in 10 Minuten. Teilen
+  sich viele Personen eine Adresse, etwa im Campus-WLAN hinter NAT, konnte eine einzelne Person das
+  Koppeln für alle blockieren (#85).
+
 ## [1.3.0] – 2026-12-21
 
 Diese Version bündelt mehrere Erweiterungen rund um Transparenz, Statistik und Fehlersuche.
@@ -360,6 +368,14 @@ Erste veröffentlichte Version.
 All notable changes to this project are documented in this file. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
+
+### [Unreleased]
+
+#### Changed
+
+- The limit for failed pairings per address rises from 10 to 100 in 10 minutes. Where many people
+  share one address, such as a campus network behind NAT, a single person could block pairing for
+  everyone (#85).
 
 ### [1.3.0] – 2026-12-21
 
