@@ -15,6 +15,16 @@ Alle nennenswerten Änderungen an diesem Projekt stehen in dieser Datei. Das For
   „Verbindung der App beendet“) und nach einer einstellbaren Höchstdauer
   (`APP_CONNECT_MAX_CONNECTION_DAYS`, ab Werk keine). Eine Wiederholung innerhalb einer Minute
   gilt als Versuch der App nach einer verlorenen Antwort (#88).
+- App-Nachweis: Instanzen können verlangen, dass sich die App bei Kopplung, Anmeldung im Browser
+  und jeder Token-Erneuerung als echte Stud.App ausweist (App Attest unter iOS, Key Attestation
+  unter Android). Das Plugin prüft selbst, ohne Apple oder Google anzurufen; der Cronjob lädt
+  nur die öffentliche Sperrliste von Google. Der geprüfte Schlüssel wird am Gerät gespeichert,
+  jede Erneuerung ist damit unterschrieben. Einstellung `APP_CONNECT_APP_ATTESTATION` mit `off`
+  (ab Werk), `observe` und `enforce`, dazu `APP_CONNECT_APP_ATTESTATION_ANDROID_RKP_ONLY`.
+  Neue Route `attestation/challenge`, Block `attestation` in der Discovery, Tabelle
+  „App-Nachweis“ in der Statistik. Der Code-Tausch der Browser-Anmeldung nimmt jetzt auch die
+  Gerätedaten und verbindet das Gerät dann gleich. Eigene Builds, Fork-Builds und Custom-ROMs
+  werden nicht eigens unterstützt (#100).
 
 ### Geändert
 
@@ -401,6 +411,16 @@ All notable changes to this project are documented in this file. The format foll
   connection ended"), and after a configurable maximum age (`APP_CONNECT_MAX_CONNECTION_DAYS`,
   none by default). A repeat within a minute counts as the app retrying after a lost answer
   (#88).
+- App check: instances can require the app to prove at pairing, at the browser sign-in and at
+  every token refresh that it is the genuine Stud.App (App Attest on iOS, Key Attestation on
+  Android). The plugin verifies this itself, without calling Apple or Google; the cron job only
+  downloads Google's public revocation list. The verified key is stored with the device, and
+  every refresh is signed with it. Setting `APP_CONNECT_APP_ATTESTATION` with `off` (default),
+  `observe` and `enforce`, plus `APP_CONNECT_APP_ATTESTATION_ANDROID_RKP_ONLY`. New route
+  `attestation/challenge`, block `attestation` in the discovery, table "App check" in the
+  statistics. The code exchange of the browser sign-in now also takes the device data and then
+  connects the device at once. Own builds, fork builds and custom ROMs are not specifically
+  supported (#100).
 
 #### Changed
 

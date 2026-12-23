@@ -32,6 +32,10 @@ final class Settings
     public const BASE_URL = 'base_url';
     /** Secret of this installation that keys client addresses in the rate limit counters. */
     public const RATE_LIMIT_KEY = 'rate_limit_key';
+    /** The operator's attestation switches: `mode` and `rkpOnly`. */
+    public const ATTESTATION = 'attestation';
+    /** Google's revocation list as the cron job last fetched it: `fetchedAt` and `serials`. */
+    public const REVOCATION_LIST = 'attestation_revocation_list';
 
     /** The allowlist of setting keys. */
     public const KEYS = [
@@ -49,6 +53,8 @@ final class Settings
         self::FEATURES,
         self::BASE_URL,
         self::RATE_LIMIT_KEY,
+        self::ATTESTATION,
+        self::REVOCATION_LIST,
     ];
 
     public function __construct(private readonly SettingsStore $store)
@@ -102,6 +108,18 @@ final class Settings
     public function isWebLoginEnabled(): bool
     {
         return $this->isConnected() && $this->isFeatureOn('webLogin');
+    }
+
+    /** off, observe or enforce; off unless the app connection is on. */
+    public function attestationMode(): string
+    {
+        $mode = OperatorConfig::attestationMode($this->arrayValue(self::ATTESTATION)['mode'] ?? null);
+        return $this->isConnected() ? $mode : 'off';
+    }
+
+    public function isAttestationRkpOnly(): bool
+    {
+        return ($this->arrayValue(self::ATTESTATION)['rkpOnly'] ?? false) === true;
     }
 
     public function clientId(): ?string

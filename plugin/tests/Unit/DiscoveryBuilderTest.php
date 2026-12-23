@@ -64,6 +64,26 @@ final class DiscoveryBuilderTest extends TestCase
         );
         self::assertArrayNotHasKey('pairing', $payload);
         self::assertArrayNotHasKey('branding', $payload);
+        self::assertArrayNotHasKey('attestation', $payload);
+    }
+
+    public function testAttestationIsAnnouncedWhileItIsOn(): void
+    {
+        foreach (['observe', 'enforce'] as $mode) {
+            $payload = $this->build([Settings::ATTESTATION => ['mode' => $mode, 'rkpOnly' => false]]);
+
+            DiscoverySchema::assertValid($payload);
+            self::assertSame([
+                'version' => 1,
+                'mode' => $mode,
+                'challengeEndpoint' => 'https://studip.example.org/jsonapi.php/v1/app-connect/attestation/challenge',
+            ], $payload['attestation']);
+        }
+        foreach (['off', 'strict', null] as $mode) {
+            self::assertArrayNotHasKey('attestation', $this->build([Settings::ATTESTATION => ['mode' => $mode]]));
+        }
+        $off = $this->build([Settings::ATTESTATION => ['mode' => 'enforce'], Settings::ENABLED => false]);
+        self::assertArrayNotHasKey('attestation', $off);
     }
 
     public function testEveryEndpointIsOnTheInstanceHost(): void

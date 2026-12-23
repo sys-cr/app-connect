@@ -18,12 +18,14 @@ use AppConnect\Translation;
  * Every column is named. The hashes of codes and tickets stay out: they are
  * no usable secret, but they tell the person nothing either. The ids of the
  * OAuth2 tokens stay in, because the access request under Art. 15 GDPR is
- * to name what is stored about the person.
+ * to name what is stored about the person; so does the public key a device
+ * attested with.
  */
 final class UserDataExport
 {
     public const DEVICE_COLUMNS = ['device_id', 'user_id', 'name', 'platform', 'paired_via',
-        'access_token_id', 'refresh_token_id', 'paired_at', 'bound_at', 'revoked_at'];
+        'access_token_id', 'refresh_token_id', 'paired_at', 'bound_at', 'revoked_at',
+        'attest_format', 'attest_key_id', 'attest_public_key', 'attest_counter', 'attest_chain', 'attested_at'];
     public const CODE_COLUMNS = ['user_id', 'expires_at', 'consumed_at', 'device_id', 'disclaimer_version', 'mkdate'];
     public const TICKET_COLUMNS = ['user_id', 'return_to', 'access_token_id', 'device_row_id',
         'created_at', 'expires_at', 'used_at'];

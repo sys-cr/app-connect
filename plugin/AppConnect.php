@@ -18,6 +18,7 @@ use AppConnect\Logo\ConfigurationSidebar;
 use AppConnect\OAuth2\ClientProvisioner;
 use AppConnect\OAuth2\CoreRefreshGuard;
 use AppConnect\Privacy\UserDataExport;
+use AppConnect\Routes\AttestationChallengeCreate;
 use AppConnect\Routes\CourseDatePlacesShow;
 use AppConnect\Routes\DevicesCreate;
 use AppConnect\Routes\DiscoveryShow;
@@ -162,6 +163,7 @@ class AppConnect extends StudIPPlugin implements SystemPlugin, JsonApiPlugin, Pr
         $group->get('/app-connect/logo', LogoShow::class);
         $group->post('/app-connect/token', TokenCreate::class);
         $group->post('/app-connect/revoke', TokenRevocationCreate::class);
+        $group->post('/app-connect/attestation/challenge', AttestationChallengeCreate::class);
     }
 
     public function registerSchemas(): array

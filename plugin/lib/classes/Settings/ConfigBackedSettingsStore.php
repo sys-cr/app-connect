@@ -36,6 +36,10 @@ final class ConfigBackedSettingsStore implements SettingsStore
             ),
             Settings::BRANDING => $this->branding(),
             Settings::LINKS => $this->links(),
+            Settings::ATTESTATION => [
+                'mode' => OperatorConfig::attestationMode($this->config->get(OperatorConfig::APP_ATTESTATION)),
+                'rkpOnly' => (bool) $this->config->get(OperatorConfig::APP_ATTESTATION_ANDROID_RKP_ONLY),
+            ],
             default => $this->table->get($key),
         };
     }
@@ -62,6 +66,7 @@ final class ConfigBackedSettingsStore implements SettingsStore
             Settings::FEATURES => $this->setFeatures($array),
             Settings::BRANDING => $this->setBranding($array),
             Settings::LINKS => $this->setLinks($array),
+            Settings::ATTESTATION => $this->setAttestation($array),
             default => $this->table->set($key, $value),
         };
     }
@@ -181,6 +186,13 @@ final class ConfigBackedSettingsStore implements SettingsStore
             $value = $values[$key] ?? '';
             $this->config->set($field, is_string($value) ? $value : '');
         }
+    }
+
+    /** @param array<string, mixed> $attestation */
+    private function setAttestation(array $attestation): void
+    {
+        $this->config->set(OperatorConfig::APP_ATTESTATION, OperatorConfig::attestationMode($attestation['mode'] ?? null));
+        $this->config->set(OperatorConfig::APP_ATTESTATION_ANDROID_RKP_ONLY, ($attestation['rkpOnly'] ?? false) === true);
     }
 
     /** @param array<string, mixed> $features */

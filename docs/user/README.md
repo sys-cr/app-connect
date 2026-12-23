@@ -88,10 +88,27 @@ von Stud.IP einen Schlüssel angelegt, nutzt die App diesen weiter; setzt du ihn
 zurück, bekommst du einen längeren, schwerer zu erratenden. Deine Hochschule kann diese
 Funktion ausschalten.
 
+## Schutz vor nachgebauten Apps
+
+Die Stud.App ist freie Software: Jede Person darf sie verändern und weitergeben. Damit sich
+eine veränderte oder nachgebaute App nicht als Stud.App ausgeben kann, kann deine Hochschule
+verlangen, dass die App ihre Echtheit nachweist. Dieser Schutz setzt die App aus dem App
+Store oder von Google Play und ein unverändertes Betriebssystem voraus. Für Apps aus anderen
+Quellen, etwa F-Droid oder selbst gebaut, und auf Geräten mit verändertem Betriebssystem,
+etwa mit Custom-ROM, entsperrtem Bootloader oder Root-Zugriff, kann er nicht gewährleistet
+werden. Je nach Einstellung deiner Hochschule kann sich eine solche App nicht verbinden.
+Installiere die Stud.App nur aus dem App Store oder von Google Play, und gib deine
+Zugangsdaten nur auf der Anmeldeseite deiner Hochschule ein.
+
+Meldet die App „Bitte aktualisieren Sie die Stud.App.“, installiere die neueste Version aus
+dem Store und verbinde sie neu.
+
 ## Was gespeichert wird
 
 Für jedes Gerät speichert Stud.IP den Gerätenamen, die Plattform, Art und Zeitpunkt der
-Verbindung und Verweise auf die Anmeldung der App – nie dein Passwort. Kopplungscodes und
+Verbindung und Verweise auf die Anmeldung der App – nie dein Passwort. Weist die App ihre
+Echtheit nach, kommt der öffentliche Teil ihres Geräteschlüssels hinzu; er wird mit dem
+Gerät gelöscht. Kopplungscodes und
 Links zum Öffnen von Seiten werden nur als Hash gespeichert und einen Tag nach Ablauf
 gelöscht; ein Geräteeintrag einen Monat nach Ablauf der Anmeldung der App auf dem Gerät,
 auch wenn du es entfernt hast. Beim Löschen deines Kontos wird alles sofort gelöscht. Die
@@ -183,10 +200,25 @@ existing subscription stops working, and a new subscription gets a new key. If y
 key on Stud.IP's calendar page before, the app keeps using it; resetting it in the app gives
 you a longer one that is harder to guess. Your university may switch this off.
 
+### Protection against copied apps
+
+Stud.App is free software: anyone may modify and share it. So that a modified or copied app
+cannot pass itself off as Stud.App, your university can require the app to prove that it is
+genuine. This protection requires the app from the App Store or Google Play and an
+unmodified operating system. It cannot be guaranteed for apps from other sources, such as
+F-Droid or self-built, or on devices with a modified operating system, such as a custom ROM,
+an unlocked bootloader or root access. Depending on your university's settings, such an app
+may not be able to connect. Install Stud.App only from the App Store or Google Play, and
+enter your login details only on your university's sign-in page.
+
+If the app says "Please update Stud.App.", install the latest version from the store and
+connect it again.
+
 ### What is stored
 
 For each device Stud.IP stores the device name, the platform, how and when it was connected
-and references to the app's sign-in – never your password. Pairing codes and the links for
+and references to the app's sign-in – never your password. When the app proves that it is
+genuine, the public part of its device key is added; it is deleted with the device. Pairing codes and the links for
 opening pages are stored only as a hash and deleted a day after they expire; a device entry
 is deleted a month after the app's sign-in on that device expired, also when you removed
 it. When your account is deleted, all of it is deleted at once. Your university's privacy

@@ -8,6 +8,9 @@ declare(strict_types=1);
 namespace AppConnect\OAuth2;
 
 use AppConnect\Account\AccountGate;
+use AppConnect\Attestation\AttestationPolicy;
+use AppConnect\Attestation\AttestationRefused;
+use AppConnect\Attestation\DeviceKey;
 use AppConnect\AfterResponse;
 use AppConnect\Account\PrivilegedAccess;
 use AppConnect\Devices\ConnectionAge;
@@ -52,6 +55,10 @@ use Throwable;
  * not is ended within that token's hour, and the person gets a mail
  * ({@see UnregisteredSignInMail}).
  *
+ * With app attestation on ({@see AttestationPolicy}), the refresh carries a
+ * signature with the key bound to the device; the App Attest counter is
+ * stored, and under observe a device without a key may add one.
+ *
  * Someone kept out of the app learns the reason with the refusal
  * ({@see AccountRefusal}), also when the token itself is already revoked:
  * blocking a person ends their tokens at once.
@@ -75,7 +82,8 @@ final class LineageRefreshTokenGrant extends RefreshTokenGrant
     public function __construct(
         RefreshTokenRepositoryInterface $refreshTokenRepository,
         private readonly TokenLineage $lineage,
-        private readonly DeviceService $devices
+        private readonly DeviceService $devices,
+        private readonly ?AttestationPolicy $attestation = null
     )
     {
         parent::__construct($refreshTokenRepository);
@@ -171,7 +179,36 @@ final class LineageRefreshTokenGrant extends RefreshTokenGrant
             $this->tooOld = [(string) $data['access_token_id'], (string) $data['refresh_token_id']];
             throw OAuthServerException::invalidRefreshToken('The connection reached its maximum age');
         }
+        if ($device !== null && $this->attestation !== null) {
+            $this->checkDeviceProof($request, (string) $clientId, $device);
+        }
         return $data;
+    }
+
+    /**
+     * Checks the signature of the refresh with the device's key and stores
+     * what it changes: the App Attest counter, or a key added under observe.
+     */
+    private function checkDeviceProof(ServerRequestInterface $request, string $clientId, DeviceRecord $device): void
+    {
+        $refreshToken = $this->getRequestParameter('refresh_token', $request);
+        try {
+            $check = $this->attestation?->refresh(
+                (array) $request->getParsedBody(),
+                $clientId,
+                is_string($refreshToken) ? $refreshToken : '',
+                DeviceKey::fromColumns($device->toArray())
+            );
+        } catch (AttestationRefused $refused) {
+            throw AttestationError::from($refused);
+        }
+        if ($check?->newKey !== null) {
+            $device->setData($check->newKey->columns());
+            $device->store();
+        } elseif ($check?->counter !== null) {
+            $device->attest_counter = $check->counter;
+            $device->store();
+        }
     }
 
     /** The account a genuine refresh token of $clientId belongs to, valid or not; null for anything else. */
