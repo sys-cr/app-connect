@@ -35,6 +35,22 @@ final class AccountAndSwitchTest extends E2ETestCase
         self::assertRefreshRefused(self::refresh($tokens['refresh_token']));
     }
 
+    public function testALockedAccountLosesTheAccessTokenAtOnce(): void
+    {
+        $tokens = self::pair(self::LOCKED);
+        self::assertSame(200, self::me($tokens['access_token'])->status);
+
+        self::helper('lock', self::LOCKED, '1');
+
+        $refused = self::me($tokens['access_token']);
+        self::assertSame(401, $refused->status, $refused->body);
+        self::assertSame('app-connect-account-unavailable', $refused->json()['errors'][0]['code'] ?? null);
+        $own = self::request('GET', self::url('jsonapi.php/v1/app-connect/user-language'), null, [
+            'Authorization: Bearer ' . $tokens['access_token'],
+        ]);
+        self::assertSame(401, $own->status, $own->body);
+    }
+
     public function testALockedAccountCannotPair(): void
     {
         self::helper('lock', self::LOCKED, '1');

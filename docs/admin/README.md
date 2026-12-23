@@ -186,8 +186,9 @@ NAT eine Adresse teilt.
 Kopplung, Erneuerung der Tokens und Anmeldung im Web prüfen das Konto wie die
 Passwortanmeldung des Kerns: nicht gesperrt, nicht abgelaufen, E-Mail-Adresse bestätigt,
 Status ab `autor`. Ein gesperrtes oder abgelaufenes Konto kann kein Gerät verbinden; ein
-schon verbundenes Gerät verliert den Zugang bei der nächsten Erneuerung, spätestens nach
-einer Stunde, und gilt dann als entfernt.
+schon verbundenes Gerät verliert den Zugang mit der nächsten Anfrage (`401
+app-connect-account-unavailable`), die folgende Erneuerung scheitert, und das Gerät gilt
+dann als entfernt.
 
 Außerdem enden App-Verbindungen,
 
@@ -735,8 +736,9 @@ one address.
 
 Pairing, token refresh and the web login check the account like the core's password login:
 not locked, not expired, e-mail address confirmed, status `autor` or higher. A locked or
-expired account cannot connect a device; a device already connected loses access at its
-next refresh, within an hour at most, and then counts as removed.
+expired account cannot connect a device; a device already connected loses access with its
+next request (`401 app-connect-account-unavailable`), the refresh that follows fails, and the
+device then counts as removed.
 
 App connections also end
 

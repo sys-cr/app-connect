@@ -51,7 +51,17 @@ again. The Stud.App itself signs out on this answer and drops its tokens, so it 
 connected anew. The profile entry "Stud.App Verbindung" is hidden for these accounts unless
 they still have devices to remove.
 
-Both rules hold for every request the core's `jsonapi.php` handles, however its address is
+An account that may not use the app any more (locked, expired, not yet activated, deleted,
+or a role without app access) gets `401 app-connect-account-unavailable` for any request with
+a token of the app client at the JSON:API, core routes included. The token is not revoked
+here; the refresh that follows is refused like the pairing, so the app signs out.
+
+When these checks cannot be made, for instance because the database does not answer, a
+request with a token of the app client gets `503 app-connect-check-failed` with
+`Retry-After: 60`. The app keeps its tokens and tries again. A block refuses the request
+even when revoking the token fails.
+
+These rules hold for every request the core's `jsonapi.php` handles, however its address is
 written.
 
 ## Reason at the token endpoint
