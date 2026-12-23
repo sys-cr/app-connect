@@ -1,0 +1,8 @@
+{
+  "description": "The message a device signs at a token refresh (contract/attestation.md, section Erneuerung / Refresh). clientDataHash is what iOS passes to generateAssertion; Android signs the message itself with SHA256withECDSA.",
+  "clientId": "1fd2d9f1-6f53-4d5b-9c27-5e1f2d7a5c10",
+  "refreshToken": "def50200a1b2c3",
+  "time": 1766491200,
+  "message": "app-connect-refresh-v1\n1fd2d9f1-6f53-4d5b-9c27-5e1f2d7a5c10\nb97c8c55bd49db713c513e69b9ff3d9a59a5e3729af4b1b95f2ca5509013ac42\n1766491200\n",
+  "messageSha256Hex": "2d361d66d4bd8d52f553481e3e15ae7e6663604c0ae01d2b1108a8ac12788184"
+}

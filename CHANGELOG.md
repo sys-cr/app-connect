@@ -31,6 +31,11 @@ Alle nennenswerten Änderungen an diesem Projekt stehen in dieser Datei. Das For
 - Statische Analyse mit PHPStan (Stufe 3) gegen die Quellen des Kerns, in der CI als eigener
   Schritt (`make analyse`). Die Actions der Workflows sind auf Commit-SHAs festgelegt und werden
   über Dependabot aktualisiert. Zwei Docblocks standen an der falschen Methode (#87).
+- Bausteine, die den Nachweis der echten Stud.App prüfen, ohne Apple oder Google anzurufen: App
+  Attest unter iOS und Key Attestation unter Android, mit eigenen kleinen Lesern für CBOR und DER
+  und den Wurzelzertifikaten von Apple und Google im Plugin. Vertrag `contract/attestation.md`
+  mit Testvektoren aus Apples Beispiel und echten Geräteketten. Noch ohne Wirkung auf den
+  Token-Tausch (#99).
 
 ## [1.3.0] – 2026-12-21
 
@@ -412,6 +417,11 @@ All notable changes to this project are documented in this file. The format foll
 - Static analysis with PHPStan (level 3) against the core's sources, as a step of its own in the
   CI (`make analyse`). The workflows' Actions are pinned to commit SHAs and updated through
   Dependabot. Two docblocks stood at the wrong method (#87).
+- Building blocks that verify proof of the genuine Stud.App without calling Apple or Google: App
+  Attest on iOS and Key Attestation on Android, with small own readers for CBOR and DER and
+  Apple's and Google's root certificates in the plugin. Contract `contract/attestation.md` with
+  test vectors from Apple's sample and real device chains. No effect on the token exchange
+  yet (#99).
 
 ### [1.3.0] – 2026-12-21
 
