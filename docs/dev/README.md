@@ -100,7 +100,7 @@ tests/e2e/run.sh down 6.3   # Instanz entfernen
 
 `E2E_STUDIP_IMAGE` nimmt ein vorhandenes Image statt eines eigenen Builds, `E2E_PORT`
 einen anderen Port. Ohne `APP_CONNECT_E2E_URL` und `APP_CONNECT_E2E_CONTAINER` überspringt
-`make test` die Suite. GitHub Actions führt sie für Stud.IP 6.0 und 6.3 aus und legt die
+`make test` die Suite. GitHub Actions führt sie für Stud.IP 6.0 bis 6.3 aus und legt die
 gebauten Images im Cache ab. Im Plugin-ZIP sind die Tests nicht enthalten.
 
 Der Plugin-Code muss auf den PHP-Versionen aller unterstützten Stud.IP-Versionen laufen
@@ -328,7 +328,7 @@ tests/e2e/run.sh down 6.3   # remove the instance
 
 `E2E_STUDIP_IMAGE` takes an existing image instead of building one, `E2E_PORT` another
 port. Without `APP_CONNECT_E2E_URL` and `APP_CONNECT_E2E_CONTAINER`, `make test` skips the
-suite. GitHub Actions runs it for Stud.IP 6.0 and 6.3 and caches the built images. The
+suite. GitHub Actions runs it for Stud.IP 6.0 to 6.3 and caches the built images. The
 plugin ZIP does not contain the tests.
 
 The plugin code must run on the PHP versions of every supported Stud.IP release (PHP 8.1

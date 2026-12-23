@@ -243,9 +243,15 @@ abstract class E2ETestCase extends TestCase
     /** Signs root in on the web through the web login of the app; the session goes into $cookieJar. */
     protected static function signInAsRoot(string $cookieJar): void
     {
+        self::signInOnTheWeb(self::ROOT, $cookieJar);
+    }
+
+    /** Signs $username in on the web through a web-login link of a paired device. */
+    protected static function signInOnTheWeb(string $username, string $cookieJar): void
+    {
         $link = self::request('POST', self::url('jsonapi.php/v1/app-connect/web-login'), '{}', [
             'Content-Type: application/json',
-            'Authorization: Bearer ' . self::pair(self::ROOT)['access_token'],
+            'Authorization: Bearer ' . self::pair($username)['access_token'],
         ]);
         self::assertSame(201, $link->status, $link->body);
         [$enterUrl, $ticket] = explode('#', (string) $link->json()['data']['url'], 2);
@@ -260,5 +266,40 @@ abstract class E2ETestCase extends TestCase
             'confirm' => '',
         ], [], $cookieJar);
         self::assertSame(303, $signedIn->status, $signedIn->body);
+    }
+
+    /**
+     * The authorization code flow with PKCE for any client of the core, with
+     * the web session in $cookieJar, up to the answer of $tokenEndpoint.
+     */
+    protected static function authorizationCode(string $cookieJar, string $clientId, string $redirect, string $tokenEndpoint): Response
+    {
+        $verifier = bin2hex(random_bytes(32));
+        $address = (string) self::discovery()['oauth2']['authorizationEndpoint'] . '?' . http_build_query([
+            'response_type' => 'code',
+            'client_id' => $clientId,
+            'redirect_uri' => $redirect,
+            'scope' => 'api',
+            'state' => 'e2e',
+            'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '='),
+            'code_challenge_method' => 'S256',
+        ]);
+        $page = self::request('GET', $address, null, [], $cookieJar);
+        self::assertSame(200, $page->status, $page->body);
+        self::assertSame(1, preg_match('/name="auth_token"\s+value="([^"]+)"/', $page->body, $token), $page->body);
+        $approved = self::request('POST', $address, [
+            'security_token' => $page->csrfToken(),
+            'auth_token' => $token[1],
+            'state' => 'e2e',
+        ], [], $cookieJar);
+        self::assertSame(302, $approved->status, $approved->body);
+        parse_str((string) parse_url((string) $approved->header('Location'), PHP_URL_QUERY), $answer);
+        return self::request('POST', $tokenEndpoint, [
+            'grant_type' => 'authorization_code',
+            'client_id' => $clientId,
+            'redirect_uri' => $redirect,
+            'code' => (string) ($answer['code'] ?? ''),
+            'code_verifier' => $verifier,
+        ]);
     }
 }
