@@ -177,9 +177,10 @@ die Browser-Anmeldung) und die Links für App Store und Google Play setzen, die 
 öffentliche Seite `plugins.php/appconnect/get` zeigt. Diese Seite öffnet der QR-Code, wenn
 die App nicht installiert ist.
 
-Fehlgeschlagene Kopplungsversuche sind auf 10 je Adresse in 10 Minuten und 1000 je Minute
-insgesamt begrenzt. Ein Code hat 130 Bit, Raten ist aussichtslos; die Grenze insgesamt
-begrenzt nur die Last.
+Fehlgeschlagene Kopplungsversuche sind auf 100 je Adresse in 10 Minuten und 1000 je Minute
+insgesamt begrenzt. Ein Code hat 130 Bit, Raten ist aussichtslos; beide Grenzen begrenzen nur
+die Last. Die Grenze je Adresse ist bewusst hoch, weil sich oft ein ganzes Campus-Netz hinter
+NAT eine Adresse teilt.
 
 Kopplung, Erneuerung der Tokens und Anmeldung im Web prüfen das Konto wie die
 Passwortanmeldung des Kerns: nicht gesperrt, nicht abgelaufen, E-Mail-Adresse bestätigt,
@@ -712,9 +713,10 @@ through the browser sign-in), and set the App Store and Google Play links shown 
 public page `plugins.php/appconnect/get`, which the QR code opens when the app is not
 installed.
 
-Failed pairing attempts are limited to 10 per address in 10 minutes and 1000 per minute
-overall. A code has 130 bits, so guessing is hopeless; the overall limit only caps the
-load.
+Failed pairing attempts are limited to 100 per address in 10 minutes and 1000 per minute
+overall. A code has 130 bits, so guessing is hopeless; both limits only cap the load. The
+limit per address is high on purpose, since a whole campus network behind NAT often shares
+one address.
 
 Pairing, token refresh and the web login check the account like the core's password login:
 not locked, not expired, e-mail address confirmed, status `autor` or higher. A locked or

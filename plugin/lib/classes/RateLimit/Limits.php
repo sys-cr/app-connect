@@ -24,14 +24,16 @@ final class Limits
     }
 
     /**
-     * Failed pairing attempts: 10 per address in 10 minutes, 1000 per minute
+     * Failed pairing attempts: 100 per address in 10 minutes, 1000 per minute
      * overall. A pairing code has 130 bits, so guessing is hopeless anyway;
-     * the overall limit only caps the load, and set low it would let one
-     * client block pairing for everyone.
+     * both limits only cap the load. Set low they would let one client block
+     * pairing for many others: an address is often shared by a whole campus
+     * network behind NAT, where a few expired codes at the start of term
+     * add up quickly.
      */
     public static function pairingFailures(): self
     {
-        return new self('pairing-failures', 10, 600, 1000, 60);
+        return new self('pairing-failures', 100, 600, 1000, 60);
     }
 
     /**
