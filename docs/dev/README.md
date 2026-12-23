@@ -49,6 +49,7 @@ Stud.IP getestet.
 
 ```bash
 make lint     # php -l
+make analyse STUDIP_CORE=/pfad/zum/kern   # PHPStan, Stufe 3 (plugin/phpstan.neon)
 make test     # PHPUnit, beide Suiten (installiert beim ersten Lauf die Dev-Abhängigkeiten)
 make test-integration   # gegen eine MariaDB 10.11 in Docker, die danach wieder verschwindet
 make test-e2e STUDIP=6.0   # gegen Stud.IP 6.0 in Docker (6.0 bis 6.3, ohne STUDIP 6.3)
@@ -60,6 +61,12 @@ Plugin liest. Gleichzeitige Anfragen erzeugen sie mit mehreren Prozessen (`pcntl
 mit eigener Verbindung. Ohne `APP_CONNECT_TEST_DB` (PDO-DSN, dazu `…_USER` und
 `…_PASSWORD`) überspringt `make test` sie. GitHub Actions führt `make lint` und `make test`
 mit PHP 8.1 bis 8.4 aus und die Integrationstests mit einer MariaDB als Dienst.
+
+PHPStan braucht die Quellen des Kerns, um dessen Klassen zu kennen: `STUDIP_CORE` nennt einen
+Checkout des Kerns mit seinen Abhängigkeiten in `composer/` (`composer install --no-dev`). Die
+CI holt dafür den Stand, den die End-to-End-Tests für 6.3 festlegen. Die Controller prüft
+PHPStan nicht, weil Trails ihre Variablen für die Views zur Laufzeit anlegt. Die Actions der
+Workflows sind auf Commit-SHAs festgelegt, Dependabot hält sie aktuell.
 
 Die End-to-End-Tests (`plugin/tests/E2E`) laufen gegen ein echtes Stud.IP mit dem Plugin.
 `tests/e2e/run.sh` baut dafür ein Image aus den Quellen des Kerns mit dem Dockerfile, das
@@ -276,6 +283,7 @@ running Stud.IP.
 
 ```bash
 make lint     # php -l
+make analyse STUDIP_CORE=/path/to/core   # PHPStan, level 3 (plugin/phpstan.neon)
 make test     # PHPUnit, both suites (installs the dev dependencies on first run)
 make test-integration   # against MariaDB 10.11 in Docker, removed again afterwards
 make test-e2e STUDIP=6.0   # against Stud.IP 6.0 in Docker (6.0 to 6.3, 6.3 without STUDIP)
@@ -287,6 +295,12 @@ Concurrent requests come from several processes (`pcntl`), each with its own con
 Without `APP_CONNECT_TEST_DB` (a PDO DSN, plus `…_USER` and `…_PASSWORD`) `make test`
 skips them. GitHub Actions runs `make lint` and `make test` with PHP 8.1 to 8.4 and the
 integration tests with MariaDB as a service.
+
+PHPStan needs the core's sources to know its classes: `STUDIP_CORE` names a checkout of the
+core with its dependencies in `composer/` (`composer install --no-dev`). The CI fetches the
+version the end-to-end tests pin for 6.3. PHPStan leaves out the controllers, because Trails
+creates their view variables at run time. The workflows' Actions are pinned to commit SHAs,
+and Dependabot keeps them up to date.
 
 The end-to-end tests (`plugin/tests/E2E`) run against a real Stud.IP with the plugin.
 `tests/e2e/run.sh` builds an image from the core sources with the Dockerfile the core

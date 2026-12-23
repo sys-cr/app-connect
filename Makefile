@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-FileCopyrightText: 2026 Bodo Steffen
 # Additional terms under GPL-3.0 section 7: see SUPPLEMENTAL-TERMS.txt
-.PHONY: help lint locale test-plugin test-contract test test-integration test-e2e dist
+.PHONY: help lint analyse locale test-plugin test-contract test test-integration test-e2e dist
 
 VERSION := $(shell sed -n 's/^version=//p' plugin/plugin.manifest)
 
 help:
 	@echo "make lint              – php -l over every plugin and test file"
+	@echo "make analyse           – PHPStan (plugin/phpstan.neon); STUDIP_CORE names a checkout of the core with its composer/ dependencies"
 	@echo "make test-plugin       – PHPUnit unit tests (plugin/tests/Unit)"
 	@echo "make test-contract     – schema and shared test vectors (plugin/tests/Contract)"
 	@echo "make test              – unit and contract tests (integration tests are skipped without a database)"
@@ -20,6 +21,12 @@ plugin/vendor:
 
 lint:
 	@find plugin tests -path plugin/vendor -prune -o -name '*.php' -print0 | xargs -0 -n1 php -l >/dev/null && echo "php -l: ok"
+
+# PHPStan needs the core's sources to know its classes; CI fetches the core
+# the end-to-end tests pin for 6.3.
+analyse: plugin/vendor
+	@test -n "$(STUDIP_CORE)" || { echo "Set STUDIP_CORE to a checkout of the Stud.IP core with its composer/ dependencies." >&2; exit 1; }
+	cd plugin && STUDIP_CORE="$(STUDIP_CORE)" vendor/bin/phpstan analyse --no-progress --memory-limit=2G
 
 # The compiled catalogues are committed, so the plugin ZIP needs no gettext
 # tools; LocaleTest fails when a .mo lags behind its .po.
@@ -71,7 +78,7 @@ dist:
 	@cmp -s SUPPLEMENTAL-TERMS.txt plugin/SUPPLEMENTAL-TERMS.txt \
 		|| { echo "plugin/SUPPLEMENTAL-TERMS.txt differs from SUPPLEMENTAL-TERMS.txt"; exit 1; }
 	@mkdir -p dist
-	git archive --format=zip --mtime="$$(git log -1 --format=%cI HEAD)" -o dist/app-connect-$(VERSION).zip HEAD:plugin -- . ':(exclude)tests' ':(exclude)composer.json' ':(exclude)composer.lock' ':(exclude)phpunit.xml'
+	git archive --format=zip --mtime="$$(git log -1 --format=%cI HEAD)" -o dist/app-connect-$(VERSION).zip HEAD:plugin -- . ':(exclude)tests' ':(exclude)composer.json' ':(exclude)composer.lock' ':(exclude)phpunit.xml' ':(exclude)phpstan.neon'
 	@[ "$$(unzip -l dist/app-connect-$(VERSION).zip | grep -cE ' (LICENSE|SUPPLEMENTAL-TERMS\.txt)$$')" = 2 ] \
 		|| { echo "license texts missing from the archive (not committed yet?)"; rm -f dist/app-connect-$(VERSION).zip; exit 1; }
 	@echo "dist/app-connect-$(VERSION).zip"

@@ -28,7 +28,7 @@ use AppConnect\Translation;
  */
 final class OperatorConfigListener
 {
-    /** @param string $pluginId the plugin, to open it for requests without a session */
+    /** @param int $pluginId the plugin, to open it for requests without a session */
     public function __construct(private readonly int $pluginId)
     {
     }
