@@ -62,7 +62,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        studip: ['6.0', '6.3']
+        studip: ['6.0', '6.1', '6.2', '6.3']
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2

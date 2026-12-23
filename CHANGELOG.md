@@ -14,6 +14,13 @@ Alle nennenswerten Änderungen an diesem Projekt stehen in dieser Datei. Das For
   sich viele Personen eine Adresse, etwa im Campus-WLAN hinter NAT, konnte eine einzelne Person das
   Koppeln für alle blockieren (#85).
 
+### Entwicklung
+
+- Ende-zu-Ende-Tests prüfen jetzt mit einem zweiten, echten OAuth2-Client, dass dessen Tokens an
+  `me/ical-key`, `web-login` und `devices` scheitern und dass Token- und Widerrufs-Endpunkt seine
+  Tokens nicht anrühren. Dieselben Routen werden auch mit Web-Sitzung und HTTP Basic geprüft. Die
+  CI führt die Ende-zu-Ende-Tests für Stud.IP 6.0 bis 6.3 aus, bisher nur 6.0 und 6.3 (#86).
+
 ## [1.3.0] – 2026-12-21
 
 Diese Version bündelt mehrere Erweiterungen rund um Transparenz, Statistik und Fehlersuche.
@@ -376,6 +383,13 @@ All notable changes to this project are documented in this file. The format foll
 - The limit for failed pairings per address rises from 10 to 100 in 10 minutes. Where many people
   share one address, such as a campus network behind NAT, a single person could block pairing for
   everyone (#85).
+
+#### Development
+
+- End-to-end tests now use a second, genuine OAuth2 client to check that its tokens fail at
+  `me/ical-key`, `web-login` and `devices`, and that the token and revocation endpoints leave its
+  tokens alone. The same routes are checked with a web session and HTTP Basic as well. The CI runs
+  the end-to-end tests for Stud.IP 6.0 to 6.3, before only 6.0 and 6.3 (#86).
 
 ### [1.3.0] – 2026-12-21
 

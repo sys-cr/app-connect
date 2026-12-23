@@ -142,6 +142,23 @@ switch ($args[0] ?? '') {
         $account->store();
         out(['locked' => (bool) $account->locked]);
         break;
+    case 'foreign-client':
+        // A second OAuth2 client of the core, as another app would register it.
+        $foreign = \Studip\OAuth2\Models\Client::findOneBySQL('`name` = ?', ['E2E Fremde App'])
+            ?? \Studip\OAuth2\Models\Client::createClient(
+                'E2E Fremde App',
+                'https://client.example.org/callback',
+                false,
+                'E2E',
+                'https://client.example.org',
+                null,
+                null
+            );
+        out(['clientId' => (string) $foreign->id, 'redirectUri' => 'https://client.example.org/callback']);
+        break;
+    case 'ical-key':
+        out(['key' => (string) UserConfig::get(user((string) $args[1])->id)->getValue('ICAL_EXPORT_KEY')]);
+        break;
     case 'devices':
         out(DBManager::get()->fetchAll(
             'SELECT `id`, `device_id`, `paired_via`, `access_token_id`, `refresh_token_id`, `revoked_at`
