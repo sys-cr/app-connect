@@ -19,12 +19,15 @@ final class AppIdentity
     public const IOS_APP_ID = 'HF7XPUZURF.de.studapp.ios2';
     public const ANDROID_PACKAGE = 'studapp.android';
     /**
-     * SHA-256 digests of the certificates the Stud.App for Android is
-     * signed with, lower-case hex: Google Play's app signing key, and the
-     * upload key that signs builds handed out for testing.
+     * SHA-256 digests of Google Play's app signing certificates for the
+     * Stud.App, lower-case hex: the current key and the one before it, which
+     * installed apps still carry after Play rotated the key. A key carries
+     * every digest of its app's signing lineage, so one match is enough. The
+     * upload key does not belong here: it never signs what devices install.
      */
     public const ANDROID_SIGNING_DIGESTS = [
-        'b2f86a5967d0846c17ad54a63fb20bf029bd49b74ae9d256961d4503143addd8',
+        '31a6dcda08ef1788b13ab3185329b357d0edd1f4f59b53801fc14f9b6f2f5a7a',
+        '5ff9230c3a687c1552a3ae834f05d90bebdb56e379fc8e293ff6b54eacc29d2f',
     ];
 
     /**
