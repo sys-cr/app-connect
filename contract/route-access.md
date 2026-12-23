@@ -30,7 +30,7 @@ them. A new switch uses `app-connect-feature-off`.
 | `POST token`, `POST revoke` | none, the app's `client_id` | OAuth2 endpoints of a public client (RFC 6749, RFC 7009) |
 | `POST devices` | OAuth2 token of the app client | binds the token's lineage to a device; no other credential has one |
 | `GET`/`DELETE me/ical-key` | OAuth2 token of the app client | the key gives lasting access to the calendar, beyond the token; a third-party token must not turn into it |
-| `POST web-login` | OAuth2 token of the app client, or HTTP Basic for the same person | the link becomes a web session; a third-party token must not turn into one ([web-login.md](web-login.md)) |
+| `POST web-login` | OAuth2 token of the app client | the link becomes a web session; nothing but an app connection may turn into one ([web-login.md](web-login.md)) |
 | `GET user-events`, `GET course-dates/places`, `GET user-language` | OAuth2 token of the app client | the plugin serves the Stud.App only; a session, HTTP Basic or a token of another client gets nothing from it |
 
 Refusals: `401 app-connect-sign-in-required` without authentication, `401

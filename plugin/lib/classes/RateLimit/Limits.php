@@ -48,14 +48,4 @@ final class Limits
     {
         return new self('revocations', 300, 600, 1200, 60);
     }
-
-    /**
-     * Failed password checks of the web login with HTTP Basic: 5 per person
-     * in 15 minutes, keyed by the person, without an overall limit. Only
-     * someone who already holds a session of the person gets that far.
-     */
-    public static function webLoginPasswords(): self
-    {
-        return new self('web-login-passwords', 5, 900, null, null);
-    }
 }
