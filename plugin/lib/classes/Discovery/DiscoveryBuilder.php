@@ -91,7 +91,7 @@ final class DiscoveryBuilder
         return $payload;
     }
 
-    /** @return array<string, string> */
+    /** @return array<string, string|array<string, string>> */
     private function instanceBlock(Settings $settings, InstanceInfo $instance): array
     {
         $configured = $settings->arrayValue(Settings::INSTANCE);

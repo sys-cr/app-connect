@@ -127,12 +127,13 @@ final class TokenLedger
         );
     }
 
-    /** Revokes an access token and every refresh token issued with it. */
+    /** Revokes a refresh token. */
     public function revokeRefreshToken(string $refreshTokenId): void
     {
         \DBManager::get()->execute('UPDATE `oauth2_refresh_tokens` SET `revoked` = 1 WHERE `id` = ?', [$refreshTokenId]);
     }
 
+    /** Revokes an access token and every refresh token issued with it. */
     public function revokeLineageStep(string $accessTokenId, ?string $refreshTokenId = null): void
     {
         $db = \DBManager::get();

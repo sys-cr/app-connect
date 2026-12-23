@@ -20,6 +20,9 @@ Alle nennenswerten Änderungen an diesem Projekt stehen in dieser Datei. Das For
   `me/ical-key`, `web-login` und `devices` scheitern und dass Token- und Widerrufs-Endpunkt seine
   Tokens nicht anrühren. Dieselben Routen werden auch mit Web-Sitzung und HTTP Basic geprüft. Die
   CI führt die Ende-zu-Ende-Tests für Stud.IP 6.0 bis 6.3 aus, bisher nur 6.0 und 6.3 (#86).
+- Statische Analyse mit PHPStan (Stufe 3) gegen die Quellen des Kerns, in der CI als eigener
+  Schritt (`make analyse`). Die Actions der Workflows sind auf Commit-SHAs festgelegt und werden
+  über Dependabot aktualisiert. Zwei Docblocks standen an der falschen Methode (#87).
 
 ## [1.3.0] – 2026-12-21
 
@@ -390,6 +393,9 @@ All notable changes to this project are documented in this file. The format foll
   `me/ical-key`, `web-login` and `devices`, and that the token and revocation endpoints leave its
   tokens alone. The same routes are checked with a web session and HTTP Basic as well. The CI runs
   the end-to-end tests for Stud.IP 6.0 to 6.3, before only 6.0 and 6.3 (#86).
+- Static analysis with PHPStan (level 3) against the core's sources, as a step of its own in the
+  CI (`make analyse`). The workflows' Actions are pinned to commit SHAs and updated through
+  Dependabot. Two docblocks stood at the wrong method (#87).
 
 ### [1.3.0] – 2026-12-21
 

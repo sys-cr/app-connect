@@ -1,0 +1,31 @@
+# Static analysis of the plugin (make analyse). The core's classes come from
+# a checkout of the core, named by STUDIP_CORE, so PHPStan knows their
+# signatures without loading them.
+parameters:
+    level: 3
+    phpVersion: 80100
+    paths:
+        - AppConnect.php
+        - bootstrap.php
+        - lib
+        - cronjobs
+        - migrations
+    # The controllers hand their view variables over as properties that
+    # Trails creates on the fly, so PHPStan cannot follow them.
+    scanDirectories:
+        - %env.STUDIP_CORE%/lib
+        - %env.STUDIP_CORE%/app/controllers
+        - %env.STUDIP_CORE%/composer
+    # Columns of SimpleORMap records are properties created at run time.
+    universalObjectCratesClasses:
+        - SimpleORMap
+    ignoreErrors:
+        # SimpleORMap answers findOneBy<Column>() and the like by magic.
+        - '#^Call to an undefined static method [A-Za-z\\]+::find(One)?By[A-Z][A-Za-z]*\(\)\.$#'
+        # The core declares these as their base types: the sidebar widget
+        # found by name, the help bar, the calendar dates of getEvents()
+        # and the client's revoked column, which stores 0 and 1.
+        - '#^Call to an undefined method WidgetElement::addLink\(\)\.$#'
+        - '#^Call to an undefined method WidgetContainer::addPlainText\(\)\.$#'
+        - '#^Access to an undefined property Event::\$[a-z_]+\.$#'
+        - '#^Property Studip\\OAuth2\\Models\\Client::\$revoked \(bool\) does not accept int\.$#'

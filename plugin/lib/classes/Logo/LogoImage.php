@@ -61,10 +61,6 @@ final class LogoImage
         return new self($bytes, $mimeType, $width, $height, hash('sha256', $bytes));
     }
 
-    /**
-     * Short content version for the address in the discovery: it changes
-     * with every new picture, so the apps' caches never hold an old one.
-     */
     /** The image type for people: PNG, JPEG or WebP. */
     public function typeLabel(): string
     {
@@ -76,6 +72,10 @@ final class LogoImage
         };
     }
 
+    /**
+     * Short content version for the address in the discovery: it changes
+     * with every new picture, so the apps' caches never hold an old one.
+     */
     public function version(): string
     {
         return substr($this->hash, 0, 16);
