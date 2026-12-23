@@ -15,8 +15,9 @@ use Psr\Http\Message\ServerRequestInterface as Request;
 /**
  * Accepts only an OAuth2 token of the app client for the signed-in person.
  * The JSON:API also lets sessions, HTTP Basic and tokens of other OAuth2
- * clients through; routes that hand out lasting access use this check, so
- * a third-party token never turns into access that outlives it.
+ * clients through; every plugin route that needs a sign-in uses this check,
+ * since the plugin serves the Stud.App only and a third-party token must
+ * never turn into access that outlives it.
  */
 final class AppToken
 {

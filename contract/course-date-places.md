@@ -23,7 +23,7 @@ feature the apps show the free-text room and do not ask.
 
 `GET /jsonapi.php/v1/app-connect/course-dates/places?filter[ids]=<id>,<id>,…`
 
-- Authenticated like any JSON:API call (OAuth2 token of the app client).
+- Needs an OAuth2 token of the app client ([route-access.md](route-access.md)).
 - 1 to 50 date ids (32 hex characters), comma separated. More, none or no valid
   id → `400 app-connect-invalid-ids`. Without sign-in → `401`. App connection
   switched off → `404 app-connect-disabled`.

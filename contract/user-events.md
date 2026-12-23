@@ -29,7 +29,7 @@ configuration section "Stud.App"; the feature is then announced as `false`.
 
 `GET /jsonapi.php/v1/app-connect/user-events?filter[timestamp]=<unix>&page[offset]=0&page[limit]=30`
 
-- Authenticated like any JSON:API call; always the calendar of the caller.
+- Needs an OAuth2 token of the app client ([route-access.md](route-access.md)); always the calendar of the caller.
 - `filter[timestamp]`: start of the window as Unix time; default today 00:00
   (server time). The window lasts two weeks, as in the core route.
 - `page[offset]`, `page[limit]`: default 0 and 30, the limit is capped at 100.

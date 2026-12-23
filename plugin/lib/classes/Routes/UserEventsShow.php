@@ -33,6 +33,10 @@ final class UserEventsShow extends Route
         if (!$user) {
             return JsonErrors::write($response, 401, 'app-connect-sign-in-required', 'Sign-in required');
         }
+        $refusal = AppToken::refusal($request, $response, (string) $settings->clientId(), (string) $user->id);
+        if ($refusal !== null) {
+            return $refusal;
+        }
         $query = $request->getQueryParams();
         $window = UserEvents::window(((array) ($query['filter'] ?? []))['timestamp'] ?? null, (int) strtotime('today'));
         if ($window === null) {

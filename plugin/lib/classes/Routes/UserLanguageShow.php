@@ -27,6 +27,10 @@ final class UserLanguageShow extends Route
         if (!$user) {
             return JsonErrors::write($response, 401, 'app-connect-sign-in-required', 'Sign-in required');
         }
+        $refusal = AppToken::refusal($request, $response, (string) $this->settings->clientId(), (string) $user->id);
+        if ($refusal !== null) {
+            return $refusal;
+        }
 
         $installed = array_keys((array) ($GLOBALS['INSTALLED_LANGUAGES'] ?? []));
         $default = (string) (\Config::get()->getValue('DEFAULT_LANGUAGE') ?: 'de_DE');

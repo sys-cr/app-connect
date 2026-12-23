@@ -26,6 +26,21 @@ final class RouteAccessTest extends TestCase
         }
     }
 
+    public function testEveryRouteThatNeedsASignInNeedsTheAppToken(): void
+    {
+        $routes = glob(__DIR__ . '/../../lib/classes/Routes/*.php') ?: [];
+        $signedIn = 0;
+        foreach ($routes as $file) {
+            $source = (string) file_get_contents($file);
+            if (!str_contains($source, 'extends Route') || !str_contains($source, '->getUser(')) {
+                continue;
+            }
+            $signedIn++;
+            self::assertStringContainsString('AppToken::', $source, basename($file));
+        }
+        self::assertGreaterThanOrEqual(5, $signedIn);
+    }
+
     public function testTheContractNamesEveryRoute(): void
     {
         $contract = (string) file_get_contents(__DIR__ . '/../../../contract/route-access.md');
