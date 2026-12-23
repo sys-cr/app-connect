@@ -31,7 +31,7 @@ them. A new switch uses `app-connect-feature-off`.
 | `POST devices` | OAuth2 token of the app client | binds the token's lineage to a device; no other credential has one |
 | `GET`/`DELETE me/ical-key` | OAuth2 token of the app client | the key gives lasting access to the calendar, beyond the token; a third-party token must not turn into it |
 | `POST web-login` | OAuth2 token of the app client, or HTTP Basic for the same person | the link becomes a web session; a third-party token must not turn into one ([web-login.md](web-login.md)) |
-| `GET user-events`, `GET course-dates/places`, `GET user-language` | any authentication of the core: session, HTTP Basic, OAuth2 token of any client | they only read, and only what the core's JSON:API returns to the same person as well |
+| `GET user-events`, `GET course-dates/places`, `GET user-language` | OAuth2 token of the app client | the plugin serves the Stud.App only; a session, HTTP Basic or a token of another client gets nothing from it |
 
 Refusals: `401 app-connect-sign-in-required` without authentication, `401
 app-connect-token-required` when the app's token is required and missing or

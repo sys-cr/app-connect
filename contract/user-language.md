@@ -22,7 +22,7 @@ setting for that site.
 
 `GET /jsonapi.php/v1/app-connect/user-language`
 
-- Authenticated like any JSON:API call (OAuth2 token of the app client).
+- Needs an OAuth2 token of the app client ([route-access.md](route-access.md)).
 - Without sign-in → `401`. App connection switched off → `404 app-connect-disabled`.
 
 ## Response
