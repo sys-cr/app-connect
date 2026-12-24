@@ -8,6 +8,27 @@ Alle nennenswerten Änderungen an diesem Projekt stehen in dieser Datei. Das For
 
 ## [Unveröffentlicht]
 
+### Sicherheit
+
+- Die lesenden Routen `user-events`, `course-dates/places` und `user-language` verlangen ein Token
+  des App-Clients wie die übrigen Routen mit Anmeldung. Web-Sitzung und HTTP Basic ergeben
+  `401 app-connect-token-required` (GHSA-4jqf-qw9r-q2j5).
+- `web-login` nimmt kein Passwort über HTTP Basic mehr an. Einen Link für die Anmeldung im Web
+  bekommt nur noch das Token des App-Clients, jeder Link gehört damit zu einer App-Verbindung und
+  endet mit ihr. Die Grenze für falsche Passwörter an dieser Route entfällt
+  (GHSA-v66h-vmp3-rpxj).
+- Gesperrte, abgelaufene, nicht aktivierte oder gelöschte Konten und Rollen ohne App-Zugang
+  verlieren den Zugang mit der nächsten Anfrage (`401 app-connect-account-unavailable`), auch an
+  den Kern-Routen, statt erst mit dem Ablauf des Access-Tokens. Eine Sperre durch root gilt auch,
+  wenn der Widerruf des Tokens scheitert. Lässt sich der Zugang nicht prüfen, antwortet das Plugin
+  `503 app-connect-check-failed`, statt die Anfrage durchzulassen (GHSA-x6jq-6733-5559).
+- Eine Browser-Anmeldung, die kein Gerät registriert, bekommt nur ihr erstes Access-Token. Die
+  Erneuerung wird abgelehnt, das Token-Paar widerrufen, und die Person bekommt die Mail
+  „Anmeldung der App beendet“. Web-Login und Kalenderschlüssel gibt es nur für ein Token mit
+  registriertem Gerät (`403 app-connect-device-required`) (GHSA-5pc7-8cr6-6mxf).
+- Instanzen können den Nachweis der echten Stud.App verlangen, siehe „App-Nachweis“ unter
+  „Neu“ (GHSA-7chq-75xx-cqmx).
+
 ### Neu
 
 - App-Verbindungen enden jetzt auch, wenn die Person in Stud.IP ein neues Passwort setzt, wenn
@@ -56,7 +77,8 @@ Sie enthält auch die Änderung aus 1.2.3, die nicht einzeln veröffentlicht wur
 
 - Die Regeln, wer die App nutzen darf, und der Schutz des Kern-Endpunkts vor Erneuerungen des
   App-Clients gelten unabhängig davon, wie die Adresse einer Anfrage geschrieben ist. Auch die
-  Anmeldung im Browser gibt einem ausgeschlossenen Konto keine Tokens mehr (#68).
+  Anmeldung im Browser gibt einem ausgeschlossenen Konto keine Tokens mehr
+  (#68, GHSA-572j-mjc9-p86p).
 
 ### Neu
 
@@ -404,6 +426,26 @@ All notable changes to this project are documented in this file. The format foll
 
 ### [Unreleased]
 
+#### Security
+
+- The reading routes `user-events`, `course-dates/places` and `user-language` require a token of
+  the app client, like the plugin's other routes that need a sign-in. A web session and HTTP Basic
+  get `401 app-connect-token-required` (GHSA-4jqf-qw9r-q2j5).
+- `web-login` no longer accepts a password over HTTP Basic. Only a token of the app client gets a
+  link for the web sign-in, so every link belongs to an app connection and ends with it. The limit
+  for wrong passwords at this route is gone (GHSA-v66h-vmp3-rpxj).
+- Locked, expired, not activated or deleted accounts and roles without app access lose access with
+  the next request (`401 app-connect-account-unavailable`), also at the core's routes, instead of
+  only when the access token expires. A block set by root holds even when revoking the token
+  fails. When access cannot be checked, the plugin answers `503 app-connect-check-failed` instead
+  of letting the request through (GHSA-x6jq-6733-5559).
+- A browser sign-in that registers no device gets only its first access token. The refresh is
+  refused, the token pair revoked, and the person gets the mail "App sign-in ended". Web login and
+  the calendar key are only available to a token with a registered device
+  (`403 app-connect-device-required`) (GHSA-5pc7-8cr6-6mxf).
+- Instances can require proof of the genuine Stud.App, see "App check" under "Added"
+  (GHSA-7chq-75xx-cqmx).
+
 #### Added
 
 - App connections now also end when the person sets a new password in Stud.IP, when a refresh
@@ -452,7 +494,8 @@ contains the change of 1.2.3, which was not released on its own (#60).
 
 - The rules for who may use the app, and the guard that keeps refreshes of the app client away
   from the core's endpoint, hold however the address of a request is written. The sign-in in the
-  browser no longer gives tokens to an account kept out of the app either (#68).
+  browser no longer gives tokens to an account kept out of the app either
+  (#68, GHSA-572j-mjc9-p86p).
 
 #### Added
 
