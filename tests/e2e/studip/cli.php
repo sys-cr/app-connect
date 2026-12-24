@@ -259,16 +259,19 @@ switch ($args[0] ?? '') {
         out(['id' => user((string) $args[1])->id]);
         break;
     case 'usage':
-        // The counts of the app's requests of today.
+        // The counts of the app's requests of today, by the plugin's own date (Stud.IP's time
+        // zone), which differs from the database's CURDATE() around midnight.
         out(['routes' => DBManager::get()->fetchAll(
-            'SELECT `method`, `route`, `status`, `platform`, `calls` FROM `app_connect_usage` WHERE `day` = CURDATE() ORDER BY `route`, `method`, `status`'
+            'SELECT `method`, `route`, `status`, `platform`, `calls` FROM `app_connect_usage` WHERE `day` = ? ORDER BY `route`, `method`, `status`',
+            [date('Y-m-d')]
         )]);
         break;
     case 'breakdown':
         // The counts of today broken down by reason.
         out(['rows' => DBManager::get()->fetchAll(
             'SELECT `method`, `route`, `status`, `reason`, `platform`, `calls` FROM `app_connect_usage`
-              WHERE `day` = CURDATE() ORDER BY `route`, `method`, `status`, `reason`'
+              WHERE `day` = ? ORDER BY `route`, `method`, `status`, `reason`',
+            [date('Y-m-d')]
         )]);
         break;
     case 'errors':
