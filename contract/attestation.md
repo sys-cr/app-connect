@@ -180,7 +180,8 @@ As Apple's "Validating apps that connect to your server" describes:
 
 1. `fmt` is `apple-appattest`; `attStmt.x5c` holds the credential and the
    intermediate certificate, signed up to the "Apple App Attestation Root
-   CA" and valid now.
+   CA" and valid now. "Valid now" allows a certificate that starts up to 300
+   seconds later, for a server clock slightly behind.
 2. The extension `1.2.840.113635.100.8.2` of the credential certificate holds
    `SHA256(authData || clientDataHash)`.
 3. SHA-256 of the certificate's public key (uncompressed point) is the key id.
@@ -207,7 +208,8 @@ above the stored one; extensions, if any, follow the same category rule
    - **rkp** (remote key provisioning): the certificate below the root is
      `CN=Droid CA2, O=Google LLC` and the attestation certificate (second in
      the chain) carries ProvisioningInfo (`1.3.6.1.4.1.11129.2.1.30`). All
-     certificates must be valid now.
+     certificates must be valid now, again with 300 seconds of tolerance for
+     the start.
    - **factory:** any other chain below the RSA root. Validity dates are not
      checked, as Google asks.
    - Below "Key Attestation CA1" only rkp chains are accepted.
