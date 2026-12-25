@@ -79,7 +79,14 @@ The code exchange also takes the device fields of the pairing: `device_id`,
 exchange, with its key; the app's following `POST devices` answers `409
 app-connect-already-registered`, which the apps take as success. Without them
 the exchange works as before, and the attested key waits for `POST devices`
-(at most as long as the access token lives).
+(at most as long as the access token lives). Under `enforce`, `POST devices`
+refuses a sign-in without such a key with `403
+app-connect-attestation-required`.
+
+The app client gets tokens only at the plugin's token endpoint. The core's
+endpoint `dispatch.php/api/oauth2/token` refuses every grant of the app
+client with `400 invalid_grant`: there neither the attestation nor the rules
+who may use the app would be checked.
 
 A refused attestation leaves the pairing code or the authorization code
 unused; a refused pairing counts as a failed attempt for the rate limit.

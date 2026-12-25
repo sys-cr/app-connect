@@ -8,6 +8,8 @@ declare(strict_types=1);
 namespace AppConnect\Routes;
 
 use AppConnect\AfterResponse;
+use AppConnect\Attestation\AttestationPolicy;
+use AppConnect\Attestation\AttestationRefused;
 use AppConnect\Devices\DeviceInput;
 use AppConnect\Devices\DeviceRecord;
 use AppConnect\Devices\DeviceService;
@@ -19,7 +21,9 @@ use Psr\Http\Message\ServerRequestInterface as Request;
 /**
  * POST /jsonapi.php/v1/app-connect/devices – registration after a browser
  * sign-in. Binds the lineage of the calling OAuth2 token of the app client to
- * a new device of the signed-in person. 409 when the token is already bound.
+ * a new device of the signed-in person. 409 when the token is already bound;
+ * under the attestation mode enforce 403 when the sign-in has no attested
+ * key, as only a token from elsewhere than the plugin's endpoint lacks one.
  */
 final class DevicesCreate extends Route
 {
@@ -47,8 +51,16 @@ final class DevicesCreate extends Route
             return JsonErrors::write($response, 422, 'app-connect-invalid-device', 'device-id, device-name and platform are required');
         }
 
-        $row = (new DeviceService(new TokenLedger(), (string) $settings->clientId()))
-            ->registerBrowserSignIn($userId, $accessTokenId, $device);
+        try {
+            $row = (new DeviceService(new TokenLedger(), (string) $settings->clientId()))->registerBrowserSignIn(
+                $userId,
+                $accessTokenId,
+                $device,
+                $settings->attestationMode() === AttestationPolicy::ENFORCE
+            );
+        } catch (AttestationRefused) {
+            return JsonErrors::write($response, 403, 'app-connect-attestation-required', 'This sign-in has no attested key');
+        }
         if ($row === null) {
             return JsonErrors::write($response, 409, 'app-connect-already-registered', 'This sign-in is already registered');
         }

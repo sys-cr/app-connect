@@ -10,26 +10,29 @@ namespace AppConnect\OAuth2;
 use AppConnect\Http\RequestTarget;
 
 /**
- * Keeps the app client's refresh tokens away from the core's token endpoint.
+ * Keeps the app client away from the core's token endpoint: no code
+ * exchange, no refresh, no other grant.
  *
- * A device is bound to the lineage of its tokens, and only the plugin's
- * token endpoint moves that binding along. A refresh at the core endpoint
- * would break the lineage, so removing the device could miss the new
- * tokens. The apps never refresh there (the discovery names the plugin's
- * endpoint); whoever does holds a refresh token outside the app.
+ * Only the plugin's token endpoint checks the app attestation and the rules
+ * who may use the app, and only there a device is bound to the lineage of
+ * its tokens. A code exchange at the core endpoint would hand out tokens
+ * past both; a refresh there would break the lineage, so removing the device
+ * could miss the new tokens. The apps never use the core endpoint (the
+ * discovery names the plugin's); whoever does acts outside the app.
  *
  * The plugin is a system plugin: the core loads it in its session middleware
  * before the controller of `dispatch.php/api/oauth2/token` runs, so the
  * refusal comes first.
  *
- * The plugin's endpoint is a route of the JSON:API, so a refresh of the app
- * client in any other script is refused, whatever the address looks like: no
- * page of Stud.IP takes such a form.
+ * The plugin's endpoint is a route of the JSON:API, so a token request of the
+ * app client in any other script is refused, whatever the address looks
+ * like: no page of Stud.IP takes a `grant_type`.
  */
-final class CoreRefreshGuard
+final class CoreTokenGuard
 {
     /**
-     * Whether the request is a refresh of the app client outside the JSON:API.
+     * Whether the request is a token request of the app client outside the
+     * JSON:API.
      *
      * @param list<string|null> $clientIds the client id from the body and from HTTP Basic
      */
@@ -43,30 +46,32 @@ final class CoreRefreshGuard
         return $appClientId !== null
             && strtoupper($method) === 'POST'
             && !$jsonApi
-            && $grantType === 'refresh_token'
+            && $grantType !== null
             && in_array($appClientId, $clientIds, true);
     }
 
     /**
      * Whether the request described by the server and form parameters is a
-     * refresh of the app client outside the JSON:API. The client counts as
-     * named wherever league/oauth2-server would find it: `client_id` in the
-     * body, or the user of HTTP Basic, which PHP passes as PHP_AUTH_USER
-     * under mod_php and only as the raw header under FastCGI.
+     * token request of the app client outside the JSON:API: any
+     * `grant_type`. The client counts as named wherever league/oauth2-server
+     * would find it: `client_id` in the body, or the user of HTTP Basic,
+     * which PHP passes as PHP_AUTH_USER under mod_php and only as the raw
+     * header under FastCGI.
      *
      * @param array<mixed> $server
      * @param array<mixed> $post
-     * @param \Closure(): ?string $appClientId looked up only for a refresh outside the JSON:API
+     * @param \Closure(): ?string $appClientId looked up only for a token request outside the JSON:API
      */
     public static function check(array $server, array $post, \Closure $appClientId): bool
     {
-        if (($post['grant_type'] ?? null) !== 'refresh_token' || (new RequestTarget($server))->runsJsonApi()) {
+        $grantType = $post['grant_type'] ?? null;
+        if (!is_string($grantType) || (new RequestTarget($server))->runsJsonApi()) {
             return false;
         }
         return self::refuses(
             is_string($server['REQUEST_METHOD'] ?? null) ? $server['REQUEST_METHOD'] : '',
             false,
-            'refresh_token',
+            $grantType,
             [
                 is_string($post['client_id'] ?? null) ? $post['client_id'] : null,
                 is_string($server['PHP_AUTH_USER'] ?? null) ? $server['PHP_AUTH_USER'] : null,
@@ -114,7 +119,7 @@ final class CoreRefreshGuard
         header('Cache-Control: no-store');
         echo json_encode([
             'error' => 'invalid_grant',
-            'error_description' => 'Tokens of this client are refreshed at the app-connect token endpoint.',
+            'error_description' => 'This client gets its tokens at the app-connect token endpoint.',
         ]);
         exit;
     }
