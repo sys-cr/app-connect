@@ -11,6 +11,8 @@ brauchen, kommt aus den eigenen Routen des Plugins.
 
 - Stud.IP 6.0 bis 6.3, PHP 8.1 oder neuer. Das Plugin-ZIP braucht zur
   Laufzeit keine Composer-Pakete.
+- Die PHP-Erweiterung OpenSSL. Der App-Nachweis prüft damit Zertifikate und Signaturen.
+  Stud.IP braucht sie für OAuth2 ohnehin, sie ist also auf jeder Instanz mit OAuth2 da.
 - HTTPS für die ganze Instanz.
 - Die OAuth2-Schlüssel des Kerns in `config/oauth2/` (`private.key`, `public.key`,
   `encryption_key.php`), lesbar für den Webserver. Stud.IP legt sie nicht von selbst an,
@@ -648,6 +650,8 @@ from the plugin's own routes.
 
 - Stud.IP 6.0 to 6.3, PHP 8.1 or later. The plugin ZIP needs no Composer
   packages at runtime.
+- The PHP extension OpenSSL. The app check uses it to verify certificates and signatures.
+  Stud.IP needs it for OAuth2 anyway, so it is present on every instance with OAuth2.
 - HTTPS for the whole instance.
 - The core's OAuth2 keys in `config/oauth2/` (`private.key`, `public.key`,
   `encryption_key.php`), readable by the web server. Stud.IP does not create them by
