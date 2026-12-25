@@ -89,6 +89,13 @@ Drops the key, which stops every subscription built on it: the way back once
 the key has been passed on or a device was lost. The next `GET` makes a new
 one, within the limit above. Idempotent: a person without a key gets `204` as well.
 
+The key outlives the app's connection. When root blocks a person for the app
+and the calendar key is switched on, the plugin drops the person's key as
+well; the entry in the event log is the block itself. When a connection ends
+because a used-up refresh token shows up again, the mail to a person with a
+key names the core's calendar page (`dispatch.php/calendar/calendar/publish`)
+to reset it.
+
 ## What is logged
 
 Creating and dropping a key each write one entry in the Stud.IP event log

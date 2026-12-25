@@ -85,8 +85,8 @@ Schlüssel anlegen lassen, siehe [Fehlerbehebung](#fehlerbehebung).
    | `APP_CONNECT_WEB_LOGIN_PRIVILEGED` | Konten mit den Rollen admin und root dürfen die App verbinden und nutzen (ab Werk aus), siehe [Admin- und Root-Konten](#admin--und-root-konten) |
    | `APP_CONNECT_FEATURE_ICAL_KEY` | Kalender aus der App abonnieren (ab Werk an, siehe [Kalender-Schlüssel](#kalender-schlüssel)) |
    | `APP_CONNECT_FEATURE_USER_EVENTS` | Kalender der Person in einem Abruf mit den Farben der Veranstaltungen (ab Werk an); aus setzt die App ihn aus den Routen des Kerns zusammen |
-   | `APP_CONNECT_STATISTICS_RETENTION_DAYS` | Tage, die Statistik und Fehler-Log der App-Aufrufe aufbewahrt werden (ab Werk 90, höchstens 3650); 0 schaltet beides aus, siehe [Statistik und Sperren](#statistik-und-sperren) |
-   | `APP_CONNECT_MAX_CONNECTION_DAYS` | Höchstdauer einer App-Verbindung in Tagen ab dem Verbinden (ab Werk 0: keine); danach muss die App neu verbunden werden |
+   | `APP_CONNECT_STATISTICS_RETENTION_DAYS` | Tage, die Statistik und Fehler-Log der App-Aufrufe aufbewahrt werden (ab Werk 90, höchstens 3650); 0 schaltet beides aus, siehe [Statistik und Sperren](#statistik-und-sperren). Ein negativer Wert gilt als 90 |
+   | `APP_CONNECT_MAX_CONNECTION_DAYS` | Höchstdauer einer App-Verbindung in Tagen ab dem Verbinden (ab Werk 0: keine, höchstens 3650); danach muss die App neu verbunden werden. Ein negativer Wert gilt als 0 |
    | `APP_CONNECT_APP_ATTESTATION` | Nachweis der echten Stud.App: `off` (ab Werk), `observe` oder `enforce`, siehe [App-Nachweis](#app-nachweis) |
    | `APP_CONNECT_APP_ATTESTATION_ANDROID_RKP_ONLY` | unter Android nur Schlüssel aus der Fernbereitstellung von Google (ab Werk aus), siehe [App-Nachweis](#app-nachweis) |
 
@@ -198,7 +198,8 @@ die App nicht installiert ist.
 Fehlgeschlagene Kopplungsversuche sind auf 100 je Adresse in 10 Minuten und 1000 je Minute
 insgesamt begrenzt. Ein Code hat 130 Bit, Raten ist aussichtslos; beide Grenzen begrenzen nur
 die Last. Die Grenze je Adresse ist bewusst hoch, weil sich oft ein ganzes Campus-Netz hinter
-NAT eine Adresse teilt.
+NAT eine Adresse teilt. Für alle Grenzen je Adresse zählt eine IPv6-Adresse mit ihrem
+/64-Präfix, weil ein einzelner Anschluss meist ein ganzes /64 hat.
 
 Kopplung, Erneuerung der Tokens und Anmeldung im Web prüfen das Konto wie die
 Passwortanmeldung des Kerns: nicht gesperrt, nicht abgelaufen, E-Mail-Adresse bestätigt,
@@ -266,7 +267,10 @@ Kalender wie gewohnt aus. Neue Schlüssel erzeugt das Plugin aber selbst: 32 Kle
 und Ziffern aus einem kryptografischen Zufallsgenerator statt der acht Zeichen aus `rand()`,
 die der Kern auf der Kalender-Seite vergibt. Eine Person bekommt höchstens fünf neue
 Schlüssel pro Stunde (`429`). Ein vorhandener Schlüssel bleibt, bis die Person ihn
-zurücksetzt, damit bestehende Abos weiterlaufen. Ausgeschaltet
+zurücksetzt, damit bestehende Abos weiterlaufen. Das Ende einer Verbindung ändert daran
+nichts: Endet sie, weil ein verbrauchter Zugangsschlüssel erneut auftaucht, nennt die Mail
+an die Person die Kalender-Seite zum Zurücksetzen. Sperrt root die Person für die App,
+setzt das Plugin den Schlüssel selbst zurück. Ausgeschaltet
 (`APP_CONNECT_FEATURE_ICAL_KEY`) bleibt der Weg über die Kalender-Seite im Browser.
 Einzelheiten: [`contract/ical-key.md`](../../contract/ical-key.md).
 
@@ -451,7 +455,7 @@ OAuth2-Fehlern (`invalid_grant`, `invalid_client`, …) nach RFC 6749. Jede Rout
 | `POST app-connect/token` | keine (Client-ID der App) | Token-Endpunkt des App-Clients: `authorization_code` (Browser-Anmeldung mit PKCE), `refresh_token` (behält die Gerätebindung) und der Kopplungs-Grant (QR-Code, `urn:studip:app-connect:pairing`). Andere Clients werden abgewiesen. Darf das Konto die App nicht nutzen, nennt der OAuth2-Fehler in `app_connect_code` den Grund. Fehlgeschlagene Kopplungen sind begrenzt (`429 slow_down`). Mit eingeschaltetem [App-Nachweis](#app-nachweis) tragen Kopplung, Code-Tausch und Erneuerung den Nachweis; der Code-Tausch nimmt auch die Gerätedaten der Kopplung und verbindet das Gerät dann gleich |
 | `POST app-connect/attestation/challenge` | keine | Einmalige Challenge für den App-Nachweis, 300 Sekunden gültig. `201`; `404 app-connect-attestation-off`, solange er aus ist; höchstens 30 je Adresse in 10 Minuten und 3000 je Minute insgesamt (`429`, `Retry-After`). In der Discovery als `attestation.challengeEndpoint`. [`contract/attestation.md`](../../contract/attestation.md) |
 | `POST app-connect/revoke` | keine (Client-ID der App) | Widerruf nach RFC 7009 beim Abmelden in der App: `token` (Refresh- oder Access-Token) und `client_id`. Widerruft das Token, das andere Token seines Paars und das gebundene Gerät. Antwortet `200` auch für unbekannte, abgelaufene oder fremde Tokens, damit sich Tokens damit nicht prüfen lassen. Höchstens 300 Anfragen je Adresse in 10 Minuten und 1200 je Minute insgesamt (`503`, `Retry-After`). In der Discovery als `oauth2.revocationEndpoint`. [`contract/token-revocation.md`](../../contract/token-revocation.md) |
-| `POST app-connect/devices` | App-Token | Registriert das Gerät nach einer Browser-Anmeldung und schickt die Verbindungsmail. `201`; `409 app-connect-already-registered`, wenn die Anmeldung schon gebunden ist; `401`/`403` für andere Tokens. Ohne Registrierung lässt sich die Anmeldung nicht erneuern: Sie endet nach spätestens einer Stunde, und die Person bekommt die Mail „Anmeldung der App beendet“. Web-Login und Kalender-Schlüssel gibt es erst nach der Registrierung (`403 app-connect-device-required`) |
+| `POST app-connect/devices` | App-Token | Registriert das Gerät nach einer Browser-Anmeldung und schickt die Verbindungsmail. `201`; `409 app-connect-already-registered`, wenn die Anmeldung schon gebunden ist; `403 app-connect-attestation-required` unter `enforce`, wenn die Anmeldung keinen geprüften App-Nachweis hat; `401`/`403` für andere Tokens. Ohne Registrierung lässt sich die Anmeldung nicht erneuern: Sie endet nach spätestens einer Stunde, und die Person bekommt die Mail „Anmeldung der App beendet“. Web-Login und Kalender-Schlüssel gibt es erst nach der Registrierung (`403 app-connect-device-required`) |
 | `GET app-connect/course-dates/places?filter[ids]=…` | App-Token | Wo bis zu 50 Termine stattfinden: gebuchte Räume mit Koordinaten (Raum, Gebäude oder Standort) und Raumfinder-Link, sonst die Freitext-Raumangabe. Termine, die die Person nicht sehen darf, fehlen. Funktion `eventPlaces`. [`contract/course-date-places.md`](../../contract/course-date-places.md) |
 | `GET app-connect/user-language` | App-Token | Die Sprache, in der die Person Stud.IP nutzt (Profil, sonst die Vorgabe der Instanz). Funktion `userLanguage`. [`contract/user-language.md`](../../contract/user-language.md) |
 | `GET app-connect/user-events?filter[timestamp]=…` | App-Token | Der Kalender der Person für zwei Wochen wie im Web-Kalender: eigene Termine, Termine der im Kalender angezeigten Veranstaltungen und Ausfälle, jeder Veranstaltungstermin mit der Farbgruppe der Person (`color`, 0–8). Dieselben Ressourcen wie die Kern-Route `users/{id}/events`. Funktion `userEvents`. [`contract/user-events.md`](../../contract/user-events.md) |
@@ -735,8 +739,8 @@ create the keys first, see [Troubleshooting](#troubleshooting).
    | `APP_CONNECT_WEB_LOGIN_PRIVILEGED` | accounts with the roles admin and root may connect and use the app (off by default), see [Admin and root accounts](#admin-and-root-accounts) |
    | `APP_CONNECT_FEATURE_ICAL_KEY` | subscribing to the calendar from the app (on by default, see [Calendar key](#calendar-key)) |
    | `APP_CONNECT_FEATURE_USER_EVENTS` | the person's calendar in one call with the course colours (on by default); when off, the app builds it from the core routes |
-   | `APP_CONNECT_STATISTICS_RETENTION_DAYS` | days the statistics and the error log of the app's requests are kept (90 by default, at most 3650); 0 switches both off, see [Statistics and blocking](#statistics-and-blocking) |
-   | `APP_CONNECT_MAX_CONNECTION_DAYS` | maximum age of an app connection in days from connecting (0 by default: none); after that the app has to be connected anew |
+   | `APP_CONNECT_STATISTICS_RETENTION_DAYS` | days the statistics and the error log of the app's requests are kept (90 by default, at most 3650); 0 switches both off, see [Statistics and blocking](#statistics-and-blocking). A negative value counts as 90 |
+   | `APP_CONNECT_MAX_CONNECTION_DAYS` | maximum age of an app connection in days from connecting (0 by default: none, at most 3650); after that the app has to be connected anew. A negative value counts as 0 |
    | `APP_CONNECT_APP_ATTESTATION` | proof of the genuine Stud.App: `off` (default), `observe` or `enforce`, see [App check](#app-check) |
    | `APP_CONNECT_APP_ATTESTATION_ANDROID_RKP_ONLY` | on Android only keys from Google's remote provisioning (off by default), see [App check](#app-check) |
 
@@ -845,7 +849,8 @@ installed.
 Failed pairing attempts are limited to 100 per address in 10 minutes and 1000 per minute
 overall. A code has 130 bits, so guessing is hopeless; both limits only cap the load. The
 limit per address is high on purpose, since a whole campus network behind NAT often shares
-one address.
+one address. For every limit per address an IPv6 address counts by its /64 prefix, since a
+single connection usually holds a whole /64.
 
 Pairing, token refresh and the web login check the account like the core's password login:
 not locked, not expired, e-mail address confirmed, status `autor` or higher. A locked or
@@ -909,7 +914,10 @@ password. The key lives where the core keeps it, and the core's export serves th
 as before. New keys, however, are made by the plugin: 32 lower-case letters and digits from a
 cryptographic random generator instead of the eight characters from `rand()` that the core
 hands out on the calendar page. A person gets at most five new keys an hour (`429`). An
-existing key stays until the person resets it, so existing subscriptions keep working.
+existing key stays until the person resets it, so existing subscriptions keep working. The
+end of a connection does not change that: when it ends because a used-up access key shows
+up again, the mail to the person names the calendar page to reset it. When root blocks the
+person for the app, the plugin resets the key itself.
 Switched off
 (`APP_CONNECT_FEATURE_ICAL_KEY`), the way through the calendar page in the browser remains.
 Details: [`contract/ical-key.md`](../../contract/ical-key.md).
@@ -1089,7 +1097,7 @@ errors (`invalid_grant`, `invalid_client`, …) as RFC 6749 describes. Every rou
 | `POST app-connect/token` | none (app client id) | Token endpoint of the app client: `authorization_code` (browser sign-in with PKCE), `refresh_token` (keeps the device binding) and the pairing grant (QR code, `urn:studip:app-connect:pairing`). Other clients are refused. When the account may not use the app, the OAuth2 error names the reason in `app_connect_code`. Failed pairing attempts are rate limited (`429 slow_down`). With the [app check](#app-check) on, pairing, code exchange and refresh carry the attestation; the code exchange also takes the device data of a pairing and then connects the device at once |
 | `POST app-connect/attestation/challenge` | none | one-time challenge for the app check, valid for 300 seconds. `201`; `404 app-connect-attestation-off` while it is off; at most 30 per address in 10 minutes and 3000 per minute overall (`429`, `Retry-After`). In the discovery as `attestation.challengeEndpoint`. [`contract/attestation.md`](../../contract/attestation.md) |
 | `POST app-connect/revoke` | none (app client id) | Revocation per RFC 7009 when someone signs out in the app: `token` (refresh or access token) and `client_id`. Revokes the token, the other token of its pair and the bound device. Answers `200` for unknown, expired or foreign tokens as well, so it cannot be used to test tokens. At most 300 requests per address in 10 minutes and 1200 per minute overall (`503`, `Retry-After`). Announced in the discovery as `oauth2.revocationEndpoint`. [`contract/token-revocation.md`](../../contract/token-revocation.md) |
-| `POST app-connect/devices` | app token | Registers the device after a browser sign-in and sends the connection mail. `201`; `409 app-connect-already-registered` when the sign-in is bound already; `401`/`403` for other tokens. Without a registration the sign-in cannot be refreshed: it ends after an hour at most, and the person gets the mail "App sign-in ended". The web login and the calendar key come only after the registration (`403 app-connect-device-required`) |
+| `POST app-connect/devices` | app token | Registers the device after a browser sign-in and sends the connection mail. `201`; `409 app-connect-already-registered` when the sign-in is bound already; `403 app-connect-attestation-required` under `enforce` when the sign-in has no checked app attestation; `401`/`403` for other tokens. Without a registration the sign-in cannot be refreshed: it ends after an hour at most, and the person gets the mail "App sign-in ended". The web login and the calendar key come only after the registration (`403 app-connect-device-required`) |
 | `GET app-connect/course-dates/places?filter[ids]=…` | app token | Where up to 50 course dates take place: booked rooms with coordinates (room, building or site) and the room finder link, else the free-text room. Dates the person may not see are left out. Feature `eventPlaces`. [`contract/course-date-places.md`](../../contract/course-date-places.md) |
 | `GET app-connect/user-language` | app token | The language the person uses Stud.IP in (profile, else the site default). Feature `userLanguage`. [`contract/user-language.md`](../../contract/user-language.md) |
 | `GET app-connect/user-events?filter[timestamp]=…` | app token | The person's calendar for two weeks as the web calendar shows it: personal entries, dates of courses shown in the calendar and cancelled dates, each course date with the person's colour group of the course (`color`, 0–8). Same resource shapes as the core route `users/{id}/events`. Feature `userEvents`. [`contract/user-events.md`](../../contract/user-events.md) |

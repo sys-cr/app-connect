@@ -47,6 +47,7 @@ final class Classification
         'app-connect-token-required',
         'app-connect-already-registered',
         'app-connect-attestation-off',
+        'app-connect-attestation-required',
     ];
 
     /** Prefix of the reasons the token endpoint notes for an OAuth2 error, such as "oauth-invalid-grant". */

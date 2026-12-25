@@ -73,7 +73,7 @@ final class AppRequestGate
                     $user = \User::find($claims->userId);
                     return [
                         AppBlockList::isBlocked($claims->userId),
-                        $user !== null && PrivilegedAccess::allows($user),
+                        self::roleAllowed($user),
                         AccountGate::mayUseApp($user),
                     ];
                 },
@@ -121,6 +121,16 @@ final class AppRequestGate
             return [401, self::ACCOUNT_UNAVAILABLE, 'This account may not use the app'];
         }
         return null;
+    }
+
+    /**
+     * Whether the role of $user may use the app. An account that no longer
+     * exists has no role to refuse: it is refused as unavailable, so the app
+     * learns that the account is gone.
+     */
+    public static function roleAllowed(?\User $user): bool
+    {
+        return $user === null || PrivilegedAccess::allows($user);
     }
 
     /** The claims of the request's access token, if it is one of the app client. */

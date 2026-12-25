@@ -88,6 +88,14 @@ final class KeyAttestationVerifierTest extends TestCase
         self::assertSame('application-signature', $this->verify($this->chain(['digests' => [$upload]])['chain'])->reason);
     }
 
+    public function testRefusesAKeyThatIsNotEc(): void
+    {
+        $result = $this->verify($this->chain(['rsaKey' => true])['chain']);
+
+        self::assertSame(AttestationResult::INVALID, $result->result);
+        self::assertSame('key-not-ec', $result->reason);
+    }
+
     public function testRefusesAnotherChallenge(): void
     {
         $chain = $this->factory->androidChain('another challenge', $this->identity->androidPackage, $this->identity->androidSigningDigests[0]);
@@ -105,6 +113,21 @@ final class KeyAttestationVerifierTest extends TestCase
         self::assertSame('chain-root', $this->verify(array_slice($chain, 0, -1))->reason);
         self::assertSame('chain-length', $this->verify([$chain[0]])->reason);
         self::assertSame(AttestationResult::INVALID, $this->verify(['not a certificate', $chain[1]])->result);
+    }
+
+    /** A foreign app signs a certificate of its own choosing with a Keystore key of its own. */
+    public function testRefusesAKeyDescriptionAboveTheKeysCertificate(): void
+    {
+        foreach ([true, false] as $rkp) {
+            $foreign = $this->factory->androidChain('its own challenge', 'org.example.copy', str_repeat('ab', 32), ['rkp' => $rkp]);
+            $forged = $this->factory->forgedOnTopOf($foreign, self::CHALLENGE, $this->identity->androidPackage, $this->identity->androidSigningDigests[0]);
+
+            $result = $this->verify($forged);
+
+            self::assertSame(AttestationResult::INVALID, $result->result);
+            self::assertSame('key-description-above-key', $result->reason);
+            self::assertNull($result->publicKey);
+        }
     }
 
     public function testRkpChainsMustBeCurrentFactoryChainsNot(): void

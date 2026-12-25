@@ -16,7 +16,7 @@ use AppConnect\Devices\DeviceService;
 use AppConnect\Devices\TokenLedger;
 use AppConnect\Logo\ConfigurationSidebar;
 use AppConnect\OAuth2\ClientProvisioner;
-use AppConnect\OAuth2\CoreRefreshGuard;
+use AppConnect\OAuth2\CoreTokenGuard;
 use AppConnect\Privacy\UserDataExport;
 use AppConnect\Routes\AttestationChallengeCreate;
 use AppConnect\Routes\CourseDatePlacesShow;
@@ -55,9 +55,9 @@ class AppConnect extends StudIPPlugin implements SystemPlugin, JsonApiPlugin, Pr
     {
         parent::__construct();
 
-        // The app client refreshes only at the plugin's endpoint, so removing
-        // a device always reaches its current tokens.
-        CoreRefreshGuard::apply(static fn (): ?string => Runtime::settings()->clientId());
+        // The app client gets tokens only at the plugin's endpoint, which
+        // checks the attestation and binds the device to its tokens.
+        CoreTokenGuard::apply(static fn (): ?string => Runtime::settings()->clientId());
 
         // Requests of the app at the JSON:API: counted for the statistics,
         // refused for people root has blocked for the app.

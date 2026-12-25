@@ -79,7 +79,14 @@ The code exchange also takes the device fields of the pairing: `device_id`,
 exchange, with its key; the app's following `POST devices` answers `409
 app-connect-already-registered`, which the apps take as success. Without them
 the exchange works as before, and the attested key waits for `POST devices`
-(at most as long as the access token lives).
+(at most as long as the access token lives). Under `enforce`, `POST devices`
+refuses a sign-in without such a key with `403
+app-connect-attestation-required`.
+
+The app client gets tokens only at the plugin's token endpoint. The core's
+endpoint `dispatch.php/api/oauth2/token` refuses every grant of the app
+client with `400 invalid_grant`: there neither the attestation nor the rules
+who may use the app would be checked.
 
 A refused attestation leaves the pairing code or the authorization code
 unused; a refused pairing counts as a failed attempt for the rate limit.
@@ -213,8 +220,14 @@ above the stored one; extensions, if any, follow the same category rule
    - **factory:** any other chain below the RSA root. Validity dates are not
      checked, as Google asks.
    - Below "Key Attestation CA1" only rkp chains are accepted.
-3. KeyDescription (`1.3.6.1.4.1.11129.2.1.17`) in the key's certificate:
-   attestation and KeyMint security level 1 (TEE) or 2 (StrongBox), never 0;
+3. KeyDescription (`1.3.6.1.4.1.11129.2.1.17`) in the key's certificate,
+   and in no other certificate of the chain: every Keystore key gets one,
+   also a signing key of another app, so a certificate signed by such a key
+   is refused. The attestation certificates above the key are not required
+   to be CAs; real factory chains mark them `CA:FALSE`.
+   In the key's certificate: an EC key on P-256 or P-384 (the Stud.App
+   generates P-256; other keys are `invalid`), attestation and KeyMint
+   security level 1 (TEE) or 2 (StrongBox), never 0;
    `attestationChallenge` is the challenge; `attestationApplicationId`
    (tag 709) names exactly one package, `studapp.android`, and among its
    signing digests one of the Stud.App's certificates. The root of trust
@@ -242,5 +255,6 @@ the identity expected, the time of the check and the result:
   expired, revoked, outdated list, "RKP only" and a chain without its root.
 
 Cases that need keys of their own (software security level, several
-packages, assertion counters, wrong signatures) are built by the plugin's
-unit tests below test roots.
+packages, assertion counters, wrong signatures, a certificate signed by a
+Keystore key of another app) are built by the plugin's unit tests below test
+roots.

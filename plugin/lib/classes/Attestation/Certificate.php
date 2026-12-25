@@ -32,6 +32,9 @@ final class Certificate
             if ($field->is(Der::CLASS_CONTEXT, 3)) {
                 foreach ($field->only()->expect(Der::SEQUENCE)->children() as $extension) {
                     $parts = $extension->expect(Der::SEQUENCE)->children();
+                    if (count($parts) < 2 || count($parts) > 3) {
+                        throw new AttestationFailure('certificate-structure');
+                    }
                     $oid = $parts[0]->oid();
                     $value = $parts[count($parts) - 1]->expect(Der::OCTET_STRING)->contents;
                     if (isset($this->extensions[$oid])) {
@@ -110,6 +113,15 @@ final class Certificate
         return $key !== false && openssl_x509_verify($this->pem(), $key) === 1;
     }
 
+    /** Whether the certificate's public key is an EC key on P-256 or P-384. */
+    public function hasEcKey(): bool
+    {
+        $key = openssl_pkey_get_public($this->pem());
+        $details = $key !== false ? openssl_pkey_get_details($key) : false;
+        return is_array($details) && ($details['type'] ?? null) === OPENSSL_KEYTYPE_EC
+            && in_array($details['ec']['curve_name'] ?? null, ['prime256v1', 'secp384r1'], true);
+    }
+
     /**
      * The certificate's EC public key as an uncompressed point (0x04, X, Y),
      * as App Attest hashes it into the key id.
@@ -135,6 +147,9 @@ final class Certificate
     private function fields(): array
     {
         $fields = $this->tbs->children();
+        if ($fields === []) {
+            throw new AttestationFailure('certificate-structure');
+        }
         if (!$fields[0]->is(Der::CLASS_CONTEXT, 0)) {
             array_unshift($fields, $fields[0]);
         }
