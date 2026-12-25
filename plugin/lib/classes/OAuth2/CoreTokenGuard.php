@@ -34,7 +34,7 @@ final class CoreTokenGuard
      * Whether the request is a token request of the app client outside the
      * JSON:API.
      *
-     * @param list<string|null> $clientIds the client id from the body and from HTTP Basic
+     * @param list<mixed> $clientIds the client id from the body and from HTTP Basic
      */
     public static function refuses(
         string $method,
@@ -43,11 +43,16 @@ final class CoreTokenGuard
         array $clientIds,
         ?string $appClientId
     ): bool {
-        return $appClientId !== null
-            && strtoupper($method) === 'POST'
-            && !$jsonApi
-            && $grantType !== null
-            && in_array($appClientId, $clientIds, true);
+        if ($appClientId === null || $grantType === null || $jsonApi || strtoupper($method) !== 'POST') {
+            return false;
+        }
+        foreach ($clientIds as $clientId) {
+            // A list is no client id; the core may still find a client by it.
+            if (is_array($clientId) || ClientId::names($clientId, $appClientId)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -73,7 +78,7 @@ final class CoreTokenGuard
             false,
             $grantType,
             [
-                is_string($post['client_id'] ?? null) ? $post['client_id'] : null,
+                $post['client_id'] ?? null,
                 is_string($server['PHP_AUTH_USER'] ?? null) ? $server['PHP_AUTH_USER'] : null,
                 self::basicUser($server['HTTP_AUTHORIZATION'] ?? null),
                 self::basicUser($server['REDIRECT_HTTP_AUTHORIZATION'] ?? null),
@@ -84,16 +89,17 @@ final class CoreTokenGuard
 
     /**
      * The user of an `Authorization: Basic` header, split as
-     * league/oauth2-server splits it; null for anything else. The scheme is
+     * league/oauth2-server splits it; null for anything else. Like there,
+     * characters outside the Base64 alphabet are skipped. The scheme is
      * matched case-insensitively, which refuses at least what league accepts.
      */
     public static function basicUser(mixed $header): ?string
     {
-        if (!is_string($header) || preg_match('/^Basic\s+(\S+)/i', $header, $match) !== 1) {
+        if (!is_string($header) || preg_match('/^Basic\s+(.+)$/is', $header, $match) !== 1) {
             return null;
         }
-        $decoded = base64_decode($match[1], true);
-        if ($decoded === false || !str_contains($decoded, ':')) {
+        $decoded = (string) base64_decode($match[1]);
+        if (!str_contains($decoded, ':')) {
             return null;
         }
         return explode(':', $decoded, 2)[0];

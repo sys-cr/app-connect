@@ -75,9 +75,9 @@ final class AccessTokenClaims
     private static function isAudience(mixed $audience, string $clientId): bool
     {
         if (is_array($audience)) {
-            return count($audience) === 1 && (string) reset($audience) === $clientId;
+            return count($audience) === 1 && ClientId::names(reset($audience), $clientId);
         }
-        return is_scalar($audience) && (string) $audience === $clientId;
+        return ClientId::names($audience, $clientId);
     }
 
     private static function base64UrlDecode(string $value): ?string

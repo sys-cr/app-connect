@@ -34,6 +34,15 @@ final class AccessTokenClaimsTest extends TestCase
         self::assertSame('user1', $claims->userId);
     }
 
+    /** The core writes the client id into the token as the request spelled it. */
+    public function testATokenCountsAsTheAppsInEverySpellingOfItsClientId(): void
+    {
+        foreach (['07', '7.0', ' 7', '+7', 7, ['07']] as $audience) {
+            $jwt = self::jwt(['jti' => 'tok1', 'sub' => 'user1', 'aud' => $audience]);
+            self::assertNotNull(AccessTokenClaims::verify($jwt, self::$publicKey, self::CLIENT), (string) json_encode($audience));
+        }
+    }
+
     public function testTokensOfOtherClientsForgedOrBrokenOnesAreRefused(): void
     {
         $other = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);

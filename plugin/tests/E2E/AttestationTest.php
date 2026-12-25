@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace AppConnect\Tests\E2E;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+
 /**
  * App attestation at the running instance: off as before, the challenge
  * route, observe counting without refusing, enforce refusing without
@@ -183,6 +185,34 @@ final class AttestationTest extends E2ETestCase
         [, $fields] = self::$lastExchange ?? ['', []];
         $later = self::request('POST', (string) $oauth['tokenEndpoint'], $fields);
         self::assertSame(200, $later->status, 'the code is still unused at the plugin: ' . $later->body);
+    }
+
+    /** The core finds the client by the number, however the request spells it. */
+    #[DataProvider('spellings')]
+    public function testNoSpellingOfTheClientIdPassesTheCoreTokenEndpoint(string $pattern): void
+    {
+        self::signInOnTheWeb(self::PERSON, $this->cookieJar);
+        self::helper('config', self::MODE, 'enforce');
+        $oauth = self::discovery()['oauth2'];
+
+        $refused = self::authorizationCode(
+            $this->cookieJar,
+            sprintf($pattern, (string) $oauth['clientId']),
+            (string) ($oauth['redirectUri'] ?? $oauth['redirectUris'][0]),
+            self::url('dispatch.php/api/oauth2/token')
+        );
+
+        self::assertSame(400, $refused->status, $refused->body);
+        self::assertStringNotContainsString('access_token', $refused->body);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function spellings(): iterable
+    {
+        yield 'leading zero' => ['0%s'];
+        yield 'decimal' => ['%s.0'];
+        yield 'leading space' => [' %s'];
+        yield 'sign' => ['+%s'];
     }
 
     public function testEnforceRefusesARegistrationWithoutAnAttestedKey(): void
