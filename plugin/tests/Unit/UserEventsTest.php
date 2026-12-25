@@ -22,6 +22,19 @@ final class UserEventsTest extends TestCase
         self::assertSame([1_700_000_000, strtotime('+2 weeks', 1_700_000_000)], UserEvents::window('1700000000', self::MIDNIGHT));
     }
 
+    public function testAnEntryIsInTheWindowWhenItOverlapsIt(): void
+    {
+        $window = [1_000, 2_000];
+
+        self::assertTrue(UserEvents::inWindow(1_000, 1_100, $window), 'starts with the window');
+        self::assertTrue(UserEvents::inWindow(900, 1_100, $window), 'runs into the window');
+        self::assertTrue(UserEvents::inWindow(1_900, 2_100, $window), 'runs past the end');
+        self::assertTrue(UserEvents::inWindow(1_000, 1_000, $window), 'no duration, at the start');
+        self::assertFalse(UserEvents::inWindow(2_000, 2_100, $window), 'starts as the window ends: the next window');
+        self::assertFalse(UserEvents::inWindow(900, 1_000, $window), 'ends as the window starts');
+        self::assertFalse(UserEvents::inWindow(2_500, 2_600, $window), 'a later day of a whole-day read');
+    }
+
     public function testWindowRefusesValuesThatAreNoUnixTime(): void
     {
         foreach (['-1', 'abc', '1.5', '17e8', ' 1', '123456789012', ['1'], 17] as $value) {
