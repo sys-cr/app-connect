@@ -84,6 +84,8 @@ ein. Bitte aktualisieren.
   `403 app-connect-access-privileged` (#127).
 - Fragt die App den Kalenderschlüssel zweimal gleichzeitig zum ersten Mal ab, bekommen beide
   Antworten denselben Schlüssel (#129).
+- Die Zahlen der Statistik stehen in der normalen Schriftfarbe statt in der Farbe von Links
+  (#138).
 
 ### Entwicklung
 
@@ -543,6 +545,8 @@ update.
   `403 app-connect-access-privileged` (#127).
 - When the app asks for the calendar key twice at once for the first time, both answers get the
   same key (#129).
+- The numbers of the statistics are shown in the normal text colour instead of the colour of
+  links (#138).
 
 #### Development
 
