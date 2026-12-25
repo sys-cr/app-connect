@@ -19,6 +19,9 @@ use InvalidArgumentException;
  * HMAC with the installation's secret, shortened to 128 bits. Without the
  * secret the value cannot be traced back to an address, not even by trying
  * every IPv4 address.
+ *
+ * An IPv6 address counts by its /64 prefix: a single host usually holds a
+ * whole /64 and could otherwise start a new counter with every address.
  */
 final class RateLimiter
 {
@@ -55,8 +58,25 @@ final class RateLimiter
     public function addressKey(string $address): string
     {
         $window = intdiv(Clock::now($this->clock), $this->limits->perAddressWindow);
-        $digest = substr(hash_hmac('sha256', $address, $this->secret), 0, 32);
+        $digest = substr(hash_hmac('sha256', self::subject($address), $this->secret), 0, 32);
         return self::PREFIX . $this->limits->name . '/' . $digest . '/' . $window;
+    }
+
+    /**
+     * What one counter stands for: an IPv6 address becomes its /64 prefix,
+     * an IPv4 address written as IPv6 (`::ffff:192.0.2.1`) the IPv4
+     * address; anything else (an IPv4 address, a person's id) stays as it is.
+     */
+    public static function subject(string $address): string
+    {
+        if (filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) === false) {
+            return $address;
+        }
+        $bytes = (string) inet_pton($address);
+        if (str_starts_with($bytes, str_repeat("\x00", 10) . "\xff\xff")) {
+            return (string) inet_ntop(substr($bytes, 12));
+        }
+        return 'ipv6/64:' . bin2hex(substr($bytes, 0, 8));
     }
 
     private function globalKey(): string
