@@ -34,7 +34,8 @@ use Psr\Http\Message\ServerRequestInterface as Request;
  * key created here comes from {@see IcalKey}, not from the core's weaker
  * generator, and only {@see IcalKeyLimit::MAX_CREATIONS} an hour. A key the
  * person already has stays, since replacing it would end their
- * subscriptions; a reset gives them a new one.
+ * subscriptions; a reset gives them a new one. Creating runs under a lock
+ * per person, so two first requests at once agree on one key.
  */
 final class IcalKeyShow extends Route
 {
@@ -64,12 +65,7 @@ final class IcalKeyShow extends Route
                 return JsonErrors::write($response, 429, 'app-connect-too-many-requests', 'Too many new calendar keys, try again later')
                     ->withHeader('Retry-After', (string) $limit->retryAfter());
             }
-            $key = IcalKey::unused(static fn (string $candidate): bool => \IcalExport::getUserIdByKey($candidate) !== false);
-            if ($key !== null) {
-                \UserConfig::get($userId)->store('ICAL_EXPORT_KEY', $key);
-                $limit->record($userId);
-                EventLog::recordForUser(EventLog::ICAL_KEY_CREATE, $userId);
-            }
+            $key = self::createdKey($userId, $limit);
         }
         if (!IcalSubscription::isValidKey($key)) {
             return JsonErrors::write($response, 500, 'app-connect-ical-key-failed', 'The calendar key could not be prepared');
@@ -79,5 +75,33 @@ final class IcalKeyShow extends Route
         return JsonResponse::write($response, ['data' => $payload])
             ->withHeader('Cache-Control', 'no-store')
             ->withHeader('Pragma', 'no-cache');
+    }
+
+    /**
+     * A new key for $userId, or the one a request running at the same time
+     * stored first. Null when no lock or no unused key could be had.
+     */
+    private static function createdKey(string $userId, IcalKeyLimit $limit): ?string
+    {
+        $db = \DBManager::get();
+        $lock = 'app-connect-ical-key-' . $userId;
+        if ((int) $db->fetchColumn('SELECT GET_LOCK(?, 5)', [$lock]) !== 1) {
+            return null;
+        }
+        try {
+            $stored = \ConfigValue::find(['ICAL_EXPORT_KEY', $userId])?->value;
+            if (IcalSubscription::isValidKey($stored)) {
+                return (string) $stored;
+            }
+            $key = IcalKey::unused(static fn (string $candidate): bool => \IcalExport::getUserIdByKey($candidate) !== false);
+            if ($key !== null) {
+                \UserConfig::get($userId)->store('ICAL_EXPORT_KEY', $key);
+                $limit->record($userId);
+                EventLog::recordForUser(EventLog::ICAL_KEY_CREATE, $userId);
+            }
+            return $key;
+        } finally {
+            $db->fetchColumn('SELECT RELEASE_LOCK(?)', [$lock]);
+        }
     }
 }
