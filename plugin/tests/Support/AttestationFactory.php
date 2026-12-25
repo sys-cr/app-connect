@@ -63,31 +63,7 @@ final class AttestationFactory
         $level = $options['securityLevel'] ?? 1;
         $days = $options['days'] ?? 30;
         $root = $this->roots[$rkp ? TrustAnchors::GOOGLE_CA1 : TrustAnchors::GOOGLE_RSA];
-        $packages = array_map(
-            static fn (string $name): string => DerWriter::sequence(DerWriter::octets($name), DerWriter::integer(7)),
-            $options['packages'] ?? [$package]
-        );
-        $digests = array_map(
-            static fn (string $hex): string => DerWriter::octets((string) hex2bin($hex)),
-            $options['digests'] ?? [$digestHex]
-        );
-        $applicationId = DerWriter::sequence(DerWriter::set(...$packages), DerWriter::set(...$digests));
-        $rootOfTrust = DerWriter::sequence(
-            DerWriter::octets(str_repeat("\x01", 32)),
-            DerWriter::boolean(true),
-            DerWriter::enumerated($options['bootState'] ?? 0),
-            DerWriter::octets(str_repeat("\x02", 32))
-        );
-        $keyDescription = DerWriter::sequence(
-            DerWriter::integer(300),
-            DerWriter::enumerated($level),
-            DerWriter::integer(300),
-            DerWriter::enumerated($level),
-            DerWriter::octets($challenge),
-            DerWriter::octets(''),
-            DerWriter::sequence(DerWriter::explicit(709, DerWriter::octets($applicationId))),
-            DerWriter::sequence(DerWriter::explicit(704, $rootOfTrust))
-        );
+        $keyDescription = self::keyDescription($challenge, $level, $options['packages'] ?? [$package], $options['digests'] ?? [$digestHex], $options['bootState'] ?? 0);
 
         $issuer = $root;
         $chain = [$root['cert']];
@@ -110,6 +86,23 @@ final class AttestationFactory
             'chain' => array_map(static fn (string $pem): string => Certificate::fromPem($pem)->der, $chain),
             'key' => $leaf['key'],
         ];
+    }
+
+    /**
+     * A chain whose first certificate carries a KeyDescription of its own
+     * choosing, signed by the key of the genuine chain $below, as a foreign
+     * app could build with a signing key of its own from the Keystore.
+     *
+     * @param array{chain: list<string>, key: OpenSSLAsymmetricKey} $below
+     * @return list<string>
+     */
+    public function forgedOnTopOf(array $below, string $challenge, string $package, string $digestHex): array
+    {
+        $issuer = ['cert' => Certificate::fromDer($below['chain'][0])->pem(), 'key' => $below['key']];
+        $forged = $this->signed(['CN' => 'Android Keystore Key'], 'prime256v1', $issuer, [
+            KeyAttestationVerifier::KEY_DESCRIPTION_OID . '=DER:' . bin2hex(self::keyDescription($challenge, 1, [$package], [$digestHex], 0)),
+        ], 30);
+        return [Certificate::fromPem($forged['cert'])->der, ...$below['chain']];
     }
 
     /**
@@ -160,6 +153,41 @@ final class AttestationFactory
             . ($extensions !== null ? CborWriter::encode($extensions) : '');
         openssl_sign(hash('sha256', $authData . $clientDataHash, true), $signature, $key, OPENSSL_ALGO_SHA256);
         return CborWriter::encode(['signature' => new CborBytes($signature), 'authenticatorData' => new CborBytes($authData)]);
+    }
+
+    /**
+     * A KeyDescription as the Keystore writes it into a key's certificate.
+     *
+     * @param list<string> $packages
+     * @param list<string> $digests hex
+     */
+    private static function keyDescription(string $challenge, int $level, array $packages, array $digests, int $bootState): string
+    {
+        $packageItems = array_map(
+            static fn (string $name): string => DerWriter::sequence(DerWriter::octets($name), DerWriter::integer(7)),
+            $packages
+        );
+        $digestItems = array_map(
+            static fn (string $hex): string => DerWriter::octets((string) hex2bin($hex)),
+            $digests
+        );
+        $applicationId = DerWriter::sequence(DerWriter::set(...$packageItems), DerWriter::set(...$digestItems));
+        $rootOfTrust = DerWriter::sequence(
+            DerWriter::octets(str_repeat("\x01", 32)),
+            DerWriter::boolean(true),
+            DerWriter::enumerated($bootState),
+            DerWriter::octets(str_repeat("\x02", 32))
+        );
+        return DerWriter::sequence(
+            DerWriter::integer(300),
+            DerWriter::enumerated($level),
+            DerWriter::integer(300),
+            DerWriter::enumerated($level),
+            DerWriter::octets($challenge),
+            DerWriter::octets(''),
+            DerWriter::sequence(DerWriter::explicit(709, DerWriter::octets($applicationId))),
+            DerWriter::sequence(DerWriter::explicit(704, $rootOfTrust))
+        );
     }
 
     /** The DER SubjectPublicKeyInfo of $key. */
