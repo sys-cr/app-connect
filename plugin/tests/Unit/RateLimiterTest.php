@@ -33,6 +33,28 @@ final class RateLimiterTest extends TestCase
         self::assertFalse($limiter->isBlocked('192.0.2.2'));
     }
 
+    public function testAnIpv6HostCountsByItsPrefix(): void
+    {
+        $limits = Limits::pairingFailures();
+        $limiter = new RateLimiter(new InMemoryCounterStore(), $limits, self::SECRET, static fn (): int => 1_000_000);
+        for ($i = 0; $i < $limits->perAddress; $i++) {
+            $limiter->record('2001:db8:1:2::' . dechex($i + 1));
+        }
+
+        self::assertTrue($limiter->isBlocked('2001:db8:1:2:ffff:ffff:ffff:ffff'));
+        self::assertTrue($limiter->isBlocked('2001:DB8:1:2:0:0:0:abcd'));
+        self::assertFalse($limiter->isBlocked('2001:db8:1:3::1'));
+    }
+
+    public function testTheSubjectOfACounter(): void
+    {
+        self::assertSame('192.0.2.1', RateLimiter::subject('192.0.2.1'));
+        self::assertSame('192.0.2.1', RateLimiter::subject('::ffff:192.0.2.1'));
+        self::assertSame('ipv6/64:20010db800010002', RateLimiter::subject('2001:db8:1:2::1'));
+        self::assertSame(RateLimiter::subject('2001:db8:1:2::1'), RateLimiter::subject('2001:0db8:0001:0002:ffff::'));
+        self::assertSame('0123456789abcdef0123456789abcdef', RateLimiter::subject('0123456789abcdef0123456789abcdef'));
+    }
+
     public function testTheWindowEnds(): void
     {
         $now = 1_000_200;
