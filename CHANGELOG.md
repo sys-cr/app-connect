@@ -6,15 +6,10 @@ Alle nennenswerten Änderungen an diesem Projekt stehen in dieser Datei. Das For
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/).
 
-## [1.3.0] – 2026-12-24
+## [1.3.1] – 2026-12-25
 
-Diese Version bündelt mehrere Erweiterungen rund um Transparenz, Statistik und Fehlersuche,
-schließt mehrere Sicherheitslücken und führt den Nachweis der echten Stud.App ein. Sie enthält
-auch die Änderung aus 1.2.3, die nicht einzeln veröffentlicht wurde (#60).
-
-Neu ausgegeben am 24.12.2026. Das ZIP der ersten Ausgabe vom 21.12.2026 enthält die
-Sicherheitskorrekturen und den App-Nachweis noch nicht und sollte ersetzt werden; die beiden
-Ausgaben unterscheiden sich an der SHA-256 des ZIP.
+Diese Version schließt mehrere Sicherheitslücken und führt den Nachweis der echten Stud.App
+ein. Bitte aktualisieren.
 
 ### Sicherheit
 
@@ -36,10 +31,6 @@ Ausgaben unterscheiden sich an der SHA-256 des ZIP.
   registriertem Gerät (`403 app-connect-device-required`) (GHSA-5pc7-8cr6-6mxf).
 - Instanzen können den Nachweis der echten Stud.App verlangen, siehe „App-Nachweis“ unter
   „Neu“ (GHSA-7chq-75xx-cqmx).
-- Die Regeln, wer die App nutzen darf, und der Schutz des Kern-Endpunkts vor Erneuerungen des
-  App-Clients gelten unabhängig davon, wie die Adresse einer Anfrage geschrieben ist. Auch die
-  Anmeldung im Browser gibt einem ausgeschlossenen Konto keine Tokens mehr
-  (#68, GHSA-572j-mjc9-p86p).
 
 ### Neu
 
@@ -58,6 +49,42 @@ Ausgaben unterscheiden sich an der SHA-256 des ZIP.
   „App-Nachweis“ in der Statistik. Der Code-Tausch der Browser-Anmeldung nimmt jetzt auch die
   Gerätedaten und verbindet das Gerät dann gleich. Eigene Builds, Fork-Builds und Custom-ROMs
   werden nicht eigens unterstützt (#100).
+
+### Geändert
+
+- Die Grenze für fehlgeschlagene Kopplungen je Adresse steigt von 10 auf 100 in 10 Minuten. Teilen
+  sich viele Personen eine Adresse, etwa im Campus-WLAN hinter NAT, konnte eine einzelne Person das
+  Koppeln für alle blockieren (#85).
+
+### Entwicklung
+
+- Ende-zu-Ende-Tests prüfen jetzt mit einem zweiten, echten OAuth2-Client, dass dessen Tokens an
+  `me/ical-key`, `web-login` und `devices` scheitern und dass Token- und Widerrufs-Endpunkt seine
+  Tokens nicht anrühren. Dieselben Routen werden auch mit Web-Sitzung und HTTP Basic geprüft. Die
+  CI führt die Ende-zu-Ende-Tests für Stud.IP 6.0 bis 6.3 aus, bisher nur 6.0 und 6.3 (#86).
+- Statische Analyse mit PHPStan (Stufe 3) gegen die Quellen des Kerns, in der CI als eigener
+  Schritt (`make analyse`). Die Actions der Workflows sind auf Commit-SHAs festgelegt und werden
+  über Dependabot aktualisiert. Zwei Docblocks standen an der falschen Methode (#87).
+- Bausteine, die den Nachweis der echten Stud.App prüfen, ohne Apple oder Google anzurufen: App
+  Attest unter iOS und Key Attestation unter Android, mit eigenen kleinen Lesern für CBOR und DER
+  und den Wurzelzertifikaten von Apple und Google im Plugin. Vertrag `contract/attestation.md`
+  mit Testvektoren aus Apples Beispiel und echten Geräteketten. Noch ohne Wirkung auf den
+  Token-Tausch (#99).
+
+## [1.3.0] – 2026-12-21
+
+Diese Version bündelt mehrere Erweiterungen rund um Transparenz, Statistik und Fehlersuche.
+Sie enthält auch die Änderung aus 1.2.3, die nicht einzeln veröffentlicht wurde (#60).
+
+### Sicherheit
+
+- Die Regeln, wer die App nutzen darf, und der Schutz des Kern-Endpunkts vor Erneuerungen des
+  App-Clients gelten unabhängig davon, wie die Adresse einer Anfrage geschrieben ist. Auch die
+  Anmeldung im Browser gibt einem ausgeschlossenen Konto keine Tokens mehr
+  (#68, GHSA-572j-mjc9-p86p).
+
+### Neu
+
 - Konfigurierbarer Hinweistext auf der Seite „Stud.App Verbindung“ (`APP_CONNECT_DISCLAIMER`,
   zweisprachig mit `APP_CONNECT_DISCLAIMER_EN`): Eine Hochschule kann damit klarstellen, dass
   die Stud.App eine Drittanwendung und kein Angebot der Hochschule ist. Leer: kein Hinweis. Der
@@ -88,9 +115,6 @@ Ausgaben unterscheiden sich an der SHA-256 des ZIP.
 
 ### Geändert
 
-- Die Grenze für fehlgeschlagene Kopplungen je Adresse steigt von 10 auf 100 in 10 Minuten. Teilen
-  sich viele Personen eine Adresse, etwa im Campus-WLAN hinter NAT, konnte eine einzelne Person das
-  Koppeln für alle blockieren (#85).
 - Statistik-Seite (Admin → System → Stud.App): Der Überblick nennt jetzt zuerst die aktuell
   gekoppelten Geräte je Plattform und, wie viele im gewählten Zeitraum neu gekoppelt wurden.
   Die missverständliche Zeile „Aufrufe der App" entfällt; die Tabelle „Aufrufe nach Art"
@@ -104,21 +128,6 @@ Ausgaben unterscheiden sich an der SHA-256 des ZIP.
 - Betreiberhandbuch und Datenschutz-Textbaustein beschreiben Fehler-Log, App-Version, Hinweistext
   und den Schalter für Admin- und Root-Konten. **Bitte gleicht eure Datenschutzerklärung mit dem
   Textbaustein ab** (#73).
-
-### Entwicklung
-
-- Ende-zu-Ende-Tests prüfen jetzt mit einem zweiten, echten OAuth2-Client, dass dessen Tokens an
-  `me/ical-key`, `web-login` und `devices` scheitern und dass Token- und Widerrufs-Endpunkt seine
-  Tokens nicht anrühren. Dieselben Routen werden auch mit Web-Sitzung und HTTP Basic geprüft. Die
-  CI führt die Ende-zu-Ende-Tests für Stud.IP 6.0 bis 6.3 aus, bisher nur 6.0 und 6.3 (#86).
-- Statische Analyse mit PHPStan (Stufe 3) gegen die Quellen des Kerns, in der CI als eigener
-  Schritt (`make analyse`). Die Actions der Workflows sind auf Commit-SHAs festgelegt und werden
-  über Dependabot aktualisiert. Zwei Docblocks standen an der falschen Methode (#87).
-- Bausteine, die den Nachweis der echten Stud.App prüfen, ohne Apple oder Google anzurufen: App
-  Attest unter iOS und Key Attestation unter Android, mit eigenen kleinen Lesern für CBOR und DER
-  und den Wurzelzertifikaten von Apple und Google im Plugin. Vertrag `contract/attestation.md`
-  mit Testvektoren aus Apples Beispiel und echten Geräteketten. Noch ohne Wirkung auf den
-  Token-Tausch (#99).
 
 ## [1.2.3] – 2026-12-17
 
@@ -418,15 +427,10 @@ All notable changes to this project are documented in this file. The format foll
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
-### [1.3.0] – 2026-12-24
+### [1.3.1] – 2026-12-25
 
-This version bundles several extensions around transparency, statistics and debugging, closes
-several security gaps and introduces proof of the genuine Stud.App. It also contains the change
-of 1.2.3, which was not released on its own (#60).
-
-Reissued on 24 Dec 2026. The ZIP of the first issue of 21 Dec 2026 does not contain the security
-fixes and the app check yet and should be replaced; the two issues differ in the SHA-256 of the
-ZIP.
+This version closes several security gaps and introduces proof of the genuine Stud.App. Please
+update.
 
 #### Security
 
@@ -447,10 +451,6 @@ ZIP.
   (`403 app-connect-device-required`) (GHSA-5pc7-8cr6-6mxf).
 - Instances can require proof of the genuine Stud.App, see "App check" under "Added"
   (GHSA-7chq-75xx-cqmx).
-- The rules for who may use the app, and the guard that keeps refreshes of the app client away
-  from the core's endpoint, hold however the address of a request is written. The sign-in in the
-  browser no longer gives tokens to an account kept out of the app either
-  (#68, GHSA-572j-mjc9-p86p).
 
 #### Added
 
@@ -469,6 +469,42 @@ ZIP.
   statistics. The code exchange of the browser sign-in now also takes the device data and then
   connects the device at once. Own builds, fork builds and custom ROMs are not specifically
   supported (#100).
+
+#### Changed
+
+- The limit for failed pairings per address rises from 10 to 100 in 10 minutes. Where many people
+  share one address, such as a campus network behind NAT, a single person could block pairing for
+  everyone (#85).
+
+#### Development
+
+- End-to-end tests now use a second, genuine OAuth2 client to check that its tokens fail at
+  `me/ical-key`, `web-login` and `devices`, and that the token and revocation endpoints leave its
+  tokens alone. The same routes are checked with a web session and HTTP Basic as well. The CI runs
+  the end-to-end tests for Stud.IP 6.0 to 6.3, before only 6.0 and 6.3 (#86).
+- Static analysis with PHPStan (level 3) against the core's sources, as a step of its own in the
+  CI (`make analyse`). The workflows' Actions are pinned to commit SHAs and updated through
+  Dependabot. Two docblocks stood at the wrong method (#87).
+- Building blocks that verify proof of the genuine Stud.App without calling Apple or Google: App
+  Attest on iOS and Key Attestation on Android, with small own readers for CBOR and DER and
+  Apple's and Google's root certificates in the plugin. Contract `contract/attestation.md` with
+  test vectors from Apple's sample and real device chains. No effect on the token exchange
+  yet (#99).
+
+### [1.3.0] – 2026-12-21
+
+This version bundles several extensions around transparency, statistics and debugging. It also
+contains the change of 1.2.3, which was not released on its own (#60).
+
+#### Security
+
+- The rules for who may use the app, and the guard that keeps refreshes of the app client away
+  from the core's endpoint, hold however the address of a request is written. The sign-in in the
+  browser no longer gives tokens to an account kept out of the app either
+  (#68, GHSA-572j-mjc9-p86p).
+
+#### Added
+
 - Configurable notice on the "Stud.App Verbindung" page (`APP_CONNECT_DISCLAIMER`, bilingual
   with `APP_CONNECT_DISCLAIMER_EN`): a university can state that the Stud.App is a third-party
   application and not an offering of the university. Empty: no notice. The text is announced to
@@ -497,9 +533,6 @@ ZIP.
 
 #### Changed
 
-- The limit for failed pairings per address rises from 10 to 100 in 10 minutes. Where many people
-  share one address, such as a campus network behind NAT, a single person could block pairing for
-  everyone (#85).
 - Statistics page (Admin → System → Stud.App): the overview now leads with the currently
   connected devices per platform and how many were newly connected in the chosen period. The
   misleading "requests of the app" line is gone; the per-type call table gets a sum row (#64).
@@ -512,21 +545,6 @@ ZIP.
 - The operator's manual and the text for your privacy policy describe the error log, the app
   version, the notice and the switch for admin and root accounts. **Please check your privacy
   policy against the text** (#73).
-
-#### Development
-
-- End-to-end tests now use a second, genuine OAuth2 client to check that its tokens fail at
-  `me/ical-key`, `web-login` and `devices`, and that the token and revocation endpoints leave its
-  tokens alone. The same routes are checked with a web session and HTTP Basic as well. The CI runs
-  the end-to-end tests for Stud.IP 6.0 to 6.3, before only 6.0 and 6.3 (#86).
-- Static analysis with PHPStan (level 3) against the core's sources, as a step of its own in the
-  CI (`make analyse`). The workflows' Actions are pinned to commit SHAs and updated through
-  Dependabot. Two docblocks stood at the wrong method (#87).
-- Building blocks that verify proof of the genuine Stud.App without calling Apple or Google: App
-  Attest on iOS and Key Attestation on Android, with small own readers for CBOR and DER and
-  Apple's and Google's root certificates in the plugin. Contract `contract/attestation.md` with
-  test vectors from Apple's sample and real device chains. No effect on the token exchange
-  yet (#99).
 
 ### [1.2.3] – 2026-12-17
 
