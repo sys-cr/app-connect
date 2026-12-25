@@ -29,7 +29,7 @@ Each counted request is sorted into a **category** from its status and reason:
 | Category | When |
 |---|---|
 | `ok` | status below 400 |
-| `refused` | a correct rejection: 401 (token refresh), 429 (rate limit), or a reason that is a known policy rejection (`app-connect-feature-off`, `app-connect-disabled`, `app-connect-access-blocked`, `app-connect-access-privileged`, `app-connect-sign-in-required`, `app-connect-web-login-disabled`, `app-connect-ical-key-disabled`, `app-connect-no-logo`, `app-connect-too-many-requests`, `app-connect-wrong-client`, `app-connect-token-required`, `app-connect-already-registered`, any `oauth-…`) |
+| `refused` | a correct rejection: 401 (token refresh), 429 (rate limit), or a reason that is a known policy rejection (`app-connect-feature-off`, `app-connect-disabled`, `app-connect-access-blocked`, `app-connect-access-privileged`, `app-connect-sign-in-required`, `app-connect-web-login-disabled`, `app-connect-ical-key-disabled`, `app-connect-no-logo`, `app-connect-too-many-requests`, `app-connect-wrong-client`, `app-connect-token-required`, `app-connect-already-registered`, `app-connect-attestation-off`, `app-connect-attestation-required`, any `oauth-…`) |
 | `error` | any 5xx, and a plugin 4xx whose reason is not a policy rejection (the app sent something wrong) |
 | `unclear` | a 4xx without a reason, typically a core route; judged by the route |
 
