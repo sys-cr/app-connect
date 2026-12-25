@@ -84,8 +84,8 @@ Schlüssel anlegen lassen, siehe [Fehlerbehebung](#fehlerbehebung).
    | `APP_CONNECT_WEB_LOGIN_PRIVILEGED` | Konten mit den Rollen admin und root dürfen die App verbinden und nutzen (ab Werk aus), siehe [Admin- und Root-Konten](#admin--und-root-konten) |
    | `APP_CONNECT_FEATURE_ICAL_KEY` | Kalender aus der App abonnieren (ab Werk an, siehe [Kalender-Schlüssel](#kalender-schlüssel)) |
    | `APP_CONNECT_FEATURE_USER_EVENTS` | Kalender der Person in einem Abruf mit den Farben der Veranstaltungen (ab Werk an); aus setzt die App ihn aus den Routen des Kerns zusammen |
-   | `APP_CONNECT_STATISTICS_RETENTION_DAYS` | Tage, die Statistik und Fehler-Log der App-Aufrufe aufbewahrt werden (ab Werk 90, höchstens 3650); 0 schaltet beides aus, siehe [Statistik und Sperren](#statistik-und-sperren) |
-   | `APP_CONNECT_MAX_CONNECTION_DAYS` | Höchstdauer einer App-Verbindung in Tagen ab dem Verbinden (ab Werk 0: keine); danach muss die App neu verbunden werden |
+   | `APP_CONNECT_STATISTICS_RETENTION_DAYS` | Tage, die Statistik und Fehler-Log der App-Aufrufe aufbewahrt werden (ab Werk 90, höchstens 3650); 0 schaltet beides aus, siehe [Statistik und Sperren](#statistik-und-sperren). Ein negativer Wert gilt als 90 |
+   | `APP_CONNECT_MAX_CONNECTION_DAYS` | Höchstdauer einer App-Verbindung in Tagen ab dem Verbinden (ab Werk 0: keine, höchstens 3650); danach muss die App neu verbunden werden. Ein negativer Wert gilt als 0 |
    | `APP_CONNECT_APP_ATTESTATION` | Nachweis der echten Stud.App: `off` (ab Werk), `observe` oder `enforce`, siehe [App-Nachweis](#app-nachweis) |
    | `APP_CONNECT_APP_ATTESTATION_ANDROID_RKP_ONLY` | unter Android nur Schlüssel aus der Fernbereitstellung von Google (ab Werk aus), siehe [App-Nachweis](#app-nachweis) |
 
@@ -726,8 +726,8 @@ create the keys first, see [Troubleshooting](#troubleshooting).
    | `APP_CONNECT_WEB_LOGIN_PRIVILEGED` | accounts with the roles admin and root may connect and use the app (off by default), see [Admin and root accounts](#admin-and-root-accounts) |
    | `APP_CONNECT_FEATURE_ICAL_KEY` | subscribing to the calendar from the app (on by default, see [Calendar key](#calendar-key)) |
    | `APP_CONNECT_FEATURE_USER_EVENTS` | the person's calendar in one call with the course colours (on by default); when off, the app builds it from the core routes |
-   | `APP_CONNECT_STATISTICS_RETENTION_DAYS` | days the statistics and the error log of the app's requests are kept (90 by default, at most 3650); 0 switches both off, see [Statistics and blocking](#statistics-and-blocking) |
-   | `APP_CONNECT_MAX_CONNECTION_DAYS` | maximum age of an app connection in days from connecting (0 by default: none); after that the app has to be connected anew |
+   | `APP_CONNECT_STATISTICS_RETENTION_DAYS` | days the statistics and the error log of the app's requests are kept (90 by default, at most 3650); 0 switches both off, see [Statistics and blocking](#statistics-and-blocking). A negative value counts as 90 |
+   | `APP_CONNECT_MAX_CONNECTION_DAYS` | maximum age of an app connection in days from connecting (0 by default: none, at most 3650); after that the app has to be connected anew. A negative value counts as 0 |
    | `APP_CONNECT_APP_ATTESTATION` | proof of the genuine Stud.App: `off` (default), `observe` or `enforce`, see [App check](#app-check) |
    | `APP_CONNECT_APP_ATTESTATION_ANDROID_RKP_ONLY` | on Android only keys from Google's remote provisioning (off by default), see [App check](#app-check) |
 
