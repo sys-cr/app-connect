@@ -30,7 +30,7 @@ return new class extends Migration
         DBManager::get()->exec(
             "CREATE TABLE IF NOT EXISTS `app_connect_replaced_tokens` (
                 `refresh_token_id` VARCHAR(100) CHARACTER SET latin1 COLLATE latin1_bin NOT NULL,
-                `device_row_id` INT UNSIGNED NOT NULL,
+                `device_row_id` BIGINT UNSIGNED NOT NULL,
                 `replaced_at` INT UNSIGNED NOT NULL,
                 PRIMARY KEY (`refresh_token_id`),
                 KEY `device_row_id` (`device_row_id`),
