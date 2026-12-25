@@ -12,6 +12,7 @@ use AppConnect\Attestation\RevocationStore;
 use AppConnect\Audit\EventLog;
 use AppConnect\Connect\ConnectLink;
 use AppConnect\Connect\Disclaimer;
+use AppConnect\Devices\ConnectionAge;
 use AppConnect\Devices\DeviceService;
 use AppConnect\Discovery\DiscoveryCache;
 use AppConnect\Devices\TokenLedger;
@@ -21,6 +22,7 @@ use AppConnect\OAuth2\ClientProvisioner;
 use AppConnect\OAuth2\CoreKeys;
 use AppConnect\Runtime;
 use AppConnect\Translation;
+use AppConnect\Usage\UsageRetention;
 
 /**
  * Reacts to changes in the configuration section "Stud.App" (Admin → System
@@ -129,6 +131,10 @@ final class OperatorConfigListener
                 => Translation::text('Die Farbe muss die Form #RRGGBB haben.'),
             $field === OperatorConfig::MENSA_OPENMENSA_IDS && OperatorConfig::canteenIds($value) === null
                 => Translation::text('Erwartet werden OpenMensa-IDs (Zahlen), durch Komma getrennt.'),
+            $field === OperatorConfig::STATISTICS_RETENTION_DAYS && !OperatorConfig::isDayCount($value)
+                => sprintf(Translation::text('Erlaubt sind ganze Zahlen von 0 bis 3650; bis dahin gilt %u.'), UsageRetention::configured()),
+            $field === OperatorConfig::MAX_CONNECTION_DAYS && !OperatorConfig::isDayCount($value)
+                => sprintf(Translation::text('Erlaubt sind ganze Zahlen von 0 bis 3650; bis dahin gilt %u.'), ConnectionAge::configuredDays()),
             $field === OperatorConfig::APP_ATTESTATION && !in_array(strtolower($value), OperatorConfig::ATTESTATION_MODES, true)
                 => Translation::text('Erlaubt sind off, observe und enforce; bis dahin gilt off.'),
             in_array($field, [OperatorConfig::DISCLAIMER, OperatorConfig::DISCLAIMER_EN], true) && !Disclaimer::fits($value)
