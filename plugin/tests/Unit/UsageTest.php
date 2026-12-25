@@ -45,7 +45,8 @@ final class UsageTest extends TestCase
         self::assertSame(90, UsageRetention::days(90));
         self::assertSame(30, UsageRetention::days(' 30 '));
         self::assertSame(0, UsageRetention::days(0));
-        self::assertSame(0, UsageRetention::days(-5));
+        self::assertSame(UsageRetention::DEFAULT_DAYS, UsageRetention::days(-5));
+        self::assertSame(UsageRetention::DEFAULT_DAYS, UsageRetention::days(' -1 '));
         self::assertSame(UsageRetention::MAX_DAYS, UsageRetention::days(99999));
         self::assertSame(UsageRetention::DEFAULT_DAYS, UsageRetention::days(null));
         self::assertSame(UsageRetention::DEFAULT_DAYS, UsageRetention::days('viele'));
