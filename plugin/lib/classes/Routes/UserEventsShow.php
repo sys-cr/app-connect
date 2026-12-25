@@ -67,7 +67,7 @@ final class UserEventsShow extends Route
         $items = [];
         foreach (\CalendarDateAssignment::getEvents(self::time($window[0]), self::time($window[1]), $userId) as $assignment) {
             $date = $assignment->calendar_date;
-            if ($date === null) {
+            if ($date === null || !UserEvents::inWindow((int) $date->begin, (int) $date->end, $window)) {
                 continue;
             }
             $items[] = [(int) $date->begin, UserEvents::personalEvent([
@@ -105,6 +105,9 @@ final class UserEventsShow extends Route
 
         $items = [];
         foreach ($dates as $date) {
+            if (!UserEvents::inWindow((int) $date->date, (int) $date->end_time, $window)) {
+                continue;
+            }
             $courseId = (string) $date->range_id;
             $items[] = [(int) $date->date, UserEvents::courseEvent([
                 'id' => (string) $date->id,

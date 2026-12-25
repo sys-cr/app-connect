@@ -31,7 +31,11 @@ configuration section "Stud.App"; the feature is then announced as `false`.
 
 - Needs an OAuth2 token of the app client ([route-access.md](route-access.md)); always the calendar of the caller.
 - `filter[timestamp]`: start of the window as Unix time; default today 00:00
-  (server time). The window lasts two weeks, as in the core route.
+  (server time). The window lasts two weeks, as in the core route. An entry
+  is in the window when it starts before the window ends and has not ended
+  when it starts, to the second, personal entries and course dates alike. A
+  window that starts where the previous one ended therefore repeats only
+  entries that run across that instant.
 - `page[offset]`, `page[limit]`: default 0 and 30, the limit is capped at 100.
 
 | Status | `code` | When |
