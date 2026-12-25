@@ -88,6 +88,14 @@ final class KeyAttestationVerifierTest extends TestCase
         self::assertSame('application-signature', $this->verify($this->chain(['digests' => [$upload]])['chain'])->reason);
     }
 
+    public function testRefusesAKeyThatIsNotEc(): void
+    {
+        $result = $this->verify($this->chain(['rsaKey' => true])['chain']);
+
+        self::assertSame(AttestationResult::INVALID, $result->result);
+        self::assertSame('key-not-ec', $result->reason);
+    }
+
     public function testRefusesAnotherChallenge(): void
     {
         $chain = $this->factory->androidChain('another challenge', $this->identity->androidPackage, $this->identity->androidSigningDigests[0]);

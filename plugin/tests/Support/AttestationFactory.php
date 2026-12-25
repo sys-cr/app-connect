@@ -54,7 +54,7 @@ final class AttestationFactory
     /**
      * An Android Key Attestation chain, key certificate first.
      *
-     * @param array{rkp?: bool, securityLevel?: int, packages?: list<string>, digests?: list<string>, bootState?: int, days?: int} $options
+     * @param array{rkp?: bool, securityLevel?: int, packages?: list<string>, digests?: list<string>, bootState?: int, days?: int, rsaKey?: bool} $options
      * @return array{chain: list<string>, key: OpenSSLAsymmetricKey}
      */
     public function androidChain(string $challenge, string $package, string $digestHex, array $options = []): array
@@ -78,7 +78,8 @@ final class AttestationFactory
             $attest = $this->signed(['serialNumber' => bin2hex(random_bytes(8))], 'prime256v1', $issuer, ['basicConstraints=critical,CA:true'], $days);
         }
         array_unshift($chain, $attest['cert']);
-        $leaf = $this->signed(['CN' => 'Android Keystore Key'], 'prime256v1', $attest, [
+        $leafKey = ($options['rsaKey'] ?? false) ? self::newRsaKey() : 'prime256v1';
+        $leaf = $this->signed(['CN' => 'Android Keystore Key'], $leafKey, $attest, [
             KeyAttestationVerifier::KEY_DESCRIPTION_OID . '=DER:' . bin2hex($keyDescription),
         ], $days);
         array_unshift($chain, $leaf['cert']);
@@ -232,6 +233,15 @@ final class AttestationFactory
             throw new \RuntimeException('Test certificate not created: ' . openssl_error_string());
         }
         return $pem;
+    }
+
+    private static function newRsaKey(): OpenSSLAsymmetricKey
+    {
+        $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_RSA, 'private_key_bits' => 2048]);
+        if ($key === false) {
+            throw new \RuntimeException('Test key not created');
+        }
+        return $key;
     }
 
     private static function newKey(string $curve): OpenSSLAsymmetricKey

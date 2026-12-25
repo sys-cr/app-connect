@@ -61,6 +61,10 @@ final class KeyAttestationVerifier
                 }
             }
             $bootState = $this->checkKey($certificates[0], $challenge);
+            // The Stud.App attests an EC key, the only kind the device's proofs and the stored key take.
+            if (!$certificates[0]->hasEcKey()) {
+                throw new AttestationFailure('key-not-ec');
+            }
             if ($rkpOnly && $kind === AttestationResult::CHAIN_FACTORY) {
                 throw new AttestationFailure('factory-chain-refused');
             }
