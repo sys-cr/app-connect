@@ -107,8 +107,8 @@ ein. Bitte aktualisieren.
 
 ### Hinweise zum Update
 
-- Zwei Migrationen: `027` (verbrauchte Refresh-Tokens, Höchstdauer einer Verbindung) und `028`
-  (App-Nachweis). Von 1.2.x aus laufen dazu `021` bis `026` aus 1.3.0.
+- Drei Migrationen: `027` (verbrauchte Refresh-Tokens, Höchstdauer einer Verbindung), `028`
+  (App-Nachweis) und `029` (Schalter für das Forum). Von 1.2.x aus laufen dazu `021` bis `026` aus 1.3.0.
 - Der App-Nachweis ist ab Werk aus. Erst einige Wochen `observe` und die Tabelle „App-Nachweis“
   der Statistik ansehen, dann `enforce`. Unter `enforce` verbinden nur die Apps ab Version 1.1.
 - Der App-Nachweis braucht die PHP-Erweiterung OpenSSL, die Stud.IP für OAuth2 ohnehin
@@ -571,8 +571,8 @@ update.
 
 #### Upgrade notes
 
-- Two migrations: `027` (used-up refresh tokens, maximum age of a connection) and `028` (app
-  check). From 1.2.x, `021` to `026` of 1.3.0 run as well.
+- Three migrations: `027` (used-up refresh tokens, maximum age of a connection), `028` (app
+  check) and `029` (switch for the forum). From 1.2.x, `021` to `026` of 1.3.0 run as well.
 - The app check is off by default. Run `observe` for some weeks and look at the table "App check"
   in the statistics first, then `enforce`. Under `enforce` only the apps from version 1.1 on
   connect.
