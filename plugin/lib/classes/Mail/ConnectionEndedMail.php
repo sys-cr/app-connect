@@ -15,6 +15,9 @@ use Throwable;
  * Mail sent when a connection of the app ends because a refresh token it
  * had already used up was presented again: a sign that someone else holds
  * a copy. Sent after the response ({@see \AppConnect\AfterResponse}).
+ * When the person has a calendar key, the mail names the page to reset it:
+ * the key stays valid after the connection ends, and the app may have read
+ * it.
  */
 final class ConnectionEndedMail
 {
@@ -26,9 +29,11 @@ final class ConnectionEndedMail
             if ($user === null || trim((string) $user->email) === '') {
                 return;
             }
+            $base = Runtime::canonicalBaseUrl();
+            $calendarPage = \IcalExport::getKeyByUser($userId) ? $base . '/dispatch.php/calendar/calendar/publish' : null;
             setTempLanguage($userId);
             try {
-                $texts = self::texts($deviceName, $time, Runtime::canonicalBaseUrl() . '/plugins.php/appconnect/connect');
+                $texts = self::texts($deviceName, $time, $base . '/plugins.php/appconnect/connect', $calendarPage);
             } finally {
                 restoreLanguage();
             }
@@ -44,8 +49,12 @@ final class ConnectionEndedMail
      *
      * @return array{subject: string, body: string}
      */
-    public static function texts(string $deviceName, int $time, string $profileUrl): array
+    public static function texts(string $deviceName, int $time, string $profileUrl, ?string $calendarPage = null): array
     {
+        $calendar = $calendarPage === null ? '' : "\n" . sprintf(
+            Translation::text("Haben Sie den Kalender in der App abonniert? Dann setzen Sie auch die Adresse Ihres Kalenders zurück, denn sie bleibt sonst gültig:\n%s\n"),
+            $calendarPage
+        );
         return [
             'subject' => Translation::text('Verbindung der App beendet'),
             'body' => sprintf(
@@ -59,7 +68,7 @@ final class ConnectionEndedMail
                 $deviceName,
                 date(Translation::text('d.m.Y, H:i T'), $time),
                 $profileUrl
-            ),
+            ) . $calendar,
         ];
     }
 
