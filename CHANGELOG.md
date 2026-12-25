@@ -47,8 +47,9 @@ ein. Bitte aktualisieren.
   (ab Werk), `observe` und `enforce`, dazu `APP_CONNECT_APP_ATTESTATION_ANDROID_RKP_ONLY`.
   Neue Route `attestation/challenge`, Block `attestation` in der Discovery, Tabelle
   „App-Nachweis“ in der Statistik. Der Code-Tausch der Browser-Anmeldung nimmt jetzt auch die
-  Gerätedaten und verbindet das Gerät dann gleich. Eigene Builds, Fork-Builds und Custom-ROMs
-  werden nicht eigens unterstützt (#100).
+  Gerätedaten und verbindet das Gerät dann gleich. Ein Zertifikat, das bis zu fünf Minuten
+  später beginnt, gilt als gültig, damit eine leicht nachgehende Serveruhr die echte App nicht
+  ablehnt. Eigene Builds, Fork-Builds und Custom-ROMs werden nicht eigens unterstützt (#100).
 
 ### Geändert
 
@@ -467,8 +468,9 @@ update.
   `observe` and `enforce`, plus `APP_CONNECT_APP_ATTESTATION_ANDROID_RKP_ONLY`. New route
   `attestation/challenge`, block `attestation` in the discovery, table "App check" in the
   statistics. The code exchange of the browser sign-in now also takes the device data and then
-  connects the device at once. Own builds, fork builds and custom ROMs are not specifically
-  supported (#100).
+  connects the device at once. A certificate that starts up to five minutes later counts as
+  valid, so a server clock slightly behind does not refuse the genuine app. Own builds, fork
+  builds and custom ROMs are not specifically supported (#100).
 
 #### Changed
 

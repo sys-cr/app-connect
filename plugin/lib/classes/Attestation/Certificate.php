@@ -14,6 +14,9 @@ namespace AppConnect\Attestation;
  */
 final class Certificate
 {
+    /** How far the server's clock may lag behind the issuer's when a certificate starts. */
+    public const CLOCK_SKEW_SECONDS = 300;
+
     private readonly Der $tbs;
     /** @var array<string, string> extension OID → extnValue contents */
     private array $extensions = [];
@@ -88,11 +91,17 @@ final class Certificate
         return array_map(static fn ($value): string => is_array($value) ? implode(',', $value) : (string) $value, $subject);
     }
 
+    /**
+     * Whether the certificate is valid at the given time. A certificate that starts up to
+     * CLOCK_SKEW_SECONDS after it counts as valid: Apple issues the credential certificate of
+     * App Attest at the moment of the attestation, and a server clock a few seconds behind would
+     * otherwise refuse the genuine app.
+     */
     public function isValidAt(int $now): bool
     {
         $parsed = $this->parsed();
         return is_int($parsed['validFrom_time_t'] ?? null) && is_int($parsed['validTo_time_t'] ?? null)
-            && $parsed['validFrom_time_t'] <= $now && $now <= $parsed['validTo_time_t'];
+            && $parsed['validFrom_time_t'] - self::CLOCK_SKEW_SECONDS <= $now && $now <= $parsed['validTo_time_t'];
     }
 
     public function isSignedBy(self $issuer): bool
