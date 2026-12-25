@@ -26,7 +26,12 @@ Veröffentlichung ist willkommen; den Zeitpunkt stimmen wir mit dir ab.
 - Anlage des OAuth2-Clients, Token- und Widerrufs-Endpunkt und die Gerätebindung
 - Kopplungscodes und ihre Einlösung
 - die Web-Anmeldung aus der App und der Kalender-Schlüssel
+- der Nachweis der echten Stud.App (App Attest, Key Attestation) und der Schutz des
+  Token-Endpunkts des Kerns
+- die Regeln, wer die App nutzen darf, und die Sperre durch root
+- die lesenden Routen des Plugins (Kalender, Orte von Terminen, Sprache)
 - die Profilseite und die öffentliche Landing-Page
+- die Seiten für root: Statistik, Fehler-Log, Sperrliste, Logo
 - Rechteprüfungen (`root` für die Konfiguration, nur eigene Daten für Nutzende)
 
 Schwachstellen in Stud.IP selbst gehören zum Stud.IP-Projekt, Schwachstellen in den Apps
@@ -64,7 +69,12 @@ vulnerability disclosure is welcome; we agree on a publication date with you.
 - OAuth2 client provisioning, the token and revocation endpoints and the device binding
 - pairing codes and their redemption
 - the web login from the app and the calendar key
+- the proof of the genuine Stud.App (App Attest, Key Attestation) and the protection of the
+  core's token endpoint
+- the rules who may use the app, and the block by root
+- the plugin's reading routes (calendar, places of dates, language)
 - the profile page and the public landing page
+- root's pages: statistics, error log, block list, logo
 - permission checks (`root` for configuration, own data only for users)
 
 Vulnerabilities in Stud.IP itself belong to the Stud.IP project; vulnerabilities in the
