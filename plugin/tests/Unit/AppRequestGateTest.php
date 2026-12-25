@@ -59,6 +59,16 @@ final class AppRequestGateTest extends TestCase
         self::assertSame([401, AppRequestGate::ACCOUNT_UNAVAILABLE], array_slice((array) $refusal, 0, 2));
     }
 
+    public function testADeletedAccountIsRefusedAsUnavailableNotAsPrivileged(): void
+    {
+        $refusal = AppRequestGate::refusal(
+            static fn (): array => [false, AppRequestGate::roleAllowed(null), false],
+            self::noRevocation(...)
+        );
+
+        self::assertSame([401, AppRequestGate::ACCOUNT_UNAVAILABLE], array_slice((array) $refusal, 0, 2));
+    }
+
     public function testAFailedCheckRefusesForNow(): void
     {
         $refusal = AppRequestGate::refusal(
