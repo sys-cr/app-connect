@@ -32,6 +32,9 @@ final class Certificate
             if ($field->is(Der::CLASS_CONTEXT, 3)) {
                 foreach ($field->only()->expect(Der::SEQUENCE)->children() as $extension) {
                     $parts = $extension->expect(Der::SEQUENCE)->children();
+                    if (count($parts) < 2 || count($parts) > 3) {
+                        throw new AttestationFailure('certificate-structure');
+                    }
                     $oid = $parts[0]->oid();
                     $value = $parts[count($parts) - 1]->expect(Der::OCTET_STRING)->contents;
                     if (isset($this->extensions[$oid])) {
@@ -135,6 +138,9 @@ final class Certificate
     private function fields(): array
     {
         $fields = $this->tbs->children();
+        if ($fields === []) {
+            throw new AttestationFailure('certificate-structure');
+        }
         if (!$fields[0]->is(Der::CLASS_CONTEXT, 0)) {
             array_unshift($fields, $fields[0]);
         }
