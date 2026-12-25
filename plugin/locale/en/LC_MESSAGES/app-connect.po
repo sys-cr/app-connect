@@ -661,5 +661,8 @@ msgstr "Count"
 msgid "Erlaubt sind off, observe und enforce; bis dahin gilt off."
 msgstr "Allowed are off, observe and enforce; until then off applies."
 
+msgid "Erlaubt sind ganze Zahlen von 0 bis 3650; bis dahin gilt %u."
+msgstr "Allowed are whole numbers from 0 to 3650; until then %u applies."
+
 msgid "Die Sperrliste von Google für Android-Schlüssel ließ sich nicht laden. Der Cronjob „app-connect: Aufräumen“ versucht es erneut; bis dahin gelten Android-Geräte mit Werksschlüssel als nicht prüfbar."
 msgstr "Google's revocation list for Android keys could not be fetched. The cron job “app-connect: cleanup” tries again; until then Android devices with a factory key cannot be checked."

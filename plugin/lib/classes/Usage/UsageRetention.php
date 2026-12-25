@@ -30,10 +30,11 @@ final class UsageRetention
         if (is_string($value) && preg_match('/^\s*-?\d+\s*$/', $value) === 1) {
             $value = (int) $value;
         }
-        if (!is_int($value)) {
+        // A negative number is a typo, not "delete everything": it keeps the default.
+        if (!is_int($value) || $value < 0) {
             return self::DEFAULT_DAYS;
         }
-        return max(0, min(self::MAX_DAYS, $value));
+        return min(self::MAX_DAYS, $value);
     }
 
     private function __construct()
