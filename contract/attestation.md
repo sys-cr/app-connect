@@ -225,8 +225,9 @@ above the stored one; extensions, if any, follow the same category rule
    also a signing key of another app, so a certificate signed by such a key
    is refused. The attestation certificates above the key are not required
    to be CAs; real factory chains mark them `CA:FALSE`.
-   In the key's certificate: attestation and KeyMint security level 1 (TEE)
-   or 2 (StrongBox), never 0;
+   In the key's certificate: an EC key on P-256 or P-384 (the Stud.App
+   generates P-256; other keys are `invalid`), attestation and KeyMint
+   security level 1 (TEE) or 2 (StrongBox), never 0;
    `attestationChallenge` is the challenge; `attestationApplicationId`
    (tag 709) names exactly one package, `studapp.android`, and among its
    signing digests one of the Stud.App's certificates. The root of trust
