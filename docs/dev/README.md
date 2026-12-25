@@ -92,7 +92,7 @@ Instanz; Testdaten legt `tests/e2e/studip/cli.php` im Container an. Abgedeckt si
 - Kopplung: Code einlösen, mit dem Token eine Route der Kern-JSON:API aufrufen, denselben
   Code erneut einlösen (abgelehnt), unbekannter Code, fremder Client
 - Erneuern am Endpunkt des Plugins (neue Tokens, altes Refresh-Token abgelehnt, Gerät folgt
-  der Kette) und Ablehnung am Token-Endpunkt des Kerns (`invalid_grant`, `CoreRefreshGuard`)
+  der Kette) und Ablehnung am Token-Endpunkt des Kerns (`invalid_grant`, `CoreTokenGuard`)
 - Widerruf über `app-connect/revoke` mit Refresh- und Access-Token: Paar und Gerät enden
 - gesperrtes Konto: die nächste Erneuerung scheitert, das Gerät gilt als entfernt;
   Kopplung abgelehnt
@@ -216,9 +216,11 @@ die App nicht nutzen, trägt der Fehler zusätzlich `app_connect_code`
 Es gibt einen OAuth2-Client für alle Installationen. Ein Gerät ist an die Kette seiner
 Tokens gebunden: Jede Erneuerung über den Endpunkt des Plugins verschiebt die Bindung auf
 das neue Refresh-Token (`LineageRefreshTokenGrant`). Entfernen widerruft die gebundenen
-Tokens. Eine Erneuerung am Token-Endpunkt des Kerns würde die Kette unterbrechen; das
-Plugin lehnt sie für den App-Client deshalb ab (`CoreRefreshGuard`, als Systemplugin vor dem
-Controller des Kerns geladen). Ob eine Anfrage an die JSON:API geht, entscheidet das
+Tokens. Der App-Client bekommt Tokens nur am Endpunkt des Plugins: Nur dort prüft das
+Plugin den App-Nachweis und die Regeln, wer die App nutzen darf, und nur dort bindet es das
+Gerät an die Kette. Am Token-Endpunkt des Kerns lehnt es deshalb jeden Antrag des App-Clients
+ab, Code-Tausch wie Erneuerung (`CoreTokenGuard`, als Systemplugin vor dem Controller des
+Kerns geladen). Ob eine Anfrage an die JSON:API geht, entscheidet das
 ausgeführte Skript (`Http\RequestTarget`), nicht der Text der Adresse: Webserver und Kern
 dekodieren sie, bevor sie die Route wählen. Ist eine Kette trotzdem gebrochen (gebundenes Refresh-Token
 widerrufen, Gerät noch aktiv), beendet das Entfernen zusätzlich alle gültigen Anmeldungen
@@ -336,7 +338,7 @@ data inside the container. Covered:
   same code again (refused), unknown code, foreign client
 - refresh at the plugin's endpoint (new tokens, old refresh token refused, the device
   follows the lineage) and the refusal at the core token endpoint (`invalid_grant`,
-  `CoreRefreshGuard`)
+  `CoreTokenGuard`)
 - revocation through `app-connect/revoke` with refresh and access token: pair and device
   end
 - locked account: the next refresh fails, the device counts as removed; pairing refused
@@ -456,9 +458,12 @@ error additionally carries `app_connect_code`
 
 There is one OAuth2 client for all installations. A device is bound to the lineage of its
 tokens: every refresh through the plugin's endpoint moves the binding to the new refresh
-token (`LineageRefreshTokenGrant`). Removing a device revokes the bound tokens. A refresh
-at the core's token endpoint would break the chain, so the plugin refuses it for the app
-client (`CoreRefreshGuard`, loaded as a system plugin before the core's controller). Whether a
+token (`LineageRefreshTokenGrant`). Removing a device revokes the bound tokens. The app
+client gets tokens only at the plugin's endpoint: only there the plugin checks the app
+attestation and the rules who may use the app, and only there it binds the device to the
+lineage. At the core's token endpoint it therefore refuses every request of the app client,
+code exchange and refresh alike (`CoreTokenGuard`, loaded as a system plugin before the
+core's controller). Whether a
 request goes to the JSON:API is decided by the script that runs (`Http\RequestTarget`), not by
 the text of the address: the web server and the core decode it before they pick the route. If a
 chain is broken all the same (bound refresh token revoked, device still active), removal
