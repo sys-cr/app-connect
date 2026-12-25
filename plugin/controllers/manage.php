@@ -169,10 +169,13 @@ class ManageController extends PluginController
             (string) $user->id,
             (string) User::findCurrent()?->id,
             (string) Runtime::settings()->clientId(),
-            time()
+            time(),
+            Runtime::settings()->isFeatureOn('icalKey')
         )) {
             PageLayout::postSuccess(htmlReady(sprintf(
-                $this->_('%s ist für die App gesperrt. Verbundene Geräte sind getrennt; Stud.IP im Browser bleibt nutzbar.'),
+                Runtime::settings()->isFeatureOn('icalKey')
+                    ? $this->_('%s ist für die App gesperrt. Verbundene Geräte sind getrennt, ein vorhandener Kalender-Schlüssel ist zurückgesetzt; Stud.IP im Browser bleibt nutzbar.')
+                    : $this->_('%s ist für die App gesperrt. Verbundene Geräte sind getrennt; Stud.IP im Browser bleibt nutzbar.'),
                 $user->getFullName()
             )));
         } else {

@@ -48,5 +48,15 @@ final class ConnectionEndTest extends TestCase
         self::assertSame('Verbindung der App beendet', $texts['subject']);
         self::assertStringContainsString('Gerät: Adas iPhone', $texts['body']);
         self::assertStringContainsString("https://studip.example.org/plugins.php/appconnect/connect\n", $texts['body']);
+        self::assertStringNotContainsString('Kalender', $texts['body']);
+    }
+
+    public function testWithACalendarKeyTheMailNamesThePageToResetIt(): void
+    {
+        $page = 'https://studip.example.org/dispatch.php/calendar/calendar/publish';
+        $texts = ConnectionEndedMail::texts('Adas iPhone', 1_790_000_000, 'https://studip.example.org/plugins.php/appconnect/connect', $page);
+
+        self::assertStringContainsString('Adresse Ihres Kalenders zurück', $texts['body']);
+        self::assertStringEndsWith($page . "\n", $texts['body']);
     }
 }
