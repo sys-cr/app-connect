@@ -42,7 +42,12 @@ Dokument ist der Vorschlag dafür.
 | Profilsprache `GET app-connect/user-language` | entfällt: Seit 6.3 liefert `users/me` das Attribut `preferred-language`; der Rückfall auf die Vorgabesprache wird ein weiteres Attribut | ganze Route |
 | Kalender-Schlüssel `GET`/`DELETE app-connect/me/ical-key` | Route `users/{id}/ical-key`; `IcalExport::makeKey()` erzeugt Schlüssel aus `random_int` mit 32 Zeichen; `ICAL_EXPORT_KEY` als registrierter Konfigurationseintrag | `Calendar\IcalKey`, Längenprüfung |
 | Zugriff nur für den App-Client (`Routes\AppToken`) | eigener OAuth2-Scope (z. B. `app`) | Vergleich mit der Client-ID |
-| Grenzen für Fehlversuche (`RateLimit\*`) | allgemeiner Dienst auf `Studip\Cache` | – |
+| Grenzen je Adresse und Person (`RateLimit\*`, Tabelle `app_connect_counters`) | allgemeiner Dienst des Kerns für Zähler, die atomar hochzählen | Tabelle `app_connect_counters` |
+| Nachweis der echten Stud.App (`Attestation\*`, Route `app-connect/attestation/challenge`) | Prüfung im Code-Tausch, in der Kopplung und im Refresh-Grant des Kerns; Schlüssel am Gerätemodell | eigene Grants für den Nachweis, `OAuth2\CoreTokenGuard` |
+| Schutz des Token-Endpunkts des Kerns (`OAuth2\CoreTokenGuard`) | entfällt: Der Kern prüft Nachweis und Zugangsregeln an seinem eigenen Endpunkt | Ablehnung des App-Clients in der Session-Middleware |
+| Ende von Verbindungen (`Devices\ReplacedTokens`, `Devices\ConnectionAge`, `Account\PasswordChange`) | Erkennen wiederverwendeter Refresh-Tokens und Höchstdauer im Refresh-Grant des Kerns; Ende beim Passwortwechsel im Kontomodell | Tabelle `app_connect_replaced_tokens`, Hooks auf `User` |
+| Sperre für die App (`Account\AppBlockList`, `Account\AppRequestGate`, Seite für root) | Rechteprüfung des App-Scopes im Kern; Sperre in der Personenverwaltung | Prüfung jeder Anfrage in der Session-Middleware, Tabelle `app_connect_blocked_users` |
+| Statistik und Fehler-Log der App (`Usage\*`, Seiten unter Admin → System → Stud.App) | Zähler des Kerns für API-Aufrufe eines Clients | Tabellen `app_connect_usage` und `app_connect_errors`, eigene Zählung in der Session-Middleware |
 | Ereignisprotokoll `APPCONNECT_*` (`Audit\EventLog`) | Kern-Aktionen im `log_actions` | Registrierung als Plugin-Aktion |
 | Mail „Gerät verbunden“ (`Mail\ConnectedMail`) | Kern-Mail in der Sprache der empfangenden Person | zwei hart codierte Sprachfassungen |
 | Aufräum-Cronjob (`AppConnectCleanupJob`) | Kern-Cronjob in `lib/cronjobs/`, zusätzlich: abgelaufene OAuth2-Tokens löschen | eigener Autoloader für den Cron-Runner |
@@ -81,6 +86,11 @@ Die Tabellen sind von Anfang an so geschnitten, wie sie im Kern aussehen sollen.
 | `app_connect_logo` | entfällt; das Logo wird eine Datei des Kerns |
 | `config`, Einträge `APP_CONNECT_*` | bleiben mit Namen und Werten; nur die Sektion wird umbenannt |
 | `log_actions` `APPCONNECT_*` | werden Kern-Aktionen (`type = 'core'`); vorhandene `log_events` bleiben |
+| `app_connect_counters` | entfällt mit einem Zählerdienst des Kerns |
+| `app_connect_blocked_users` | wird übernommen oder geht in die Rechteverwaltung des Kerns auf |
+| `app_connect_replaced_tokens` | wird übernommen (bzw. Spalte am Refresh-Token des Kerns) |
+| `app_connect_attestation_challenges`, `app_connect_pending_attestations` | werden übernommen |
+| `app_connect_usage`, `app_connect_errors` | werden übernommen oder gehen in eine Statistik des Kerns auf |
 | Cronjob `AppConnectCleanupJob` | wird durch den Kern-Cronjob ersetzt |
 
 ## Ablauf
@@ -217,7 +227,12 @@ Stud.IP e.V. This document is the proposal for that.
 | Profile language `GET app-connect/user-language` | dropped: since 6.3 `users/me` has the attribute `preferred-language`; the fallback to the default language becomes one more attribute | the whole route |
 | Calendar key `GET`/`DELETE app-connect/me/ical-key` | route `users/{id}/ical-key`; `IcalExport::makeKey()` creates keys from `random_int` with 32 characters; `ICAL_EXPORT_KEY` as a registered configuration entry | `Calendar\IcalKey`, length checks |
 | Access for the app client only (`Routes\AppToken`) | own OAuth2 scope (e.g. `app`) | comparison with the client id |
-| Limits for failed attempts (`RateLimit\*`) | general service on top of `Studip\Cache` | – |
+| Limits per address and person (`RateLimit\*`, table `app_connect_counters`) | general core service for counters that go up atomically | table `app_connect_counters` |
+| Proof of the genuine Stud.App (`Attestation\*`, route `app-connect/attestation/challenge`) | check in the core's code exchange, pairing and refresh grant; key on the device model | own grants for the check, `OAuth2\CoreTokenGuard` |
+| Protection of the core's token endpoint (`OAuth2\CoreTokenGuard`) | dropped: the core checks attestation and access rules at its own endpoint | refusal of the app client in the session middleware |
+| End of connections (`Devices\ReplacedTokens`, `Devices\ConnectionAge`, `Account\PasswordChange`) | detecting reused refresh tokens and the maximum age in the core's refresh grant; ending on a password change in the account model | table `app_connect_replaced_tokens`, hooks on `User` |
+| Block for the app (`Account\AppBlockList`, `Account\AppRequestGate`, page for root) | permission check of the app scope in the core; block in the people administration | check of every request in the session middleware, table `app_connect_blocked_users` |
+| Statistics and error log of the app (`Usage\*`, pages under Admin → System → Stud.App) | core counters for the API requests of a client | tables `app_connect_usage` and `app_connect_errors`, own counting in the session middleware |
 | Event log `APPCONNECT_*` (`Audit\EventLog`) | core actions in `log_actions` | registration as plugin actions |
 | Mail "device connected" (`Mail\ConnectedMail`) | core mail in the recipient's language | two hard-coded language versions |
 | Cleanup cronjob (`AppConnectCleanupJob`) | core cronjob in `lib/cronjobs/`, additionally deleting expired OAuth2 tokens | own autoloader for the cron runner |
@@ -256,6 +271,11 @@ The tables are cut from the start the way they should look in the core.
 | `app_connect_logo` | dropped; the logo becomes a core file |
 | `config`, entries `APP_CONNECT_*` | keep names and values; only the section is renamed |
 | `log_actions` `APPCONNECT_*` | become core actions (`type = 'core'`); existing `log_events` stay |
+| `app_connect_counters` | dropped with a core counter service |
+| `app_connect_blocked_users` | taken over, or merged into the core's permission management |
+| `app_connect_replaced_tokens` | taken over (or a column of the core's refresh token) |
+| `app_connect_attestation_challenges`, `app_connect_pending_attestations` | taken over |
+| `app_connect_usage`, `app_connect_errors` | taken over, or merged into core statistics |
 | Cronjob `AppConnectCleanupJob` | replaced by the core cronjob |
 
 ### Steps

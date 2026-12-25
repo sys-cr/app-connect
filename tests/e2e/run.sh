@@ -26,8 +26,8 @@ STUDIP_GIT=https://gitlab.studip.de/studip/studip.git
 
 die() { echo "$*" >&2; exit 1; }
 
-# Pinned core sources. 6.2 has no release tag yet; 6.3 has neither tag nor
-# branch, it is the 6.3.alpha state of the main branch.
+# Pinned core sources: 6.0 and 6.1 by release tag, 6.2 and 6.3 by commit
+# (6.3 is a 6.3.alpha state of the main branch).
 core_ref() {
     case "$1" in
         6.0) echo v6.0.7 ;;
