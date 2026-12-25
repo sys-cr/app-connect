@@ -71,6 +71,7 @@ Schlüssel anlegen lassen, siehe [Fehlerbehebung](#fehlerbehebung).
    | `APP_CONNECT_PRIVACY_POLICY_URL` | Adresse eurer Datenschutzerklärung |
    | `APP_CONNECT_STORE_APP_STORE`, `APP_CONNECT_STORE_GOOGLE_PLAY` | Store-Links auf der Seite „App holen“ |
    | `APP_CONNECT_FEATURE_COURSE_CATALOGUE`, `…_BLUBBER`, `…_MENSA` | zusätzliche Funktionen der App |
+   | `APP_CONNECT_FEATURE_FORUM` | Foren der Veranstaltungen in der App (ab Werk aus), siehe [Forum](#forum) |
    | `APP_CONNECT_ROOM_FINDER_PROPERTY` | Name der Raumeigenschaft mit dem Link zu eurem Raumfinder (z. B. `Lageplan`); die Apps zeigen ihn neben dem Raum eines Termins (nur https) |
    | `APP_CONNECT_SUPPORT_EMAIL` | Support-Adresse eurer Einrichtung; die Apps bieten sie für Hilfe und zum Melden von Inhalten an (Barrieren in der App gehen an den Stud.App-Support). **Bitte eintragen:** Ohne Adresse gehen Meldungen von Inhalten an support@studapp2.de, den Support des Projekts Stud.App, und nicht an eure Hochschule. Solange die Adresse fehlt, zeigen die Konfiguration nach dem Speichern und Admin → System → Stud.App einen Hinweis |
    | `APP_CONNECT_DISCLAIMER`, `APP_CONNECT_DISCLAIMER_EN` | euer Hinweistext auf Deutsch und Englisch, etwa dass die Stud.App kein Angebot der Hochschule ist, siehe [Hinweistext](#hinweistext) |
@@ -157,6 +158,17 @@ die bestätigte Fassung beim Kopplungscode fest, bis dieser gelöscht wird. `APP
 mit englischer Oberfläche; ohne sie erscheint der deutsche Text. Der englische Text allein
 wird nicht verwendet. Jeder Text darf höchstens 2000 Zeichen lang sein. Das Plugin meldet
 nach dem Speichern, wenn es einen Text nicht verwenden kann.
+
+## Forum
+
+`APP_CONNECT_FEATURE_FORUM` schaltet die Foren der Veranstaltungen in der App ein. Ab Werk ist
+der Schalter aus, und die App zeigt dann nichts vom Forum an: weder die Kacheln in der
+Veranstaltungsliste und in der Veranstaltung noch das Widget auf der Startseite. Eine Änderung
+erreicht verbundene Apps, sobald sie die Angaben der Instanz das nächste Mal abrufen.
+
+Die App liest die Foren ab Stud.IP 6.1 über die JSON:API des Kerns. Der Kern gibt dort derzeit nur
+Foren frei, die ohne Anmeldung lesbar sind; für die übrigen antwortet er mit `403`. In diesen
+Veranstaltungen und vor Stud.IP 6.1 führt die App zum Forum im Browser.
 
 ## Geräte verbinden
 
@@ -709,6 +721,7 @@ create the keys first, see [Troubleshooting](#troubleshooting).
    | `APP_CONNECT_PRIVACY_POLICY_URL` | address of your privacy policy |
    | `APP_CONNECT_STORE_APP_STORE`, `APP_CONNECT_STORE_GOOGLE_PLAY` | store links on the page "Get the app" |
    | `APP_CONNECT_FEATURE_COURSE_CATALOGUE`, `…_BLUBBER`, `…_MENSA` | additional features of the app |
+   | `APP_CONNECT_FEATURE_FORUM` | the courses' forums in the app (off by default), see [Forum](#forum-1) |
    | `APP_CONNECT_ROOM_FINDER_PROPERTY` | name of the room property that holds a link to your room finder (e.g. `Lageplan`); the apps show it next to the room of a course date (https only) |
    | `APP_CONNECT_SUPPORT_EMAIL` | support address of your institution; the apps offer it for help and for reporting content (barriers in the app go to the Stud.App support). **Please set it:** without an address, content reports go to support@studapp2.de, the support of the Stud.App project, and not to your university. While it is missing, the configuration after saving and Admin → System → Stud.App show a notice |
    | `APP_CONNECT_DISCLAIMER`, `APP_CONNECT_DISCLAIMER_EN` | your notice in German and English, for example that the Stud.App is not an offering of the university, see [Notice](#notice) |
@@ -792,6 +805,17 @@ the confirmed version with the pairing code until that is deleted. `APP_CONNECT_
 English interface; without it, the German text appears. The English text alone is not used.
 Each text may be at most 2000 characters long. After saving, the plugin says so when it cannot
 use a text.
+
+### Forum
+
+`APP_CONNECT_FEATURE_FORUM` switches the courses' forums in the app on. It is off by default, and
+the app then shows nothing of the forum: neither the tiles in the course list and in the course
+nor the widget on the home screen. Connected apps pick up a change the next time they fetch the
+details of the instance.
+
+The app reads the forums through the core's JSON:API, from Stud.IP 6.1 on. The core currently
+serves only forums there that can be read without signing in; for all others it answers `403`. In
+those courses, and before Stud.IP 6.1, the app leads to the forum in the browser.
 
 ### Connecting devices
 

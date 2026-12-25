@@ -62,6 +62,18 @@ final class DiscoveryTest extends E2ETestCase
         self::assertIsArray(self::discovery()['features']['messages']);
     }
 
+    public function testTheForumIsOffUntilTheOperatorSwitchesItOn(): void
+    {
+        self::assertFalse(self::discovery()['features']['forum'], 'off after the installation');
+
+        self::helper('config', 'APP_CONNECT_FEATURE_FORUM', 'true');
+        try {
+            self::assertSame(['version' => 1], self::discovery()['features']['forum']);
+        } finally {
+            self::helper('config', 'APP_CONNECT_FEATURE_FORUM', 'false');
+        }
+    }
+
     public function testTheLandingPageAtTheRootHasNoPathInTheConnectLink(): void
     {
         $page = self::request('GET', self::url('plugins.php/appconnect/get'));
