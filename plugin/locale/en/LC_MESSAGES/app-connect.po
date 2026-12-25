@@ -382,6 +382,9 @@ msgstr "Choose a person from the search."
 msgid "%s ist für die App gesperrt. Verbundene Geräte sind getrennt; Stud.IP im Browser bleibt nutzbar."
 msgstr "%s is blocked for the app. Connected devices are disconnected; Stud.IP in the browser remains usable."
 
+msgid "%s ist für die App gesperrt. Verbundene Geräte sind getrennt, ein vorhandener Kalender-Schlüssel ist zurückgesetzt; Stud.IP im Browser bleibt nutzbar."
+msgstr "%s is blocked for the app. Connected devices are disconnected, an existing calendar key is reset; Stud.IP in the browser remains usable."
+
 msgid "%s ist bereits für die App gesperrt."
 msgstr "%s is already blocked for the app."
 
@@ -605,6 +608,13 @@ msgstr ""
 "\n"
 "Connect the app again if you want to keep using it. Wasn't that you? Then change your password. You can see your connected devices on this page:\n"
 "%3$s\n"
+
+msgid ""
+"Haben Sie den Kalender in der App abonniert? Dann setzen Sie auch die Adresse Ihres Kalenders zurück, denn sie bleibt sonst gültig:\n"
+"%s\n"
+msgstr ""
+"Did you subscribe to the calendar in the app? Then also reset the address of your calendar, as it stays valid otherwise:\n"
+"%s\n"
 
 msgid "Anmeldung der App beendet"
 msgstr "App sign-in ended"
