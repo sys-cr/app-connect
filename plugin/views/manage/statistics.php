@@ -71,8 +71,8 @@ $categoryLabel = static function (int $status, string $reason) use ($_): string 
         <tr>
             <th><?= $_('Methode') ?></th>
             <th><?= $_('Route') ?></th>
-            <th class="actions"><?= $_('Aufrufe') ?></th>
-            <th class="actions"><?= $_('davon mit Fehler') ?></th>
+            <th style="text-align: right"><?= $_('Aufrufe') ?></th>
+            <th style="text-align: right"><?= $_('davon mit Fehler') ?></th>
         </tr>
     </thead>
     <tbody>
@@ -89,8 +89,8 @@ $categoryLabel = static function (int $status, string $reason) use ($_): string 
                     <code><?= htmlReady($row['route']) ?></code>
                 <? endif ?>
             </td>
-            <td class="actions"><?= $number($row['calls']) ?></td>
-            <td class="actions"><?= $number($row['errors']) ?></td>
+            <td style="text-align: right"><?= $number($row['calls']) ?></td>
+            <td style="text-align: right"><?= $number($row['errors']) ?></td>
         </tr>
     <? endforeach ?>
     </tbody>
@@ -98,8 +98,8 @@ $categoryLabel = static function (int $status, string $reason) use ($_): string 
     <tfoot>
         <tr>
             <th colspan="2"><?= $_('Summe') ?></th>
-            <td class="actions"><?= $number($total) ?></td>
-            <td class="actions"><?= $number($failed) ?></td>
+            <td style="text-align: right"><?= $number($total) ?></td>
+            <td style="text-align: right"><?= $number($failed) ?></td>
         </tr>
     </tfoot>
     <? endif ?>
@@ -114,7 +114,7 @@ $categoryLabel = static function (int $status, string $reason) use ($_): string 
             <th><?= $_('Status') ?></th>
             <th><?= $_('Grund') ?></th>
             <th><?= $_('Einordnung') ?></th>
-            <th class="actions"><?= $_('Aufrufe') ?></th>
+            <th style="text-align: right"><?= $_('Aufrufe') ?></th>
         </tr>
     </thead>
     <tbody>
@@ -134,7 +134,7 @@ $categoryLabel = static function (int $status, string $reason) use ($_): string 
             <td><?= $row['status'] === 0 ? $_('unbekannt') : (int) $row['status'] ?></td>
             <td><?= $row['reason'] === '' ? '' : '<code>' . htmlReady($reasonLabel($row['reason'])) . '</code>' ?></td>
             <td><?= htmlReady($categoryLabel($row['status'], $row['reason'])) ?></td>
-            <td class="actions"><?= $number($row['calls']) ?></td>
+            <td style="text-align: right"><?= $number($row['calls']) ?></td>
         </tr>
     <? endforeach ?>
     </tbody>
@@ -157,7 +157,7 @@ $categoryLabel = static function (int $status, string $reason) use ($_): string 
             <th><?= $_('Ergebnis') ?></th>
             <th><?= $_('Kette') ?></th>
             <th><?= $_('Plattform') ?></th>
-            <th class="actions"><?= $_('Anzahl') ?></th>
+            <th style="text-align: right"><?= $_('Anzahl') ?></th>
         </tr>
     </thead>
     <tbody>
@@ -170,7 +170,7 @@ $categoryLabel = static function (int $status, string $reason) use ($_): string 
             <td><code><?= htmlReady($row['result']) ?></code></td>
             <td><?= $row['chain'] === '' ? '' : '<code>' . htmlReady($row['chain']) . '</code>' ?></td>
             <td><?= htmlReady($row['platform']) ?></td>
-            <td class="actions"><?= $number($row['calls']) ?></td>
+            <td style="text-align: right"><?= $number($row['calls']) ?></td>
         </tr>
     <? endforeach ?>
     </tbody>
@@ -182,7 +182,7 @@ $categoryLabel = static function (int $status, string $reason) use ($_): string 
     <thead>
         <tr>
             <th><?= $_('Status') ?></th>
-            <th class="actions"><?= $_('Aufrufe') ?></th>
+            <th style="text-align: right"><?= $_('Aufrufe') ?></th>
         </tr>
     </thead>
     <tbody>
@@ -192,7 +192,7 @@ $categoryLabel = static function (int $status, string $reason) use ($_): string 
     <? foreach ($statuses as $row) : ?>
         <tr>
             <td><?= $row['status'] === 0 ? $_('unbekannt') : (int) $row['status'] ?></td>
-            <td class="actions"><?= $number($row['calls']) ?></td>
+            <td style="text-align: right"><?= $number($row['calls']) ?></td>
         </tr>
     <? endforeach ?>
     </tbody>
@@ -203,10 +203,10 @@ $categoryLabel = static function (int $status, string $reason) use ($_): string 
     <thead>
         <tr>
             <th><?= $_('Tag') ?></th>
-            <th class="actions">iOS</th>
-            <th class="actions">Android</th>
-            <th class="actions"><?= $_('ohne Gerät') ?></th>
-            <th class="actions"><?= $_('Gesamt') ?></th>
+            <th style="text-align: right">iOS</th>
+            <th style="text-align: right">Android</th>
+            <th style="text-align: right"><?= $_('ohne Gerät') ?></th>
+            <th style="text-align: right"><?= $_('Gesamt') ?></th>
         </tr>
     </thead>
     <tbody>
@@ -216,10 +216,10 @@ $categoryLabel = static function (int $status, string $reason) use ($_): string 
     <? foreach ($day_rows as $row) : ?>
         <tr>
             <td><?= htmlReady(\AppConnect\Format::date((int) strtotime($row['day']))) ?></td>
-            <td class="actions"><?= $number($row['ios']) ?></td>
-            <td class="actions"><?= $number($row['android']) ?></td>
-            <td class="actions"><?= $number($row['other']) ?></td>
-            <td class="actions"><?= $number($row['total']) ?></td>
+            <td style="text-align: right"><?= $number($row['ios']) ?></td>
+            <td style="text-align: right"><?= $number($row['android']) ?></td>
+            <td style="text-align: right"><?= $number($row['other']) ?></td>
+            <td style="text-align: right"><?= $number($row['total']) ?></td>
         </tr>
     <? endforeach ?>
     </tbody>

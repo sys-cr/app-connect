@@ -10,7 +10,7 @@
 | `plugin/AppConnect.php` | Plugin-Klasse (`SystemPlugin`, `JsonApiPlugin`): Routen und Navigationseinträge (Admin, Profil-Einstellungen) |
 | `plugin/lib/classes/` | Namensraum `AppConnect\`, siehe Komponenten unten |
 | `plugin/controllers/`, `plugin/views/` | Profilseite (`connect`), öffentliche Landing-Page (`get`), Anmeldung im Web aus der App (`web`: `enter`, `redeem`, `confirm`); die Betreiber-Einstellungen sind Konfigurationseinträge der Sektion „Stud.App“ (`Settings\OperatorConfig`, Migration `004`) |
-| `plugin/migrations/` | Datenbank-Migrationen (`NNN_name.php`); `003` registriert den Aufräum-Cronjob, `010` und `011` setzen die Aufbewahrung der Ereignisprotokoll-Einträge zu Web-Anmeldung und Kalender-Schlüssel, `015` legt die Tabelle der Logo-Kopie an, `016` den Schalter der Web-Anmeldung für admin und root, `017` die Tabelle der Zähler |
+| `plugin/migrations/` | Datenbank-Migrationen (`NNN_name.php`); `003` registriert den Aufräum-Cronjob, `010` und `011` setzen die Aufbewahrung der Ereignisprotokoll-Einträge zu Web-Anmeldung und Kalender-Schlüssel, `015` legt die Tabelle der Logo-Kopie an, `016` den Schalter der Web-Anmeldung für admin und root, `017` die Tabelle der Zähler, `018` die Sperrliste für die App, `019` und `024` Statistik und Fehler-Log, `022`, `023` und `026` den Hinweistext, `027` die verbrauchten Refresh-Tokens und die Höchstdauer einer Verbindung, `028` den App-Nachweis |
 | `plugin/cronjobs/` | `AppConnectCleanupJob` (tägliches Aufräumen, abgelaufene Zähler, Logo neu abrufen); lädt `bootstrap.php` selbst, weil der Cron-Runner das Plugin nicht lädt |
 | `plugin/tests/` | PHPUnit: `Unit` (Logik ohne Stud.IP), `Contract` (Schema, gemeinsame Test-Vektoren) `Integration` (gegen MariaDB) und `E2E` (gegen Stud.IP in Docker); `Fixtures/logo` mit kleinen Bildern, `Support/FakeHttpFetcher` beantwortet Abrufe ohne Netz, `Support/AttestationFactory` baut Nachweise wie Apple und Google unter eigenen Test-Wurzeln |
 | `plugin/LICENSE`, `plugin/SUPPLEMENTAL-TERMS.txt` | Kopien von `LICENSES/GPL-3.0-or-later.txt` und `SUPPLEMENTAL-TERMS.txt`, damit das Plugin-Verzeichnis beide mitbringt; `AttributionTest` hält sie gleich |
@@ -51,7 +51,7 @@ Stud.IP getestet.
 ```bash
 make lint     # php -l
 make analyse STUDIP_CORE=/pfad/zum/kern   # PHPStan, Stufe 3 (plugin/phpstan.neon)
-make test     # PHPUnit, beide Suiten (installiert beim ersten Lauf die Dev-Abhängigkeiten)
+make test     # PHPUnit, alle Suiten; Integration und E2E nur mit Datenbank bzw. Instanz (installiert beim ersten Lauf die Dev-Abhängigkeiten)
 make test-integration   # gegen eine MariaDB 10.11 in Docker, die danach wieder verschwindet
 make test-e2e STUDIP=6.0   # gegen Stud.IP 6.0 in Docker (6.0 bis 6.3, ohne STUDIP 6.3)
 ```
@@ -92,7 +92,7 @@ Instanz; Testdaten legt `tests/e2e/studip/cli.php` im Container an. Abgedeckt si
 - Kopplung: Code einlösen, mit dem Token eine Route der Kern-JSON:API aufrufen, denselben
   Code erneut einlösen (abgelehnt), unbekannter Code, fremder Client
 - Erneuern am Endpunkt des Plugins (neue Tokens, altes Refresh-Token abgelehnt, Gerät folgt
-  der Kette) und Ablehnung am Token-Endpunkt des Kerns (`invalid_grant`, `CoreRefreshGuard`)
+  der Kette) und Ablehnung am Token-Endpunkt des Kerns (`invalid_grant`, `CoreTokenGuard`)
 - Widerruf über `app-connect/revoke` mit Refresh- und Access-Token: Paar und Gerät enden
 - gesperrtes Konto: die nächste Erneuerung scheitert, das Gerät gilt als entfernt;
   Kopplung abgelehnt
@@ -101,9 +101,18 @@ Instanz; Testdaten legt `tests/e2e/studip/cli.php` im Container an. Abgedeckt si
 - Anmeldung im Web aus der App unter `/studip` bis zur Sitzung, damit im Profil ein
   QR-Code, dessen Adresse den Basispfad trägt und dessen Code ein Gerät verbindet; für root
   nur mit `APP_CONNECT_WEB_LOGIN_PRIVILEGED`
+- Kalender-Schlüssel (anlegen, zurücksetzen, gleichzeitige erste Abrufe), Kalender-Route
+  mit Veranstaltungsterminen, Zugriffsregeln der lesenden Routen
+- App-Nachweis: aus, `observe` zählt nur, `enforce` lehnt ab, ohne Codes zu verbrauchen;
+  Code-Tausch und Registrierung ohne Nachweis
+- Ende von Verbindungen: neues Passwort, wiederverwendetes Refresh-Token, Höchstdauer,
+  Browser-Anmeldung ohne Registrierung, Sperre durch root
+- ein zweiter OAuth2-Client an den Routen des Plugins, Web-Sitzung und HTTP Basic an den
+  Routen mit Anmeldung
+- Statistik, Fehler-Log, Seiten für root und Datenauskunft
 
 Nicht abgedeckt sind Identity Provider
-und Zwei-Faktor-Prüfung, Kalender-Schlüssel, Ablauf eines Kontos, Upgrade, Deaktivieren
+und Zwei-Faktor-Prüfung, Ablauf eines Kontos, Upgrade, Deaktivieren
 und Reaktivieren des Plugins sowie die Apps selbst. Ein abgelehntes Refresh-Token
 beantwortet die OAuth2-Bibliothek des Kerns mit `401 invalid_request`.
 
@@ -160,7 +169,7 @@ für Anfragen ohne Sitzung freigegeben (Rolle „Nobody“), die Discovery und T
 brauchen.
 
 `make dist` packt das eingecheckte `plugin/` ohne `tests/`, `composer.json`,
-`composer.lock` und `phpunit.xml` nach
+`composer.lock`, `phpunit.xml` und `phpstan.neon` nach
 `dist/app-connect-<version>.zip` für den Plugin-Upload unter Admin → System → Plugins; das
 Archiv enthält immer `LICENSE` und `SUPPLEMENTAL-TERMS.txt`, und derselbe Commit ergibt
 immer dieselbe Datei.
@@ -168,7 +177,7 @@ immer dieselbe Datei.
 Ergebnis prüfen:
 
 ```bash
-curl -i http://localhost:8032/jsonapi.php/v1/app-connect/discovery
+curl -i http://localhost/jsonapi.php/v1/app-connect/discovery
 ```
 
 Eine lokale Instanz über einfaches `http` akzeptieren die Apps nur in DEBUG-Builds und nur
@@ -216,9 +225,11 @@ die App nicht nutzen, trägt der Fehler zusätzlich `app_connect_code`
 Es gibt einen OAuth2-Client für alle Installationen. Ein Gerät ist an die Kette seiner
 Tokens gebunden: Jede Erneuerung über den Endpunkt des Plugins verschiebt die Bindung auf
 das neue Refresh-Token (`LineageRefreshTokenGrant`). Entfernen widerruft die gebundenen
-Tokens. Eine Erneuerung am Token-Endpunkt des Kerns würde die Kette unterbrechen; das
-Plugin lehnt sie für den App-Client deshalb ab (`CoreRefreshGuard`, als Systemplugin vor dem
-Controller des Kerns geladen). Ob eine Anfrage an die JSON:API geht, entscheidet das
+Tokens. Der App-Client bekommt Tokens nur am Endpunkt des Plugins: Nur dort prüft das
+Plugin den App-Nachweis und die Regeln, wer die App nutzen darf, und nur dort bindet es das
+Gerät an die Kette. Am Token-Endpunkt des Kerns lehnt es deshalb jeden Antrag des App-Clients
+ab, Code-Tausch wie Erneuerung (`CoreTokenGuard`, als Systemplugin vor dem Controller des
+Kerns geladen). Ob eine Anfrage an die JSON:API geht, entscheidet das
 ausgeführte Skript (`Http\RequestTarget`), nicht der Text der Adresse: Webserver und Kern
 dekodieren sie, bevor sie die Route wählen. Ist eine Kette trotzdem gebrochen (gebundenes Refresh-Token
 widerrufen, Gerät noch aktiv), beendet das Entfernen zusätzlich alle gültigen Anmeldungen
@@ -253,7 +264,7 @@ entfernt; das genannte Paar wird in jedem Fall widerrufen.
 | `plugin/AppConnect.php` | plugin class (`SystemPlugin`, `JsonApiPlugin`): routes and the navigation entries (admin, profile settings) |
 | `plugin/lib/classes/` | namespace `AppConnect\`, see the components below |
 | `plugin/controllers/`, `plugin/views/` | profile page (`connect`), public landing page (`get`), web login from the app (`web`: `enter`, `redeem`, `confirm`); the operator settings are configuration entries of the section "Stud.App" (`Settings\OperatorConfig`, migration `004`) |
-| `plugin/migrations/` | database migrations (`NNN_name.php`); `003` registers the cleanup cronjob, `010` and `011` set the retention of the event log entries about the web login and the calendar key, `015` creates the table of the logo copy, `016` the switch of the web login for admin and root, `017` the table of the counters |
+| `plugin/migrations/` | database migrations (`NNN_name.php`); `003` registers the cleanup cronjob, `010` and `011` set the retention of the event log entries about the web login and the calendar key, `015` creates the table of the logo copy, `016` the switch of the web login for admin and root, `017` the table of the counters, `018` the block list for the app, `019` and `024` statistics and error log, `022`, `023` and `026` the notice text, `027` the used-up refresh tokens and the maximum age of a connection, `028` the app check |
 | `plugin/cronjobs/` | `AppConnectCleanupJob` (daily retention cleanup, expired counters, fetching the logo again); loads `bootstrap.php` itself because the cron runner does not load the plugin |
 | `plugin/tests/` | PHPUnit: `Unit` (logic without Stud.IP), `Contract` (schema, shared test vectors) `Integration` (against MariaDB) and `E2E` (against Stud.IP in Docker); `Fixtures/logo` holds tiny pictures, `Support/FakeHttpFetcher` answers fetches without network, `Support/AttestationFactory` builds attestations as Apple and Google do below test roots of its own |
 | `plugin/LICENSE`, `plugin/SUPPLEMENTAL-TERMS.txt` | copies of `LICENSES/GPL-3.0-or-later.txt` and `SUPPLEMENTAL-TERMS.txt`, so the plugin directory ships both; `AttributionTest` keeps them identical |
@@ -294,7 +305,7 @@ running Stud.IP.
 ```bash
 make lint     # php -l
 make analyse STUDIP_CORE=/path/to/core   # PHPStan, level 3 (plugin/phpstan.neon)
-make test     # PHPUnit, both suites (installs the dev dependencies on first run)
+make test     # PHPUnit, all suites; integration and e2e only with a database or instance (installs the dev dependencies on first run)
 make test-integration   # against MariaDB 10.11 in Docker, removed again afterwards
 make test-e2e STUDIP=6.0   # against Stud.IP 6.0 in Docker (6.0 to 6.3, 6.3 without STUDIP)
 ```
@@ -336,7 +347,7 @@ data inside the container. Covered:
   same code again (refused), unknown code, foreign client
 - refresh at the plugin's endpoint (new tokens, old refresh token refused, the device
   follows the lineage) and the refusal at the core token endpoint (`invalid_grant`,
-  `CoreRefreshGuard`)
+  `CoreTokenGuard`)
 - revocation through `app-connect/revoke` with refresh and access token: pair and device
   end
 - locked account: the next refresh fails, the device counts as removed; pairing refused
@@ -345,9 +356,18 @@ data inside the container. Covered:
 - the web login from the app below `/studip` up to the session, then on the profile page a
   QR code whose address carries the base path and whose code connects a device; for root
   only with `APP_CONNECT_WEB_LOGIN_PRIVILEGED`
+- calendar key (create, reset, first requests at once), calendar route with course dates,
+  access rules of the reading routes
+- app check: off, `observe` only counts, `enforce` refuses without using up codes; code
+  exchange and registration without a check
+- end of connections: new password, reused refresh token, maximum age, browser sign-in
+  without registration, block by root
+- a second OAuth2 client at the plugin's routes, web session and HTTP Basic at the routes
+  that need a sign-in
+- statistics, error log, root's pages and the data export
 
 Not covered are identity providers and
-the two-factor check, the calendar key, an expired account, upgrade, disabling and
+the two-factor check, an expired account, upgrade, disabling and
 re-enabling the plugin, and the apps themselves. The core's OAuth2 library answers a
 refused refresh token with `401 invalid_request`.
 
@@ -403,7 +423,7 @@ requests without a session (role "Nobody"), which the discovery and the token en
 need.
 
 `make dist` packs the committed `plugin/` without `tests/`, `composer.json`,
-`composer.lock` and `phpunit.xml` into
+`composer.lock`, `phpunit.xml` and `phpstan.neon` into
 `dist/app-connect-<version>.zip` for the plugin upload under Admin → System → Plugins; the
 archive always contains `LICENSE` and `SUPPLEMENTAL-TERMS.txt`, and the same commit always
 yields the same file.
@@ -411,7 +431,7 @@ yields the same file.
 Check the result:
 
 ```bash
-curl -i http://localhost:8032/jsonapi.php/v1/app-connect/discovery
+curl -i http://localhost/jsonapi.php/v1/app-connect/discovery
 ```
 
 A local instance over plain `http` is accepted by the apps only in DEBUG builds and only on
@@ -456,9 +476,12 @@ error additionally carries `app_connect_code`
 
 There is one OAuth2 client for all installations. A device is bound to the lineage of its
 tokens: every refresh through the plugin's endpoint moves the binding to the new refresh
-token (`LineageRefreshTokenGrant`). Removing a device revokes the bound tokens. A refresh
-at the core's token endpoint would break the chain, so the plugin refuses it for the app
-client (`CoreRefreshGuard`, loaded as a system plugin before the core's controller). Whether a
+token (`LineageRefreshTokenGrant`). Removing a device revokes the bound tokens. The app
+client gets tokens only at the plugin's endpoint: only there the plugin checks the app
+attestation and the rules who may use the app, and only there it binds the device to the
+lineage. At the core's token endpoint it therefore refuses every request of the app client,
+code exchange and refresh alike (`CoreTokenGuard`, loaded as a system plugin before the
+core's controller). Whether a
 request goes to the JSON:API is decided by the script that runs (`Http\RequestTarget`), not by
 the text of the address: the web server and the core decode it before they pick the route. If a
 chain is broken all the same (bound refresh token revoked, device still active), removal

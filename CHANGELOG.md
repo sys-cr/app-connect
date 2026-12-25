@@ -31,6 +31,14 @@ ein. Bitte aktualisieren.
   registriertem Gerät (`403 app-connect-device-required`) (GHSA-5pc7-8cr6-6mxf).
 - Instanzen können den Nachweis der echten Stud.App verlangen, siehe „App-Nachweis“ unter
   „Neu“ (GHSA-7chq-75xx-cqmx).
+- Am Token-Endpunkt des Kerns lehnt das Plugin jetzt jeden Antrag des App-Clients ab, auch den
+  Code-Tausch nach der Anmeldung im Browser, nicht nur die Erneuerung. Nur der Endpunkt des
+  Plugins prüft den App-Nachweis und die Regeln, wer die App nutzen darf. Unter `enforce` lehnt
+  `POST devices` eine Anmeldung ohne geprüften Schlüssel ab
+  (`403 app-connect-attestation-required`) (#117).
+- Sperrt root eine Person für die App, setzt das Plugin auch ihren Kalenderschlüssel zurück,
+  wenn der Kalenderschlüssel eingeschaltet ist. Die Mail „Verbindung der App beendet“ nennt
+  Personen mit Kalenderschlüssel die Seite, auf der sie ihn zurücksetzen (#121).
 
 ### Neu
 
@@ -49,7 +57,10 @@ ein. Bitte aktualisieren.
   „App-Nachweis“ in der Statistik. Der Code-Tausch der Browser-Anmeldung nimmt jetzt auch die
   Gerätedaten und verbindet das Gerät dann gleich. Ein Zertifikat, das bis zu fünf Minuten
   später beginnt, gilt als gültig, damit eine leicht nachgehende Serveruhr die echte App nicht
-  ablehnt. Eigene Builds, Fork-Builds und Custom-ROMs werden nicht eigens unterstützt (#100).
+  ablehnt. Unter Android gilt eine Kette nur, wenn allein das Zertifikat des Schlüssels eine
+  KeyDescription trägt (#113) und der Schlüssel ein EC-Schlüssel ist (#131); fehlerhafte
+  Zertifikate werden abgelehnt statt mit einem Serverfehler beantwortet (#115). Eigene Builds,
+  Fork-Builds und Custom-ROMs werden nicht eigens unterstützt (#100).
 
 - Schalter `APP_CONNECT_FEATURE_FORUM` für die Foren der Veranstaltungen in der App, ab Werk aus.
   Solange er aus ist, zeigen die Apps nichts vom Forum an. Die Discovery meldet ihn als Funktion
@@ -60,6 +71,25 @@ ein. Bitte aktualisieren.
 - Die Grenze für fehlgeschlagene Kopplungen je Adresse steigt von 10 auf 100 in 10 Minuten. Teilen
   sich viele Personen eine Adresse, etwa im Campus-WLAN hinter NAT, konnte eine einzelne Person das
   Koppeln für alle blockieren (#85).
+- Für alle Grenzen je Adresse zählt eine IPv6-Adresse mit ihrem /64-Präfix. Ein einzelner
+  Anschluss hat meist ein ganzes /64 und konnte so mit jeder Adresse einen neuen Zähler beginnen
+  (#119).
+- Nach dem Speichern warnt die Konfiguration, wenn `APP_CONNECT_STATISTICS_RETENTION_DAYS` oder
+  `APP_CONNECT_MAX_CONNECTION_DAYS` keine ganze Zahl von 0 bis 3650 ist. Eine negative
+  Aufbewahrung gilt als ab Werk (90 Tage) statt als 0, die Zählung und Fehler-Log gelöscht hätte
+  (#125).
+
+### Behoben
+
+- Die Route `user-events` schneidet eigene Termine und Veranstaltungstermine an denselben
+  Grenzen des Fensters ab. Bisher kamen eigene Termine des 15. Tags mit, und beim Blättern
+  erschienen sie doppelt (#123).
+- Ein Token eines gelöschten Kontos bekommt `401 app-connect-account-unavailable` statt
+  `403 app-connect-access-privileged` (#127).
+- Fragt die App den Kalenderschlüssel zweimal gleichzeitig zum ersten Mal ab, bekommen beide
+  Antworten denselben Schlüssel (#129).
+- Die Zahlen der Statistik stehen in der normalen Schriftfarbe statt in der Farbe von Links
+  (#138).
 
 ### Entwicklung
 
@@ -73,10 +103,23 @@ ein. Bitte aktualisieren.
 - Bausteine, die den Nachweis der echten Stud.App prüfen, ohne Apple oder Google anzurufen: App
   Attest unter iOS und Key Attestation unter Android, mit eigenen kleinen Lesern für CBOR und DER
   und den Wurzelzertifikaten von Apple und Google im Plugin. Vertrag `contract/attestation.md`
-  mit Testvektoren aus Apples Beispiel und echten Geräteketten. Noch ohne Wirkung auf den
-  Token-Tausch (#99).
+  mit Testvektoren aus Apples Beispiel und echten Geräteketten. Wirksam wird er mit #100.
+
+### Hinweise zum Update
+
+- Zwei Migrationen: `027` (verbrauchte Refresh-Tokens, Höchstdauer einer Verbindung) und `028`
+  (App-Nachweis). Von 1.2.x aus laufen dazu `021` bis `026` aus 1.3.0.
+- Der App-Nachweis ist ab Werk aus. Erst einige Wochen `observe` und die Tabelle „App-Nachweis“
+  der Statistik ansehen, dann `enforce`. Unter `enforce` verbinden nur die Apps ab Version 1.1.
+- Der App-Nachweis braucht die PHP-Erweiterung OpenSSL, die Stud.IP für OAuth2 ohnehin
+  voraussetzt.
+- Der Token-Endpunkt des Kerns gibt dem App-Client keine Tokens mehr. Die Apps nutzen ihn
+  nicht und sind davon nicht betroffen.
 
 ## [1.3.0] – 2026-12-21
+
+Das Release 1.3.0 ist zurückgezogen. Sein Inhalt steckt vollständig in 1.3.1; bitte 1.3.1
+installieren.
 
 Diese Version bündelt mehrere Erweiterungen rund um Transparenz, Statistik und Fehlersuche.
 Sie enthält auch die Änderung aus 1.2.3, die nicht einzeln veröffentlicht wurde (#60).
@@ -456,6 +499,13 @@ update.
   (`403 app-connect-device-required`) (GHSA-5pc7-8cr6-6mxf).
 - Instances can require proof of the genuine Stud.App, see "App check" under "Added"
   (GHSA-7chq-75xx-cqmx).
+- At the core's token endpoint the plugin now refuses every request of the app client, also the
+  code exchange after the browser sign-in, not only the refresh. Only the plugin's endpoint checks
+  the app attestation and the rules who may use the app. Under `enforce`, `POST devices` refuses a
+  sign-in without a checked key (`403 app-connect-attestation-required`) (#117).
+- When root blocks a person for the app, the plugin also resets their calendar key, if the
+  calendar key is switched on. The mail "App connection ended" names the page to reset it to
+  people who have a calendar key (#121).
 
 #### Added
 
@@ -473,8 +523,10 @@ update.
   `attestation/challenge`, block `attestation` in the discovery, table "App check" in the
   statistics. The code exchange of the browser sign-in now also takes the device data and then
   connects the device at once. A certificate that starts up to five minutes later counts as
-  valid, so a server clock slightly behind does not refuse the genuine app. Own builds, fork
-  builds and custom ROMs are not specifically supported (#100).
+  valid, so a server clock slightly behind does not refuse the genuine app. On Android a chain
+  counts only when the key's certificate alone carries a KeyDescription (#113) and the key is an
+  EC key (#131); malformed certificates are refused instead of answered with a server error
+  (#115). Own builds, fork builds and custom ROMs are not specifically supported (#100).
 
 - Switch `APP_CONNECT_FEATURE_FORUM` for the courses' forums in the app, off by default. While it
   is off, the apps show nothing of the forum. The discovery announces it as the feature `forum`.
@@ -484,6 +536,24 @@ update.
 - The limit for failed pairings per address rises from 10 to 100 in 10 minutes. Where many people
   share one address, such as a campus network behind NAT, a single person could block pairing for
   everyone (#85).
+- For every limit per address an IPv6 address counts by its /64 prefix. A single connection
+  usually holds a whole /64 and could start a new counter with every address (#119).
+- After saving, the configuration warns when `APP_CONNECT_STATISTICS_RETENTION_DAYS` or
+  `APP_CONNECT_MAX_CONNECTION_DAYS` is not a whole number from 0 to 3650. A negative retention
+  counts as the default (90 days) instead of 0, which would have deleted the statistics and the
+  error log (#125).
+
+#### Fixed
+
+- The route `user-events` cuts personal entries and course dates at the same edges of the
+  window. Before, personal entries of the 15th day came along and showed up twice when paging
+  (#123).
+- A token of a deleted account gets `401 app-connect-account-unavailable` instead of
+  `403 app-connect-access-privileged` (#127).
+- When the app asks for the calendar key twice at once for the first time, both answers get the
+  same key (#129).
+- The numbers of the statistics are shown in the normal text colour instead of the colour of
+  links (#138).
 
 #### Development
 
@@ -497,10 +567,22 @@ update.
 - Building blocks that verify proof of the genuine Stud.App without calling Apple or Google: App
   Attest on iOS and Key Attestation on Android, with small own readers for CBOR and DER and
   Apple's and Google's root certificates in the plugin. Contract `contract/attestation.md` with
-  test vectors from Apple's sample and real device chains. No effect on the token exchange
-  yet (#99).
+  test vectors from Apple's sample and real device chains. They take effect with #100.
+
+#### Upgrade notes
+
+- Two migrations: `027` (used-up refresh tokens, maximum age of a connection) and `028` (app
+  check). From 1.2.x, `021` to `026` of 1.3.0 run as well.
+- The app check is off by default. Run `observe` for some weeks and look at the table "App check"
+  in the statistics first, then `enforce`. Under `enforce` only the apps from version 1.1 on
+  connect.
+- The app check needs the PHP extension OpenSSL, which Stud.IP requires for OAuth2 anyway.
+- The core's token endpoint no longer hands out tokens to the app client. The apps do not use it
+  and are not affected.
 
 ### [1.3.0] – 2026-12-21
+
+The release 1.3.0 is withdrawn. Its content is fully contained in 1.3.1; please install 1.3.1.
 
 This version bundles several extensions around transparency, statistics and debugging. It also
 contains the change of 1.2.3, which was not released on its own (#60).

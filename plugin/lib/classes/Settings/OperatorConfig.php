@@ -183,6 +183,12 @@ final class OperatorConfig
             && filter_var(trim($value), FILTER_VALIDATE_EMAIL) !== false;
     }
 
+    /** A number of days the plugin takes as it is: a whole number from 0 to 3650. */
+    public static function isDayCount(mixed $value): bool
+    {
+        return is_string($value) && preg_match('/^\s*\d{1,4}\s*$/', $value) === 1 && (int) $value <= 3650;
+    }
+
     public static function isHexColor(mixed $value): bool
     {
         return is_string($value) && preg_match(self::HEX_COLOR_PATTERN, trim($value)) === 1;

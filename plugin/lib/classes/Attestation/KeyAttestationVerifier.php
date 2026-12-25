@@ -61,6 +61,10 @@ final class KeyAttestationVerifier
                 }
             }
             $bootState = $this->checkKey($certificates[0], $challenge);
+            // The Stud.App attests an EC key, the only kind the device's proofs and the stored key take.
+            if (!$certificates[0]->hasEcKey()) {
+                throw new AttestationFailure('key-not-ec');
+            }
             if ($rkpOnly && $kind === AttestationResult::CHAIN_FACTORY) {
                 throw new AttestationFailure('factory-chain-refused');
             }
@@ -88,6 +92,11 @@ final class KeyAttestationVerifier
     }
 
     /**
+     * Only the key's certificate may carry a KeyDescription. Every key in
+     * the Keystore gets one in its certificate, also a signing key of a
+     * foreign app; a certificate signed by such a key would otherwise pass
+     * with a KeyDescription of the signer's choosing.
+     *
      * @param list<string> $chain
      * @return non-empty-list<Certificate> each signed by the next
      */
@@ -98,6 +107,9 @@ final class KeyAttestationVerifier
         }
         $certificates = array_map(static fn (string $der): Certificate => Certificate::fromDer($der), array_values($chain));
         for ($i = 0, $n = count($certificates) - 1; $i < $n; $i++) {
+            if ($certificates[$i + 1]->extension(self::KEY_DESCRIPTION_OID) !== null) {
+                throw new AttestationFailure('key-description-above-key');
+            }
             if (!$certificates[$i]->isSignedBy($certificates[$i + 1])) {
                 throw new AttestationFailure('chain-signature');
             }

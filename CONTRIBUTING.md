@@ -16,8 +16,9 @@ Das Projekt folgt dem
 2. Erstelle einen Branch von `main`: `feature/<kurzname>` oder `fix/<kurzname>`.
 3. Tests und Dokumentation gehören in denselben Pull Request. Eine Änderung an
    `contract/` kommt zusammen mit den passenden Tests des Plugins und beider Apps.
-4. `make lint` und `make test` müssen grün sein, jede neue Datei trägt ihren SPDX-Kopf,
-   jeder Commit ist signiert.
+4. `make lint`, `make test` und `make analyse` (PHPStan, braucht `STUDIP_CORE`, siehe
+   [`docs/dev/README.md`](docs/dev/README.md)) müssen grün sein, jede neue Datei trägt ihren
+   SPDX-Kopf, jeder Commit ist signiert.
 5. Bitte um ein Review. Vor dem Merge ist mindestens eine Freigabe nötig.
 
 ## Commit-Nachrichten
@@ -99,7 +100,8 @@ v2.1: respectful, constructive, inclusive.
 2. Create a branch from `main`: `feature/<short-name>` or `fix/<short-name>`.
 3. Add tests and documentation in the same pull request. A change to `contract/` goes
    together with the matching tests of the plugin and of both apps.
-4. Make sure `make lint` and `make test` pass, every new file has its SPDX header and
+4. Make sure `make lint`, `make test` and `make analyse` (PHPStan, needs `STUDIP_CORE`, see
+   [`docs/dev/README.md`](docs/dev/README.md)) pass, every new file has its SPDX header and
    every commit is signed off.
 5. Request a review. At least one approval is required before merge.
 

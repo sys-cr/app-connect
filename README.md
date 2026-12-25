@@ -37,7 +37,7 @@ wandern sollen: [`docs/core/README.md`](docs/core/README.md).
 | Pfad | Inhalt | Lizenz |
 |---|---|---|
 | `plugin/` | das Stud.IP-Plugin (PHP) | GPL-3.0-or-later |
-| `contract/` | JSON-Schema der Discovery, Regeln für Verbindungslinks und Routen, gemeinsame Test-Vektoren für Plugin und Apps | GPL-3.0-or-later |
+| `contract/` | JSON-Schema der Discovery, Regeln für Verbindungslinks und Routen, gemeinsame Test-Vektoren für Plugin und Apps | GPL-3.0-or-later; die Android-Testketten in `contract/test-vectors/attestation/android/` stammen von Google und stehen unter Apache-2.0 ([`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt)) |
 | `docs/` | Dokumentation für Nutzende (`docs/user`), Betreiber (`docs/admin`), Entwicklung (`docs/dev`) und den Weg in den Kern (`docs/core`) | GPL-3.0-or-later |
 | `tests/` | Ende-zu-Ende-Tests gegen ein echtes Stud.IP in Docker; Unit-, Vertrags- und Integrationstests liegen in `plugin/tests` | GPL-3.0-or-later |
 
@@ -45,7 +45,7 @@ wandern sollen: [`docs/core/README.md`](docs/core/README.md).
 
 ```bash
 make lint            # php -l über alle Plugin-Dateien
-make test-plugin     # PHPUnit (plugin/tests)
+make test-plugin     # PHPUnit, Unit-Tests (plugin/tests/Unit)
 make test-contract   # prüft die Test-Vektoren des Vertrags gegen das Schema
 ```
 
@@ -112,7 +112,7 @@ into the Stud.IP core: [`docs/core/README.md`](docs/core/README.md).
 | Path | Content | License |
 |---|---|---|
 | `plugin/` | the Stud.IP plugin (PHP) | GPL-3.0-or-later |
-| `contract/` | JSON schema of the discovery, rules for connect links and routes, shared test vectors for plugin and apps | GPL-3.0-or-later |
+| `contract/` | JSON schema of the discovery, rules for connect links and routes, shared test vectors for plugin and apps | GPL-3.0-or-later; the Android test chains in `contract/test-vectors/attestation/android/` come from Google and are under Apache-2.0 ([`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt)) |
 | `docs/` | user (`docs/user`), operator (`docs/admin`), developer (`docs/dev`) and core migration (`docs/core`) documentation | GPL-3.0-or-later |
 | `tests/` | end-to-end tests against a real Stud.IP in Docker; unit, contract and integration tests are in `plugin/tests` | GPL-3.0-or-later |
 
@@ -120,7 +120,7 @@ into the Stud.IP core: [`docs/core/README.md`](docs/core/README.md).
 
 ```bash
 make lint            # php -l over all plugin files
-make test-plugin     # PHPUnit (plugin/tests)
+make test-plugin     # PHPUnit, unit tests (plugin/tests/Unit)
 make test-contract   # validates the contract test vectors against the schema
 ```
 

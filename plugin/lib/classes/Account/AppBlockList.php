@@ -15,7 +15,9 @@ use AppConnect\Devices\TokenLedger;
  * People root has shut out of the app. A blocked person keeps using Stud.IP
  * in the browser; only the app is closed to them. Blocking ends at once
  * everything the app holds: connected devices with their tokens, tokens not
- * bound to a device, an open pairing code. From then on {@see AccountGate}
+ * bound to a device, an open pairing code; with the calendar key switched
+ * on, also the person's calendar key, which the app may have read. From
+ * then on {@see AccountGate}
  * refuses pairing, token refresh and the web login, and the JSON:API
  * refuses any token of the app client for the person
  * ({@see AppRequestGate}).
@@ -34,8 +36,9 @@ final class AppBlockList
      * Blocks $userId and ends their app access; false when they were blocked already.
      *
      * @param string $clientId the app client, to find tokens not bound to a device
+     * @param bool $resetCalendarKey whether the app hands out calendar keys, so the person's key is reset as well
      */
-    public static function block(string $userId, string $blockedBy, string $clientId, int $now): bool
+    public static function block(string $userId, string $blockedBy, string $clientId, int $now, bool $resetCalendarKey = false): bool
     {
         if ($userId === '' || self::isBlocked($userId)) {
             return false;
@@ -45,6 +48,9 @@ final class AppBlockList
             [$userId, $blockedBy, $now]
         );
         self::endAccess($userId, $clientId);
+        if ($resetCalendarKey && \IcalExport::getKeyByUser($userId)) {
+            \IcalExport::deleteKey($userId);
+        }
         EventLog::recordAbout(EventLog::USER_BLOCK, $userId);
         return true;
     }

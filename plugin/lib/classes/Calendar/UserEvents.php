@@ -42,6 +42,20 @@ final class UserEvents
     }
 
     /**
+     * Whether an entry from $start to $end belongs in the window: it starts
+     * before the window ends and has not ended when the window starts. The
+     * core reads personal entries by whole days and course dates exactly;
+     * this rule makes both end at the same instant, so paging from one
+     * window to the next neither loses nor repeats a day.
+     *
+     * @param array{0: int, 1: int} $window
+     */
+    public static function inWindow(int $start, int $end, array $window): bool
+    {
+        return $start < $window[1] && ($end > $window[0] || $start >= $window[0]);
+    }
+
+    /**
      * Offset and limit from `page[offset]` and `page[limit]`. Null for values
      * that are not non-negative integers or a limit of 0.
      *

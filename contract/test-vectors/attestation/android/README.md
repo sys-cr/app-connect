@@ -2,7 +2,8 @@
 
 Real Key Attestation chains from the test data of Google's verification
 library, https://github.com/android/keyattestation (directory `testdata/`),
-licensed under the Apache License 2.0. Copied unchanged:
+licensed under the Apache License 2.0 (text in
+[`LICENSES/Apache-2.0.txt`](../../../../LICENSES/Apache-2.0.txt)). Copied unchanged:
 
 | File | Source |
 |---|---|

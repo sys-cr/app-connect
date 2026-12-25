@@ -163,6 +163,44 @@ final class AttestationTest extends E2ETestCase
         self::assertSame(200, self::refresh((string) $tokens->json()['refresh_token'])->status);
     }
 
+    public function testTheCoreTokenEndpointRefusesTheCodeExchangeOfTheAppClient(): void
+    {
+        self::signInOnTheWeb(self::PERSON, $this->cookieJar);
+        self::helper('config', self::MODE, 'enforce');
+        $oauth = self::discovery()['oauth2'];
+
+        $refused = self::authorizationCode(
+            $this->cookieJar,
+            (string) $oauth['clientId'],
+            (string) ($oauth['redirectUri'] ?? $oauth['redirectUris'][0]),
+            self::url('dispatch.php/api/oauth2/token')
+        );
+        self::assertSame(400, $refused->status, $refused->body);
+        self::assertSame('invalid_grant', $refused->json()['error'] ?? null);
+        self::assertStringNotContainsString('access_token', $refused->body);
+
+        self::helper('config', self::MODE, 'off');
+        [, $fields] = self::$lastExchange ?? ['', []];
+        $later = self::request('POST', (string) $oauth['tokenEndpoint'], $fields);
+        self::assertSame(200, $later->status, 'the code is still unused at the plugin: ' . $later->body);
+    }
+
+    public function testEnforceRefusesARegistrationWithoutAnAttestedKey(): void
+    {
+        self::signInOnTheWeb(self::PERSON, $this->cookieJar);
+        self::helper('config', self::MODE, 'observe');
+        $tokens = self::browserSignIn($this->cookieJar);
+        self::assertSame(200, $tokens->status, $tokens->body);
+
+        self::helper('config', self::MODE, 'enforce');
+        $refused = self::request('POST', self::url('jsonapi.php/v1/app-connect/devices'), (string) json_encode(['data' => [
+            'type' => 'app-connect-devices',
+            'attributes' => ['device-id' => self::deviceId(), 'device-name' => 'E2E Browser', 'platform' => 'android'],
+        ]]), ['Content-Type: application/vnd.api+json', 'Authorization: Bearer ' . $tokens->json()['access_token']]);
+        self::assertSame(403, $refused->status, $refused->body);
+        self::assertSame('app-connect-attestation-required', $refused->json()['errors'][0]['code'] ?? null);
+    }
+
     private static function challenge(): Response
     {
         return self::request('POST', self::url('jsonapi.php/v1/app-connect/attestation/challenge'));

@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace AppConnect\Devices;
 
+use AppConnect\Attestation\AttestationRefused;
 use AppConnect\Attestation\DeviceKey;
 
 /**
@@ -63,9 +64,12 @@ final class DeviceService
     /**
      * Registration after a browser sign-in: binds the lineage of the calling
      * access token, with the key the app attested at the code exchange.
-     * Returns null when that token is already bound.
+     * Returns null when that token is already bound. With $keyRequired (the
+     * mode enforce) a sign-in without an attested key is refused.
+     *
+     * @throws AttestationRefused when a key is required and there is none
      */
-    public function registerBrowserSignIn(string $userId, string $accessTokenId, DeviceInput $device): ?DeviceRecord
+    public function registerBrowserSignIn(string $userId, string $accessTokenId, DeviceInput $device, bool $keyRequired = false): ?DeviceRecord
     {
         if (DeviceRecord::countBySQL('`access_token_id` = ?', [$accessTokenId]) > 0) {
             return null;
@@ -75,6 +79,9 @@ final class DeviceService
             return null;
         }
         $key = (new PendingAttestations())->take($accessTokenId, time());
+        if ($key === null && $keyRequired) {
+            throw new AttestationRefused(AttestationRefused::REQUIRED);
+        }
         return $this->connect($userId, $device, self::VIA_BROWSER, $accessTokenId, $refreshTokenId, $key);
     }
 
