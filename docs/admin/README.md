@@ -254,7 +254,10 @@ Kalender wie gewohnt aus. Neue Schlüssel erzeugt das Plugin aber selbst: 32 Kle
 und Ziffern aus einem kryptografischen Zufallsgenerator statt der acht Zeichen aus `rand()`,
 die der Kern auf der Kalender-Seite vergibt. Eine Person bekommt höchstens fünf neue
 Schlüssel pro Stunde (`429`). Ein vorhandener Schlüssel bleibt, bis die Person ihn
-zurücksetzt, damit bestehende Abos weiterlaufen. Ausgeschaltet
+zurücksetzt, damit bestehende Abos weiterlaufen. Das Ende einer Verbindung ändert daran
+nichts: Endet sie, weil ein verbrauchter Zugangsschlüssel erneut auftaucht, nennt die Mail
+an die Person die Kalender-Seite zum Zurücksetzen. Sperrt root die Person für die App,
+setzt das Plugin den Schlüssel selbst zurück. Ausgeschaltet
 (`APP_CONNECT_FEATURE_ICAL_KEY`) bleibt der Weg über die Kalender-Seite im Browser.
 Einzelheiten: [`contract/ical-key.md`](../../contract/ical-key.md).
 
@@ -885,7 +888,10 @@ password. The key lives where the core keeps it, and the core's export serves th
 as before. New keys, however, are made by the plugin: 32 lower-case letters and digits from a
 cryptographic random generator instead of the eight characters from `rand()` that the core
 hands out on the calendar page. A person gets at most five new keys an hour (`429`). An
-existing key stays until the person resets it, so existing subscriptions keep working.
+existing key stays until the person resets it, so existing subscriptions keep working. The
+end of a connection does not change that: when it ends because a used-up access key shows
+up again, the mail to the person names the calendar page to reset it. When root blocks the
+person for the app, the plugin resets the key itself.
 Switched off
 (`APP_CONNECT_FEATURE_ICAL_KEY`), the way through the calendar page in the browser remains.
 Details: [`contract/ical-key.md`](../../contract/ical-key.md).

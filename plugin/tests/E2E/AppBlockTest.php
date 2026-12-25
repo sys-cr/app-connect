@@ -49,6 +49,9 @@ final class AppBlockTest extends E2ETestCase
     public function testBlockingFromTheListEndsTheAppAndUnblockingLetsItConnectAgain(): void
     {
         $tokens = self::pair(self::BLOCKED);
+        $key = self::request('GET', self::url('jsonapi.php/v1/app-connect/me/ical-key'), null, ['Authorization: Bearer ' . $tokens['access_token']]);
+        self::assertSame(200, $key->status, $key->body);
+        self::assertNotSame('', self::helper('ical-key', self::BLOCKED)['key']);
         $list = self::request('GET', self::url('plugins.php/appconnect/manage/blocked'), null, [], $this->cookieJar);
         self::assertSame(200, $list->status);
         self::assertStringContainsString('Niemand ist für die App gesperrt.', $list->body);
@@ -63,6 +66,9 @@ final class AppBlockTest extends E2ETestCase
         self::assertRefreshRefused(self::refresh($tokens['refresh_token']));
         self::assertOAuthError('invalid_grant', self::redeem(self::pairingCode(self::BLOCKED), self::deviceId()));
         self::assertNotNull(self::device(self::BLOCKED, $tokens['device_id'])['revoked_at'], 'the device is removed');
+        self::assertSame('', self::helper('ical-key', self::BLOCKED)['key'], 'the calendar key the app read is reset');
+        $page = self::request('GET', self::url('dispatch.php/calendar/calendar/publish'), null, [], $this->cookieJar);
+        self::assertSame(200, $page->status, 'the page the mail names to reset the key');
 
         $list = self::request('GET', self::url('plugins.php/appconnect/manage/blocked'), null, [], $this->cookieJar);
         self::assertStringContainsString('Berta Gesperrt', $list->body);
