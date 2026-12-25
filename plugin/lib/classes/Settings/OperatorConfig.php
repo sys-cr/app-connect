@@ -33,6 +33,7 @@ final class OperatorConfig
     public const FEATURE_COURSE_CATALOGUE = 'APP_CONNECT_FEATURE_COURSE_CATALOGUE';
     public const FEATURE_BLUBBER = 'APP_CONNECT_FEATURE_BLUBBER';
     public const FEATURE_MENSA = 'APP_CONNECT_FEATURE_MENSA';
+    public const FEATURE_FORUM = 'APP_CONNECT_FEATURE_FORUM';
     public const ROOM_FINDER_PROPERTY = 'APP_CONNECT_ROOM_FINDER_PROPERTY';
     public const FEATURE_MESSAGES = 'APP_CONNECT_FEATURE_MESSAGES';
     public const FEATURE_EVENT_PLACES = 'APP_CONNECT_FEATURE_EVENT_PLACES';
@@ -65,6 +66,7 @@ final class OperatorConfig
         'courseCatalogue' => self::FEATURE_COURSE_CATALOGUE,
         'blubber' => self::FEATURE_BLUBBER,
         'mensa' => self::FEATURE_MENSA,
+        'forum' => self::FEATURE_FORUM,
         'messages' => self::FEATURE_MESSAGES,
         'eventPlaces' => self::FEATURE_EVENT_PLACES,
         'courseware' => self::FEATURE_COURSEWARE,
@@ -124,6 +126,8 @@ final class OperatorConfig
                 'Zeigt in der App den Blubber-Chat.'],
             self::FEATURE_MENSA => ['type' => 'boolean', 'value' => false, 'description' =>
                 'Zeigt in der App den Mensa-Speiseplan (braucht eine Mensa-Datenquelle).'],
+            self::FEATURE_FORUM => ['type' => 'boolean', 'value' => false, 'description' =>
+                'Zeigt in der App die Foren der Veranstaltungen (ab Stud.IP 6.1). Gibt der Kern ein Forum nicht über die JSON:API frei, führt die App zum Forum im Web. Aus (Vorgabe): Die App zeigt nichts vom Forum an.'],
             self::FEATURE_MESSAGES => ['type' => 'boolean', 'value' => true, 'description' =>
                 'Zeigt in der App die Nachrichten.'],
             self::FEATURE_EVENT_PLACES => ['type' => 'boolean', 'value' => true, 'description' =>

@@ -51,6 +51,10 @@ ein. Bitte aktualisieren.
   später beginnt, gilt als gültig, damit eine leicht nachgehende Serveruhr die echte App nicht
   ablehnt. Eigene Builds, Fork-Builds und Custom-ROMs werden nicht eigens unterstützt (#100).
 
+- Schalter `APP_CONNECT_FEATURE_FORUM` für die Foren der Veranstaltungen in der App, ab Werk aus.
+  Solange er aus ist, zeigen die Apps nichts vom Forum an. Die Discovery meldet ihn als Funktion
+  `forum`.
+
 ### Geändert
 
 - Die Grenze für fehlgeschlagene Kopplungen je Adresse steigt von 10 auf 100 in 10 Minuten. Teilen
@@ -471,6 +475,9 @@ update.
   connects the device at once. A certificate that starts up to five minutes later counts as
   valid, so a server clock slightly behind does not refuse the genuine app. Own builds, fork
   builds and custom ROMs are not specifically supported (#100).
+
+- Switch `APP_CONNECT_FEATURE_FORUM` for the courses' forums in the app, off by default. While it
+  is off, the apps show nothing of the forum. The discovery announces it as the feature `forum`.
 
 #### Changed
 
