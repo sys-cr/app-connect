@@ -15,8 +15,11 @@ namespace AppConnect\Attestation;
  */
 final class AppIdentity
 {
-    /** Apple team id and bundle id of the Stud.App. */
-    public const IOS_APP_ID = 'A1B2C3D4E5.de.studapp.ios2';
+    /**
+     * SHA-256 of the Stud.App's App ID (team id and bundle id), lower-case
+     * hex: the RP ID hash App Attest puts into the authenticator data.
+     */
+    public const IOS_RP_ID_HASH = 'b7f305dbc17aa3e28b2f5792c2a8844ba2a5eb2c98cf6855c30dac119012eb1d';
     public const ANDROID_PACKAGE = 'studapp.android';
     /**
      * SHA-256 digests of Google Play's app signing certificates for the
@@ -31,10 +34,11 @@ final class AppIdentity
     ];
 
     /**
+     * @param string $iosRpIdHash lower-case hex
      * @param list<string> $androidSigningDigests lower-case hex
      */
     public function __construct(
-        public readonly string $iosAppId,
+        public readonly string $iosRpIdHash,
         public readonly string $androidPackage,
         public readonly array $androidSigningDigests,
     ) {
@@ -42,12 +46,12 @@ final class AppIdentity
 
     public static function studApp(): self
     {
-        return new self(self::IOS_APP_ID, self::ANDROID_PACKAGE, self::ANDROID_SIGNING_DIGESTS);
+        return new self(self::IOS_RP_ID_HASH, self::ANDROID_PACKAGE, self::ANDROID_SIGNING_DIGESTS);
     }
 
-    /** SHA-256 of the App ID, the RP ID hash App Attest puts into the authenticator data. */
-    public function iosRpIdHash(): string
+    /** Whether authenticator data of App Attest names this app. */
+    public function matchesRpIdHash(string $rpIdHash): bool
     {
-        return hash('sha256', $this->iosAppId, true);
+        return hash_equals($this->iosRpIdHash, bin2hex($rpIdHash));
     }
 }

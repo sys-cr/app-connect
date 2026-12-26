@@ -79,7 +79,7 @@ final class AppAttestVerifier
         if ($key === false || openssl_verify($nonce, $object['signature']->value, $key, OPENSSL_ALGO_SHA256) !== 1) {
             throw new AttestationFailure('assertion-signature');
         }
-        if (!hash_equals($this->identity->iosRpIdHash(), substr($authData, 0, 32))) {
+        if (!$this->identity->matchesRpIdHash(substr($authData, 0, 32))) {
             throw new AttestationFailure('assertion-rp-id');
         }
         $counter = self::counter($authData);
@@ -131,7 +131,7 @@ final class AppAttestVerifier
         if (strlen($authData) < 55) {
             throw new AttestationFailure('attestation-auth-data');
         }
-        if (!hash_equals($this->identity->iosRpIdHash(), substr($authData, 0, 32))) {
+        if (!$this->identity->matchesRpIdHash(substr($authData, 0, 32))) {
             throw new AttestationFailure('attestation-rp-id');
         }
         if (self::counter($authData) !== 0) {

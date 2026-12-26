@@ -26,7 +26,7 @@
       "name": "apple-sample-other-app-id",
       "format": "apple-appattest",
       "file": "apple-sample.json",
-      "appId": "A1B2C3D4E5.de.studapp.ios2",
+      "appId": "ABCDE12345.org.example.app",
       "now": 1776772800,
       "skipCategory": true,
       "expect": {

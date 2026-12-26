@@ -27,7 +27,7 @@ final class DeviceProofTest extends TestCase
     protected function setUp(): void
     {
         $this->factory = new AttestationFactory();
-        $this->proof = new DeviceProof(new AppAttestVerifier(AppIdentity::studApp(), $this->factory->anchors()));
+        $this->proof = new DeviceProof(new AppAttestVerifier(AttestationFactory::identity(), $this->factory->anchors()));
     }
 
     public function testTheMessageNamesClientTokenAndTime(): void
@@ -41,7 +41,7 @@ final class DeviceProofTest extends TestCase
     public function testAndroidSignaturesOverTheMessage(): void
     {
         $chain = $this->factory->androidChain('c', AppIdentity::ANDROID_PACKAGE, AppIdentity::ANDROID_SIGNING_DIGESTS[0]);
-        $key = (new \AppConnect\Attestation\KeyAttestationVerifier(AppIdentity::studApp(), $this->factory->anchors()))
+        $key = (new \AppConnect\Attestation\KeyAttestationVerifier(AttestationFactory::identity(), $this->factory->anchors()))
             ->verify($chain['chain'], 'c', time(), RevocationList::fromSerials([], time()))->publicKey;
         self::assertNotNull($key);
         $now = time();
@@ -56,11 +56,11 @@ final class DeviceProofTest extends TestCase
 
     public function testAppleAssertionsReturnTheirCounter(): void
     {
-        $attestation = $this->factory->appAttest(AppIdentity::IOS_APP_ID, hash('sha256', 'c', true));
+        $attestation = $this->factory->appAttest(AttestationFactory::IOS_APP_ID, hash('sha256', 'c', true));
         $key = AttestationFactory::publicKeyInfo($attestation['key']);
         $now = time();
         $hash = hash('sha256', DeviceProof::message(self::CLIENT, self::TOKEN, $now - 299), true);
-        $assertion = AttestationFactory::assertion($attestation['key'], AppIdentity::IOS_APP_ID, 3, $hash);
+        $assertion = AttestationFactory::assertion($attestation['key'], AttestationFactory::IOS_APP_ID, 3, $hash);
 
         self::assertSame(3, $this->verify(AttestationResult::FORMAT_APPLE, $assertion, $now - 299, $now, $key, 2));
         $this->assertRefused('assertion-counter', fn () => $this->verify(AttestationResult::FORMAT_APPLE, $assertion, $now - 299, $now, $key, 3));

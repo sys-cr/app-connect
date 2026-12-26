@@ -192,7 +192,8 @@ As Apple's "Validating apps that connect to your server" describes:
 2. The extension `1.2.840.113635.100.8.2` of the credential certificate holds
    `SHA256(authData || clientDataHash)`.
 3. SHA-256 of the certificate's public key (uncompressed point) is the key id.
-4. In `authData`: the RP ID hash is SHA-256 of `A1B2C3D4E5.de.studapp.ios2`,
+4. In `authData`: the RP ID hash is SHA-256 of the Stud.App's App ID (team id and
+   bundle id; the plugin holds only the hash, `AppIdentity::IOS_RP_ID_HASH`),
    the counter is 0, the AAGUID is `appattest` followed by seven zero bytes
    (production; development builds are refused), the credential id is the
    key id.

@@ -77,7 +77,7 @@ final class AttestationVectorsTest extends TestCase
     private function apple(array $case): \AppConnect\Attestation\AttestationResult
     {
         $sample = json_decode((string) file_get_contents(self::DIR . '/' . $case['file']), true, 512, JSON_THROW_ON_ERROR);
-        $identity = new AppIdentity($case['appId'] ?? $sample['appId'], AppIdentity::ANDROID_PACKAGE, []);
+        $identity = new AppIdentity(hash('sha256', $case['appId'] ?? $sample['appId']), AppIdentity::ANDROID_PACKAGE, []);
         $verifier = new AppAttestVerifier(
             $identity,
             new TrustAnchors(),
@@ -98,7 +98,7 @@ final class AttestationVectorsTest extends TestCase
         $revocations = isset($case['revocationListAgeDays'])
             ? RevocationList::fromSerials($case['revoked'] ?? [], $case['now'] - $case['revocationListAgeDays'] * 86400)
             : null;
-        $identity = new AppIdentity(AppIdentity::IOS_APP_ID, $case['package'], $case['digests']);
+        $identity = new AppIdentity(AppIdentity::IOS_RP_ID_HASH, $case['package'], $case['digests']);
         return (new KeyAttestationVerifier($identity, new TrustAnchors()))
             ->verify($chain, (string) base64_decode($case['challenge'], true), $case['now'], $revocations, $case['rkpOnly'] ?? false);
     }
