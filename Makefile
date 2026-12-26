@@ -75,6 +75,8 @@ test-e2e: plugin/vendor
 dist:
 	@cmp -s LICENSES/GPL-3.0-or-later.txt plugin/LICENSE \
 		|| { echo "plugin/LICENSE differs from LICENSES/GPL-3.0-or-later.txt"; exit 1; }
+	@cmp -s LICENSES/GPL-3.0-or-later.txt LICENSE \
+		|| { echo "LICENSE differs from LICENSES/GPL-3.0-or-later.txt"; exit 1; }
 	@cmp -s SUPPLEMENTAL-TERMS.txt plugin/SUPPLEMENTAL-TERMS.txt \
 		|| { echo "plugin/SUPPLEMENTAL-TERMS.txt differs from SUPPLEMENTAL-TERMS.txt"; exit 1; }
 	@mkdir -p dist
