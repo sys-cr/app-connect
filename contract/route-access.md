@@ -70,7 +70,7 @@ a token of the app client at the JSON:API, core routes included. The token is no
 here; the refresh that follows is refused like the pairing, so the app signs out.
 
 When these checks cannot be made, for instance because the database does not answer, a
-request with a token of the app client gets `503 app-connect-check-failed` with
+request with a token of the app client, or with one whose client cannot be told, gets `503 app-connect-check-failed` with
 `Retry-After: 60`. The app keeps its tokens and tries again. A block refuses the request
 even when revoking the token fails.
 

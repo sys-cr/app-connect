@@ -51,6 +51,10 @@ ein. Bitte aktualisieren.
 - Sperrt root eine Person für die App, setzt das Plugin auch ihren Kalenderschlüssel zurück,
   wenn der Kalenderschlüssel eingeschaltet ist. Die Mail „Verbindung der App beendet“ nennt
   Personen mit Kalenderschlüssel die Seite, auf der sie ihn zurücksetzen (#121).
+- Zu viele abgelehnte Token-Anfragen von einer Adresse beantwortet das Plugin mit `429`, ohne die
+  Tokens zu öffnen. Jedes Öffnen kostet Rechenzeit.
+- Lassen sich die Einstellungen des Plugins nicht lesen, antwortet es auf Anfragen mit einem
+  Access-Token `503 app-connect-check-failed`, statt sie ungeprüft durchzulassen.
 
 ### Neu
 
@@ -96,6 +100,10 @@ ein. Bitte aktualisieren.
 
 ### Behoben
 
+- Verbindet sich ein Gerät neu, dessen Tokens schon beendet waren, bleiben die neuen Tokens
+  gültig. Bisher widerrief das Plugin sie gleich mit.
+- Schickt die App die Registrierung nach der Browser-Anmeldung zweimal gleichzeitig, gilt die
+  erste, die zweite bekommt `409`. Bisher kam `500`.
 - Die Route `user-events` schneidet eigene Termine und Veranstaltungstermine an denselben
   Grenzen des Fensters ab. Bisher kamen eigene Termine des 15. Tags mit, und beim Blättern
   erschienen sie doppelt (#123).
@@ -539,6 +547,10 @@ update.
 - When root blocks a person for the app, the plugin also resets their calendar key, if the
   calendar key is switched on. The mail "App connection ended" names the page to reset it to
   people who have a calendar key (#121).
+- Too many refused token requests from one address are answered with `429` without opening the
+  tokens. Each opening costs computing time.
+- When the plugin's settings cannot be read, requests with an access token get
+  `503 app-connect-check-failed` instead of passing unchecked.
 
 #### Added
 
@@ -581,6 +593,10 @@ update.
 
 #### Fixed
 
+- When a device whose tokens had already ended connects again, the new tokens stay valid. Before,
+  the plugin revoked them right away.
+- When the app sends the registration after the browser sign-in twice at once, the first one
+  counts and the second gets `409`. Before, it got `500`.
 - The route `user-events` cuts personal entries and course dates at the same edges of the
   window. Before, personal entries of the 15th day came along and showed up twice when paging
   (#123).

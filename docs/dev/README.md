@@ -217,7 +217,9 @@ grant_type=urn:studip:app-connect:pairing&client_id=…&code=…
 Die Antwort ist die übliche Token-Antwort. Hat die Person beim Erzeugen des Codes den
 Hinweistext bestätigt, nennt `app_connect_disclaimer` dessen Fassung
 ([`contract/connect-link.md`](../../contract/connect-link.md)). Fehler: `invalid_grant` für einen unbekannten,
-benutzten oder abgelaufenen Code, `429 slow_down` nach zu vielen Fehlversuchen. Darf das Konto
+benutzten oder abgelaufenen Code, `429 slow_down` nach zu vielen Fehlversuchen (auch beim
+Code-Tausch und bei der Erneuerung, dort nach 1000 abgelehnten Anfragen je Adresse in
+10 Minuten). Darf das Konto
 die App nicht nutzen, trägt der Fehler zusätzlich `app_connect_code`
 ([`contract/route-access.md`](../../contract/route-access.md)).
 
@@ -477,7 +479,8 @@ grant_type=urn:studip:app-connect:pairing&client_id=…&code=…
 ```
 
 The response is the usual token response. Errors: `invalid_grant` for an unknown, used or
-expired code, `429 slow_down` after too many failures. When the account may not use the app, the
+expired code, `429 slow_down` after too many failures (also at the code exchange and the
+refresh, there after 1000 refused requests per address in 10 minutes). When the account may not use the app, the
 error additionally carries `app_connect_code`
 ([`contract/route-access.md`](../../contract/route-access.md)).
 

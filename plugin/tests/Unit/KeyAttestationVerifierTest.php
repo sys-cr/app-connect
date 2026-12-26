@@ -56,6 +56,14 @@ final class KeyAttestationVerifierTest extends TestCase
         self::assertSame('unverified', $result->bootState);
     }
 
+    public function testTheBootStateComesFromTheSecureHardwareOnly(): void
+    {
+        $result = $this->verify($this->chain(['bootState' => 2, 'softwareBootState' => 0])['chain']);
+
+        self::assertTrue($result->isValid());
+        self::assertSame('unverified', $result->bootState);
+    }
+
     /** @return iterable<string, array{array<string, mixed>, string}> */
     public static function foreignKeys(): iterable
     {

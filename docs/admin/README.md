@@ -530,6 +530,8 @@ des Ereignisprotokolls.
 | Logo | `app_connect_logo` | eine Zeile: Adresse oder Kennung `upload`, Bild (PNG, JPEG oder WebP, höchstens 512 KB), SHA-256, Zeitpunkte von Abruf oder Hochladen und letztem Versuch, Grund einer Ablehnung; keine Personendaten. Gelöscht, wenn `APP_CONNECT_LOGO_URL` geleert und kein Logo hochgeladen ist, wenn root das hochgeladene Logo entfernt oder wenn das Plugin deinstalliert wird |
 | Einstellungen | `config` (Sektion „Stud.App“), `app_connect_settings` | eure Einstellungen, Client-ID, gespeicherte Adresse, zufälliger Schlüssel für die Zähler der Grenzen |
 | Fehlversuche beim Koppeln | `app_connect_counters` | Zähler je Adresse, 10 Minuten |
+| Abgelehnte Token-Erneuerungen und Code-Tausche | `app_connect_counters` | Zähler je Adresse, 10 Minuten |
+| Angeforderte Challenges des App-Nachweises | `app_connect_counters` | Zähler je Adresse, 10 Minuten |
 | Widerrufe von Tokens | `app_connect_counters` | Zähler je Adresse, 10 Minuten |
 | Verbrauchte Refresh-Tokens | `app_connect_replaced_tokens` | ID des Tokens (nicht das Token), Gerätezeile, Zeitpunkt, ob die neuen Tokens benutzt wurden; ein Monat |
 | Statistik der App-Aufrufe | `app_connect_usage` | Tag, Methode, Route, Status, Grund, Plattform, Anzahl; keine Person, kein Gerät, kein Token |
@@ -1172,6 +1174,8 @@ after 90 days; the other entries of the plugin follow your event log settings.
 | logo | `app_connect_logo` | one row: address or the marker `upload`, picture (PNG, JPEG or WebP, at most 512 KB), SHA-256, times of the fetch or upload and the last attempt, reason of a refusal; no personal data. Deleted when `APP_CONNECT_LOGO_URL` is emptied and no logo is uploaded, when root removes the uploaded logo, or when the plugin is uninstalled |
 | settings | `config` (section "Stud.App"), `app_connect_settings` | your settings, client id, recorded address, random key for the limit counters |
 | failed pairing attempts | `app_connect_counters` | counter per address, 10 minutes |
+| refused token refreshes and code exchanges | `app_connect_counters` | counter per address, 10 minutes |
+| requested challenges of the app check | `app_connect_counters` | counter per address, 10 minutes |
 | token revocations | `app_connect_counters` | counter per address, 10 minutes |
 | used-up refresh tokens | `app_connect_replaced_tokens` | id of the token (not the token), device row, time, whether the new tokens were used; one month |
 | statistics of the app's requests | `app_connect_usage` | day, method, route, status, reason, platform, count; no person, no device, no token |

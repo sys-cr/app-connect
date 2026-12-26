@@ -34,7 +34,7 @@ use Throwable;
  *   account that pairing and refresh refuse as well;
  * - the app attestation of the instance ({@see AttestationPolicy}), checked
  *   once code, client and PKCE verifier are; a refusal leaves the code
- *   unused;
+ *   unused and the challenge used;
  * - with the device fields of a pairing (`device_id`, `device_name`,
  *   `platform`) the device is connected right away, with the attested key.
  *   Without them the key waits for the app's `POST devices`
@@ -50,6 +50,7 @@ final class GatedAuthCodeGrant extends AuthCodeGrant
     /** @var array<mixed> */
     private array $params = [];
     private ?DeviceKey $key = null;
+    private bool $attestationRefused = false;
     private ?string $userId = null;
     private ?string $accessTokenId = null;
     private ?string $refreshTokenId = null;
@@ -81,7 +82,10 @@ final class GatedAuthCodeGrant extends AuthCodeGrant
             $row = $this->bindDevice();
             $db->commit();
         } catch (Throwable $exception) {
-            if ($db->inTransaction()) {
+            if ($this->attestationRefused) {
+                // Nothing but the used-up challenge was written so far.
+                $db->commit();
+            } elseif ($db->inTransaction()) {
                 $db->rollBack();
             }
             throw $exception;
@@ -106,6 +110,7 @@ final class GatedAuthCodeGrant extends AuthCodeGrant
         try {
             $this->key = $this->attestation?->attest(AttestationPolicy::POINT_CODE, $this->params);
         } catch (AttestationRefused $refused) {
+            $this->attestationRefused = true;
             throw AttestationError::from($refused);
         }
         $token = parent::issueAccessToken($accessTokenTTL, $client, $userIdentifier, $scopes);

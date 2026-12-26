@@ -8,7 +8,11 @@ declare(strict_types=1);
 namespace AppConnect\Routes;
 
 use AppConnect\OAuth2\AccountRefusal;
+use AppConnect\OAuth2\PairingGrant;
 use AppConnect\OAuth2\TokenServer;
+use AppConnect\RateLimit\DatabaseCounterStore;
+use AppConnect\RateLimit\Limits;
+use AppConnect\RateLimit\RateLimiter;
 use AppConnect\Usage\Classification;
 use AppConnect\Usage\ErrorContext;
 use League\OAuth2\Server\Exception\OAuthServerException;
@@ -19,7 +23,9 @@ use Psr\Http\Message\ServerRequestInterface as Request;
  * POST /jsonapi.php/v1/app-connect/token – the token endpoint the discovery
  * names (RFC 6749 § 3.2). It accepts the app client only: authorization_code
  * (browser sign-in), refresh_token (keeps the device binding on the current
- * pair) and the pairing grant. An OAuth2 error is counted with its type or,
+ * pair) and the pairing grant. Too many refused requests from one address
+ * are answered with 429 without opening their tokens; the pairing grant counts
+ * its own failures. An OAuth2 error is counted with its type or,
  * for an account kept out of the app, with that reason.
  */
 final class TokenCreate extends Route
@@ -37,10 +43,20 @@ final class TokenCreate extends Route
             return self::refuse(OAuthServerException::invalidClient($request), $response);
         }
 
+        $address = (string) ($request->getServerParams()['REMOTE_ADDR'] ?? '');
+        $limiter = ($params['grant_type'] ?? null) === PairingGrant::IDENTIFIER
+            ? null
+            : new RateLimiter(new DatabaseCounterStore(), Limits::refusedTokenRequests(), $settings->rateLimitKey());
+        if ($limiter?->isBlocked($address)) {
+            return self::refuse(
+                new OAuthServerException('Too many refused requests, try again later.', 12, 'slow_down', 429),
+                $response->withHeader('Retry-After', '600')
+            );
+        }
         try {
-            $address = (string) ($request->getServerParams()['REMOTE_ADDR'] ?? '');
             return TokenServer::create($settings, $address)->respondToAccessTokenRequest($request, $response);
         } catch (OAuthServerException $exception) {
+            $limiter?->record($address);
             return self::refuse($exception, $response);
         }
     }

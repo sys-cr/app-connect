@@ -161,26 +161,33 @@ final class KeyAttestationVerifier
         if (!hash_equals($challenge, $fields[4]->expect(Der::OCTET_STRING)->contents)) {
             throw new AttestationFailure('challenge');
         }
-        $authorizations = [];
-        foreach ([$fields[6], $fields[7]] as $list) {
-            foreach ($list->expect(Der::SEQUENCE)->children() as $entry) {
-                if ($entry->class === Der::CLASS_CONTEXT) {
-                    $authorizations[$entry->tag] ??= $entry;
-                }
-            }
-        }
-        $applicationId = $authorizations[self::TAG_APPLICATION_ID] ?? null;
+        $software = self::authorizations($fields[6]);
+        $hardware = self::authorizations($fields[7]);
+        $applicationId = $software[self::TAG_APPLICATION_ID] ?? $hardware[self::TAG_APPLICATION_ID] ?? null;
         if ($applicationId === null) {
             throw new AttestationFailure('application-id-missing');
         }
         $this->checkApplication(Der::parse($applicationId->only()->expect(Der::OCTET_STRING)->contents));
 
-        $rootOfTrust = $authorizations[self::TAG_ROOT_OF_TRUST] ?? null;
+        // Only the secure hardware vouches for the boot state.
+        $rootOfTrust = $hardware[self::TAG_ROOT_OF_TRUST] ?? null;
         if ($rootOfTrust === null) {
             return null;
         }
         $trust = $rootOfTrust->only()->expect(Der::SEQUENCE)->children();
         return count($trust) >= 3 ? (self::BOOT_STATES[$trust[2]->int()] ?? null) : null;
+    }
+
+    /** @return array<int, Der> the entries of an authorization list by tag, the first one of each */
+    private static function authorizations(Der $list): array
+    {
+        $entries = [];
+        foreach ($list->expect(Der::SEQUENCE)->children() as $entry) {
+            if ($entry->class === Der::CLASS_CONTEXT) {
+                $entries[$entry->tag] ??= $entry;
+            }
+        }
+        return $entries;
     }
 
     /** Exactly the Stud.App's package, signed with one of its certificates. */

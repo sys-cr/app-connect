@@ -199,6 +199,27 @@ switch ($args[0] ?? '') {
         );
         out(['ok' => true]);
         break;
+    case 'open-challenges':
+        out(['count' => (int) DBManager::get()->fetchColumn(
+            'SELECT COUNT(*) FROM `app_connect_attestation_challenges` WHERE `used_at` IS NULL'
+        )]);
+        break;
+    case 'fill-counter':
+        // The counters whose name starts with the given one stand at the given number; 0 deletes them.
+        DBManager::get()->execute(
+            (int) $args[2] === 0
+                ? 'DELETE FROM `app_connect_counters` WHERE `counter_key` LIKE CONCAT(?, "%") AND 0 = ?'
+                : 'UPDATE `app_connect_counters` SET `count` = ? WHERE `counter_key` LIKE CONCAT(?, "%")',
+            (int) $args[2] === 0 ? ['app-connect/' . $args[1], 0] : [(int) $args[2], 'app-connect/' . $args[1]]
+        );
+        out(['ok' => true]);
+        break;
+    case 'hide-settings':
+        DBManager::get()->exec(($args[1] ?? '1') === '1'
+            ? 'RENAME TABLE `app_connect_settings` TO `app_connect_settings_hidden`'
+            : 'RENAME TABLE `app_connect_settings_hidden` TO `app_connect_settings`');
+        out(['ok' => true]);
+        break;
     case 'end-tokens':
         // The refresh tokens of the person's devices are revoked, the devices stay,
         // as after a refresh at the core endpoint under a version before 1.3.

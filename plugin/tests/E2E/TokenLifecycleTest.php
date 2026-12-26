@@ -98,6 +98,22 @@ final class TokenLifecycleTest extends E2ETestCase
         self::assertSame(200, self::refresh($tokens['refresh_token'])->status, 'the refresh token stays usable at the plugin');
     }
 
+    public function testTooManyRefusedRefreshesAreAnsweredWithoutOpeningTheToken(): void
+    {
+        $tokens = self::pair('e2e_autor');
+        self::assertRefreshRefused(self::refresh('not a token'));
+        self::helper('fill-counter', 'refused-token-requests', '1000');
+        try {
+            $limited = self::refresh($tokens['refresh_token']);
+            self::assertSame(429, $limited->status, $limited->body);
+            self::assertSame('slow_down', $limited->json()['error'] ?? null);
+            self::assertSame('600', $limited->header('Retry-After'));
+        } finally {
+            self::helper('fill-counter', 'refused-token-requests', '0');
+        }
+        self::assertSame(200, self::refresh($tokens['refresh_token'])->status, 'the token itself is untouched');
+    }
+
     public function testRevokingTheRefreshTokenEndsThePairAndTheDevice(): void
     {
         $tokens = self::pair(self::AUTOR);

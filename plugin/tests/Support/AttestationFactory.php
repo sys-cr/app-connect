@@ -58,7 +58,7 @@ final class AttestationFactory
     /**
      * An Android Key Attestation chain, key certificate first.
      *
-     * @param array{rkp?: bool, securityLevel?: int, packages?: list<string>, digests?: list<string>, bootState?: int, days?: int, rsaKey?: bool} $options
+     * @param array{rkp?: bool, securityLevel?: int, packages?: list<string>, digests?: list<string>, bootState?: int, softwareBootState?: int, days?: int, rsaKey?: bool} $options
      * @return array{chain: list<string>, key: OpenSSLAsymmetricKey}
      */
     public function androidChain(string $challenge, string $package, string $digestHex, array $options = []): array
@@ -67,7 +67,7 @@ final class AttestationFactory
         $level = $options['securityLevel'] ?? 1;
         $days = $options['days'] ?? 30;
         $root = $this->roots[$rkp ? TrustAnchors::GOOGLE_CA1 : TrustAnchors::GOOGLE_RSA];
-        $keyDescription = self::keyDescription($challenge, $level, $options['packages'] ?? [$package], $options['digests'] ?? [$digestHex], $options['bootState'] ?? 0);
+        $keyDescription = self::keyDescription($challenge, $level, $options['packages'] ?? [$package], $options['digests'] ?? [$digestHex], $options['bootState'] ?? 0, $options['softwareBootState'] ?? null);
 
         $issuer = $root;
         $chain = [$root['cert']];
@@ -172,7 +172,7 @@ final class AttestationFactory
      * @param list<string> $packages
      * @param list<string> $digests hex
      */
-    private static function keyDescription(string $challenge, int $level, array $packages, array $digests, int $bootState): string
+    private static function keyDescription(string $challenge, int $level, array $packages, array $digests, int $bootState, ?int $softwareBootState = null): string
     {
         $packageItems = array_map(
             static fn (string $name): string => DerWriter::sequence(DerWriter::octets($name), DerWriter::integer(7)),
@@ -183,12 +183,13 @@ final class AttestationFactory
             $digests
         );
         $applicationId = DerWriter::sequence(DerWriter::set(...$packageItems), DerWriter::set(...$digestItems));
-        $rootOfTrust = DerWriter::sequence(
+        $rootOfTrust = static fn (int $state): string => DerWriter::explicit(704, DerWriter::sequence(
             DerWriter::octets(str_repeat("\x01", 32)),
             DerWriter::boolean(true),
-            DerWriter::enumerated($bootState),
+            DerWriter::enumerated($state),
             DerWriter::octets(str_repeat("\x02", 32))
-        );
+        ));
+        $software = $softwareBootState !== null ? [$rootOfTrust($softwareBootState)] : [];
         return DerWriter::sequence(
             DerWriter::integer(300),
             DerWriter::enumerated($level),
@@ -196,8 +197,8 @@ final class AttestationFactory
             DerWriter::enumerated($level),
             DerWriter::octets($challenge),
             DerWriter::octets(''),
-            DerWriter::sequence(DerWriter::explicit(709, DerWriter::octets($applicationId))),
-            DerWriter::sequence(DerWriter::explicit(704, $rootOfTrust))
+            DerWriter::sequence(...[...$software, DerWriter::explicit(709, DerWriter::octets($applicationId))]),
+            DerWriter::sequence($rootOfTrust($bootState))
         );
     }
 

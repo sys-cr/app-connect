@@ -37,6 +37,19 @@ final class Limits
     }
 
     /**
+     * Refused refreshes and code exchanges: 1000 per address in 10 minutes.
+     * Every refresh token presented costs a key derivation, so the limit caps
+     * what one client can make the server compute. When all connections end at
+     * once, every app behind a campus address is refused once, hence the high
+     * number. There is no overall limit: it would let one client stop the
+     * refreshes of everybody.
+     */
+    public static function refusedTokenRequests(): self
+    {
+        return new self('refused-token-requests', 1000, 600, null, null);
+    }
+
+    /**
      * Revocation requests: 300 per address in 10 minutes, 1200 per minute
      * overall. Every request counts, because opening a refresh token costs
      * a key derivation whether or not the token turns out to be valid. The
