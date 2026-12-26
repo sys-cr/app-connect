@@ -50,12 +50,13 @@ final class Limits
     }
 
     /**
-     * Attestation challenges: 30 per address in 10 minutes, 3000 per minute
+     * Attestation challenges: 300 per address in 10 minutes, 3000 per minute
      * overall. An app needs one per pairing, sign-in or added key; the
-     * limits only keep the table of challenges small.
+     * limits only keep the table of challenges small. As with pairing, a whole
+     * campus network behind NAT often shares one address.
      */
     public static function attestationChallenges(): self
     {
-        return new self('attestation-challenges', 30, 600, 3000, 60);
+        return new self('attestation-challenges', 300, 600, 3000, 60);
     }
 }

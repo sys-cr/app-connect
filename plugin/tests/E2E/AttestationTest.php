@@ -70,7 +70,7 @@ final class AttestationTest extends E2ETestCase
     {
         self::helper('config', self::MODE, 'observe');
 
-        for ($i = 0; $i < 30; $i++) {
+        for ($i = 0; $i < 300; $i++) {
             self::assertSame(201, self::challenge()->status);
         }
         $limited = self::challenge();

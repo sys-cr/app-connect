@@ -58,7 +58,7 @@ and without a body. Answer `201`, `Cache-Control: no-store`:
 
 The challenge is valid for 300 seconds and once; the plugin keeps only its
 SHA-256. Errors: `404 app-connect-disabled`, `404 app-connect-attestation-off`,
-`429 app-connect-too-many-requests` with `Retry-After` (30 per address in
+`429 app-connect-too-many-requests` with `Retry-After` (300 per address in
 10 minutes, 3000 per minute for the instance). An app fetches a new
 challenge for every attestation.
 

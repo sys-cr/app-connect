@@ -83,6 +83,8 @@ ein. Bitte aktualisieren.
 - Die Grenze für fehlgeschlagene Kopplungen je Adresse steigt von 10 auf 100 in 10 Minuten. Teilen
   sich viele Personen eine Adresse, etwa im Campus-WLAN hinter NAT, konnte eine einzelne Person das
   Koppeln für alle blockieren (#85).
+- Die Grenze für Challenges des App-Nachweises liegt bei 300 je Adresse in 10 Minuten, damit sich
+  auch hinter NAT viele Personen kurz nacheinander verbinden können.
 - Für alle Grenzen je Adresse zählt eine IPv6-Adresse mit ihrem /64-Präfix. Ein einzelner
   Anschluss hat meist ein ganzes /64 und konnte so mit jeder Adresse einen neuen Zähler beginnen
   (#119).
@@ -560,6 +562,8 @@ update.
 - The limit for failed pairings per address rises from 10 to 100 in 10 minutes. Where many people
   share one address, such as a campus network behind NAT, a single person could block pairing for
   everyone (#85).
+- The limit for challenges of the app check is 300 per address in 10 minutes, so that many people
+  behind NAT can connect shortly after one another.
 - For every limit per address an IPv6 address counts by its /64 prefix. A single connection
   usually holds a whole /64 and could start a new counter with every address (#119).
 - After saving, the configuration warns when `APP_CONNECT_STATISTICS_RETENTION_DAYS` or
