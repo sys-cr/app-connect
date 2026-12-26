@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace AppConnect\Tests\Support;
 
 use AppConnect\Attestation\AppAttestVerifier;
+use AppConnect\Attestation\AppIdentity;
 use AppConnect\Attestation\CborBytes;
 use AppConnect\Attestation\Certificate;
 use AppConnect\Attestation\KeyAttestationVerifier;
@@ -22,6 +23,9 @@ use OpenSSLAsymmetricKey;
  */
 final class AttestationFactory
 {
+    /** Invented App ID the test attestations are made for. */
+    public const IOS_APP_ID = 'ABCDE12345.org.example.app';
+
     private readonly string $directory;
     /** @var array<string, array{cert: string, key: OpenSSLAsymmetricKey}> */
     private array $roots = [];
@@ -104,6 +108,12 @@ final class AttestationFactory
             KeyAttestationVerifier::KEY_DESCRIPTION_OID . '=DER:' . bin2hex(self::keyDescription($challenge, 1, [$package], [$digestHex], 0)),
         ], 30);
         return [Certificate::fromPem($forged['cert'])->der, ...$below['chain']];
+    }
+
+    /** The Stud.App with the invented App ID in place of its own. */
+    public static function identity(): AppIdentity
+    {
+        return new AppIdentity(hash('sha256', self::IOS_APP_ID), AppIdentity::ANDROID_PACKAGE, AppIdentity::ANDROID_SIGNING_DIGESTS);
     }
 
     /**

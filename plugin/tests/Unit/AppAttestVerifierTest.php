@@ -30,13 +30,13 @@ final class AppAttestVerifierTest extends TestCase
     protected function setUp(): void
     {
         $this->factory = new AttestationFactory();
-        $this->identity = AppIdentity::studApp();
+        $this->identity = AttestationFactory::identity();
         $this->clientDataHash = hash('sha256', 'challenge', true);
     }
 
     public function testAValidAttestationGivesTheKeyToBind(): void
     {
-        $attestation = $this->factory->appAttest($this->identity->iosAppId, $this->clientDataHash);
+        $attestation = $this->factory->appAttest(AttestationFactory::IOS_APP_ID, $this->clientDataHash);
 
         $result = $this->verifier()->attest($attestation['object'], $attestation['keyId'], $this->clientDataHash, time());
 
@@ -63,7 +63,7 @@ final class AppAttestVerifierTest extends TestCase
     #[DataProvider('refusedAttestations')]
     public function testRefusesWhatIsNotTheStoreApp(array $options, string $reason): void
     {
-        $attestation = $this->factory->appAttest($this->identity->iosAppId, $this->clientDataHash, $options);
+        $attestation = $this->factory->appAttest(AttestationFactory::IOS_APP_ID, $this->clientDataHash, $options);
 
         $result = $this->verifier()->attest($attestation['object'], $attestation['keyId'], $this->clientDataHash, time());
 
@@ -75,7 +75,7 @@ final class AppAttestVerifierTest extends TestCase
     public function testTestFlightAndMissingExtensionsAreAccepted(): void
     {
         foreach ([['apple_validation_category_01' => new CborBytes(pack('V', 2))], null] as $extensions) {
-            $attestation = $this->factory->appAttest($this->identity->iosAppId, $this->clientDataHash, ['extensions' => $extensions]);
+            $attestation = $this->factory->appAttest(AttestationFactory::IOS_APP_ID, $this->clientDataHash, ['extensions' => $extensions]);
             $result = $this->verifier()->attest($attestation['object'], $attestation['keyId'], $this->clientDataHash, time());
             self::assertTrue($result->isValid(), (string) $result->reason);
         }
@@ -86,7 +86,7 @@ final class AppAttestVerifierTest extends TestCase
         $other = $this->factory->appAttest('ABCDE12345.de.studapp.ios2', $this->clientDataHash);
         self::assertSame('attestation-rp-id', $this->verifier()->attest($other['object'], $other['keyId'], $this->clientDataHash, time())->reason);
 
-        $attestation = $this->factory->appAttest($this->identity->iosAppId, $this->clientDataHash);
+        $attestation = $this->factory->appAttest(AttestationFactory::IOS_APP_ID, $this->clientDataHash);
         self::assertSame('attestation-nonce', $this->verifier()->attest($attestation['object'], $attestation['keyId'], hash('sha256', 'other', true), time())->reason);
         self::assertSame('attestation-key-id', $this->verifier()->attest($attestation['object'], $other['keyId'], $this->clientDataHash, time())->reason);
         self::assertSame('attestation-key-id', $this->verifier()->attest($attestation['object'], 'not base64!', $this->clientDataHash, time())->reason);
@@ -94,7 +94,7 @@ final class AppAttestVerifierTest extends TestCase
 
     public function testRefusesAChainOfAnotherRootAndAnExpiredOne(): void
     {
-        $attestation = $this->factory->appAttest($this->identity->iosAppId, $this->clientDataHash);
+        $attestation = $this->factory->appAttest(AttestationFactory::IOS_APP_ID, $this->clientDataHash);
         $elsewhere = new AttestationFactory();
         $verifier = new AppAttestVerifier($this->identity, $elsewhere->anchors());
 
@@ -104,7 +104,7 @@ final class AppAttestVerifierTest extends TestCase
 
     public function testRefusesMalformedObjects(): void
     {
-        $attestation = $this->factory->appAttest($this->identity->iosAppId, $this->clientDataHash);
+        $attestation = $this->factory->appAttest(AttestationFactory::IOS_APP_ID, $this->clientDataHash);
         foreach (['', 'garbage', CborWriter::encode(['fmt' => 'packed']), substr($attestation['object'], 0, -10)] as $object) {
             self::assertSame(AttestationResult::INVALID, $this->verifier()->attest($object, $attestation['keyId'], $this->clientDataHash, time())->result);
         }
@@ -112,19 +112,19 @@ final class AppAttestVerifierTest extends TestCase
 
     public function testAssertionsNeedTheKeyAndARisingCounter(): void
     {
-        $attestation = $this->factory->appAttest($this->identity->iosAppId, $this->clientDataHash);
+        $attestation = $this->factory->appAttest(AttestationFactory::IOS_APP_ID, $this->clientDataHash);
         $key = AttestationFactory::publicKeyInfo($attestation['key']);
         $hash = hash('sha256', 'message', true);
 
-        self::assertSame(5, $this->verifier()->assert(AttestationFactory::assertion($attestation['key'], $this->identity->iosAppId, 5, $hash), $hash, $key, 4));
+        self::assertSame(5, $this->verifier()->assert(AttestationFactory::assertion($attestation['key'], AttestationFactory::IOS_APP_ID, 5, $hash), $hash, $key, 4));
 
-        $this->assertRefused('assertion-counter', fn () => $this->verifier()->assert(AttestationFactory::assertion($attestation['key'], $this->identity->iosAppId, 4, $hash), $hash, $key, 4));
-        $this->assertRefused('assertion-signature', fn () => $this->verifier()->assert(AttestationFactory::assertion($attestation['key'], $this->identity->iosAppId, 5, $hash), hash('sha256', 'other', true), $key, 4));
-        $other = $this->factory->appAttest($this->identity->iosAppId, $this->clientDataHash);
-        $this->assertRefused('assertion-signature', fn () => $this->verifier()->assert(AttestationFactory::assertion($other['key'], $this->identity->iosAppId, 5, $hash), $hash, $key, 4));
+        $this->assertRefused('assertion-counter', fn () => $this->verifier()->assert(AttestationFactory::assertion($attestation['key'], AttestationFactory::IOS_APP_ID, 4, $hash), $hash, $key, 4));
+        $this->assertRefused('assertion-signature', fn () => $this->verifier()->assert(AttestationFactory::assertion($attestation['key'], AttestationFactory::IOS_APP_ID, 5, $hash), hash('sha256', 'other', true), $key, 4));
+        $other = $this->factory->appAttest(AttestationFactory::IOS_APP_ID, $this->clientDataHash);
+        $this->assertRefused('assertion-signature', fn () => $this->verifier()->assert(AttestationFactory::assertion($other['key'], AttestationFactory::IOS_APP_ID, 5, $hash), $hash, $key, 4));
         $this->assertRefused('assertion-rp-id', fn () => $this->verifier()->assert(AttestationFactory::assertion($attestation['key'], 'ABCDE12345.x', 5, $hash), $hash, $key, 4));
         $this->assertRefused('category-3', fn () => $this->verifier()->assert(
-            AttestationFactory::assertion($attestation['key'], $this->identity->iosAppId, 5, $hash, ['validationCategory' => 3]),
+            AttestationFactory::assertion($attestation['key'], AttestationFactory::IOS_APP_ID, 5, $hash, ['validationCategory' => 3]),
             $hash,
             $key,
             4

@@ -76,7 +76,7 @@ final class AttestationPolicyTest extends TestCase
 
     public function testAnAppleAttestationIsCheckedAgainstTheHashOfTheChallenge(): void
     {
-        $attestation = $this->factory->appAttest(AppIdentity::IOS_APP_ID, hash('sha256', (string) Base64Url::decode(self::CHALLENGE), true));
+        $attestation = $this->factory->appAttest(AttestationFactory::IOS_APP_ID, hash('sha256', (string) Base64Url::decode(self::CHALLENGE), true));
 
         $key = $this->policy(AttestationPolicy::ENFORCE)->attest(AttestationPolicy::POINT_CODE, [
             'attestation_format' => 'apple-appattest',
@@ -159,13 +159,13 @@ final class AttestationPolicyTest extends TestCase
 
     public function testRefreshWithAnAppleAssertionReturnsTheCounter(): void
     {
-        $attestation = $this->factory->appAttest(AppIdentity::IOS_APP_ID, hash('sha256', 'c', true));
+        $attestation = $this->factory->appAttest(AttestationFactory::IOS_APP_ID, hash('sha256', 'c', true));
         $bound = new DeviceKey(AttestationResult::FORMAT_APPLE, 'apple', AttestationFactory::publicKeyInfo($attestation['key']), $attestation['keyId'], 4, 1);
         $hash = hash('sha256', DeviceProof::message(self::CLIENT, self::TOKEN, $this->now), true);
         $proof = [
             'device_proof_format' => 'apple-appattest',
             'device_proof_time' => (string) $this->now,
-            'device_proof' => Base64Url::encode(AttestationFactory::assertion($attestation['key'], AppIdentity::IOS_APP_ID, 5, $hash)),
+            'device_proof' => Base64Url::encode(AttestationFactory::assertion($attestation['key'], AttestationFactory::IOS_APP_ID, 5, $hash)),
         ];
 
         self::assertSame(5, $this->policy(AttestationPolicy::ENFORCE)->refresh($proof, self::CLIENT, self::TOKEN, $bound)->counter);
@@ -217,7 +217,7 @@ final class AttestationPolicyTest extends TestCase
 
     private function policy(string $mode, ?RevocationList $list = null, bool $rkpOnly = false): AttestationPolicy
     {
-        $identity = AppIdentity::studApp();
+        $identity = AttestationFactory::identity();
         $anchors = $this->factory->anchors();
         return new AttestationPolicy(
             $mode,
