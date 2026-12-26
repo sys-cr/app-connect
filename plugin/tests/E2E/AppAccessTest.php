@@ -80,6 +80,31 @@ final class AppAccessTest extends E2ETestCase
         self::assertArrayNotHasKey('app_connect_code', self::redeem('AAAA-AAAA', self::deviceId())->json(), 'only for a genuine code');
     }
 
+    /** The core asks a client with a secret for no code challenge; the plugin's endpoint insists on PKCE. */
+    public function testACodeRequestedWithoutPkceGivesNoTokens(): void
+    {
+        $cookieJar = (string) tempnam(sys_get_temp_dir(), 'app-connect-e2e');
+        try {
+            self::signInOnTheWeb(self::AUTOR, $cookieJar);
+            $oauth = self::discovery()['oauth2'];
+            $withVerifier = self::authorizationCode(
+                $cookieJar,
+                (string) $oauth['clientId'],
+                (string) ($oauth['redirectUri'] ?? $oauth['redirectUris'][0]),
+                (string) $oauth['tokenEndpoint'],
+                [],
+                false
+            );
+            self::assertOAuthError('invalid_request', $withVerifier);
+            $exchange = self::$lastExchange[1];
+            unset($exchange['code_verifier']);
+            self::assertOAuthError('invalid_request', self::request('POST', (string) $oauth['tokenEndpoint'], $exchange));
+        } finally {
+            @unlink($cookieJar);
+            self::helper('end-devices', self::AUTOR);
+        }
+    }
+
     public function testTheBrowserSignInGivesTokensOnlyToAnAccountThatMayUseTheApp(): void
     {
         self::helper('config', 'APP_CONNECT_WEB_LOGIN_PRIVILEGED', 'true');

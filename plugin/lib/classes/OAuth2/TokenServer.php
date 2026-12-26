@@ -29,7 +29,8 @@ use League\OAuth2\Server\Repositories\RefreshTokenRepositoryInterface;
  * server with its keys and repositories, the authorization code grant with the
  * rule who may use the app, the refresh grant replaced by the lineage-aware
  * one and the pairing grant added; all three check the instance's app
- * attestation.
+ * attestation. Enabling a grant hands it the core's client repository, so the
+ * plugin's own ({@see AppClientRepository}) is set after that.
  */
 final class TokenServer
 {
@@ -40,6 +41,7 @@ final class TokenServer
         $refreshTokens = $container->get(RefreshTokenRepositoryInterface::class);
         $ledger = new TokenLedger();
         $devices = new DeviceService($ledger, (string) $settings->clientId());
+        $clients = new AppClientRepository((string) $settings->clientId());
 
         // Ten minutes for the code and PKCE, as the core sets up this grant.
         $authCode = new GatedAuthCodeGrant(
@@ -54,10 +56,12 @@ final class TokenServer
         $attestation = Runtime::attestationPolicy($settings);
         $authCode->withDevices($attestation, $devices, $mail);
         $server->enableGrantType($authCode, new DateInterval('PT1H'));
+        $authCode->setClientRepository($clients);
 
         $refresh = new LineageRefreshTokenGrant($refreshTokens, new TokenLineage($ledger), $devices, $attestation);
         $refresh->setRefreshTokenTTL(new DateInterval('P1M'));
         $server->enableGrantType($refresh, new DateInterval('PT1H'));
+        $refresh->setClientRepository($clients);
 
         $server->enableGrantType(
             new PairingGrant(

@@ -295,24 +295,28 @@ abstract class E2ETestCase extends TestCase
      * code exchange is kept in {@see self::$lastExchange}, to send it again.
      *
      * @param array<string, string> $extra more fields of the code exchange
+     * @param bool $withChallenge false: the code is requested without PKCE
      */
     protected static function authorizationCode(
         string $cookieJar,
         string $clientId,
         string $redirect,
         string $tokenEndpoint,
-        array $extra = []
+        array $extra = [],
+        bool $withChallenge = true
     ): Response {
         $verifier = bin2hex(random_bytes(32));
+        $challenge = [
+            'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '='),
+            'code_challenge_method' => 'S256',
+        ];
         $address = (string) self::discovery()['oauth2']['authorizationEndpoint'] . '?' . http_build_query([
             'response_type' => 'code',
             'client_id' => $clientId,
             'redirect_uri' => $redirect,
             'scope' => 'api',
             'state' => 'e2e',
-            'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '='),
-            'code_challenge_method' => 'S256',
-        ]);
+        ] + ($withChallenge ? $challenge : []));
         $page = self::request('GET', $address, null, [], $cookieJar);
         self::assertSame(200, $page->status, $page->body);
         self::assertSame(1, preg_match('/name="auth_token"\s+value="([^"]+)"/', $page->body, $token), $page->body);

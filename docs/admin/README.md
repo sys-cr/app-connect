@@ -55,8 +55,9 @@ Schlüssel anlegen lassen, siehe [Fehlerbehebung](#fehlerbehebung).
    bei jedem Update (`cli/studip plugin:migrate app-connect`).
 2. Als `root` Admin → System → Konfiguration öffnen, Sektion **Stud.App**, und
    `APP_CONNECT_ENABLED` einschalten.
-   - Das Plugin legt einen öffentlichen OAuth2-Client (PKCE, ohne Secret) für alle
-     App-Installationen an oder verwendet den bisherigen wieder.
+   - Das Plugin legt einen OAuth2-Client für alle App-Installationen an oder verwendet den
+     bisherigen wieder. Sein Secret ist zufällig und niemandem bekannt: Der Token-Endpunkt des
+     Kerns bleibt ihm so verschlossen, Tokens gibt es nur am Endpunkt des Plugins (mit PKCE).
    - Diesen Client bitte nicht in der OAuth2-Verwaltung des Kerns bearbeiten; das Plugin
      verwaltet ihn.
    - Das Plugin gibt sich außerdem für die Rolle „Nobody“ frei, weil Discovery, Token- und
@@ -709,8 +710,9 @@ create the keys first, see [Troubleshooting](#troubleshooting).
    (`cli/studip plugin:migrate app-connect`).
 2. As `root`, open Admin → System → Konfiguration and the section **Stud.App**, and set
    `APP_CONNECT_ENABLED` to on.
-   - The plugin creates one public OAuth2 client (PKCE, no secret) for all app
-     installations, or reuses the one it created before.
+   - The plugin creates one OAuth2 client for all app installations, or reuses the one it
+     created before. Its secret is random and known to nobody: this keeps the core's token
+     endpoint closed to it, and tokens come only from the plugin's endpoint (with PKCE).
    - Please do not edit this client in the core OAuth2 administration; the plugin manages
      it.
    - The plugin also allows the role "Nobody" to load it, because the discovery, the logo,

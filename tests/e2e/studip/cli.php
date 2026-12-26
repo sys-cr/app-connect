@@ -138,10 +138,26 @@ switch ($args[0] ?? '') {
         out(['code' => $code]);
         break;
     case 'lock':
+        // The plugin reacts to the changed account, as in a web request.
+        loadPlugin();
         $account = user((string) $args[1]);
         $account->locked = (int) ($args[2] ?? 1);
         $account->store();
         out(['locked' => (bool) $account->locked]);
+        break;
+    case 'client-as-before':
+        // The app client as versions up to 1.3.0 created it: without a secret.
+        $app = \Studip\OAuth2\Models\Client::find((string) Runtime::settings()->clientId());
+        $app->secret = null;
+        $app->store();
+        out(['confidential' => $app->confidential()]);
+        break;
+    case 'migrate-client':
+        loadPlugin();
+        $migration = require dirname((new ReflectionClass('AppConnect'))->getFileName()) . '/migrations/030_give_client_unknown_secret.php';
+        $migration->migrate('up');
+        $app = \Studip\OAuth2\Models\Client::find((string) Runtime::settings()->clientId());
+        out(['confidential' => $app->confidential()]);
         break;
     case 'foreign-client':
         // A second OAuth2 client of the core, as another app would register it.

@@ -23,7 +23,7 @@ Komponenten in `plugin/lib/classes/`:
 | `Settings` | Betreiber-Einstellungen (Konfigurationssektion „Stud.App“) und die eigene Einstellungstabelle, je Anfrage einmal gelesen (`CachedSettingsStore`); Prüfung von Adressen, Farben, IDs; Reaktion auf Änderungen in der Sektion (`OperatorConfigListener`) |
 | `Discovery` | die öffentliche Discovery aus einer Feld-Allowlist, `ETag`/`304`; eine Minute im Cache des Kerns (`DiscoveryCache`), verworfen bei Änderungen in der Sektion und am Logo |
 | `Logo` | das Logo der Hochschule auf dem eigenen Server: Abruf mit SSRF-Schutz (`LogoFetch`, `AddressGuard`, `CurlHttpFetcher` mit festgelegter Adresse), Prüfung an den Bytes (`LogoImage`: PNG, JPEG, WebP, 512 KB, 32 bis 2048 Pixel), Kopie in `app_connect_logo` (`DatabaseLogoStore`), letzte gute Kopie bei Fehlern und hochgeladenes Logo mit Vorrang (`LogoService`), Antwort der Route (`LogoResponse`) |
-| `OAuth2` | der eine öffentliche App-Client (`ClientProvisioner`), der Token-Endpunkt (`TokenServer`), der Kopplungs-Grant und der Refresh-Grant, der die Gerätebindung mitführt; der Widerruf nach RFC 7009 (`TokenRevocation`, `TokenInspector` prüft Access-Tokens gegen den öffentlichen Schlüssel des Kerns, `RefreshTokenCipher` entschlüsselt Refresh-Tokens mit dem Schlüssel des Kerns) |
+| `OAuth2` | der eine App-Client (`ClientProvisioner`, `AppClientRepository`), der Token-Endpunkt (`TokenServer`), der Kopplungs-Grant und der Refresh-Grant, der die Gerätebindung mitführt; der Widerruf nach RFC 7009 (`TokenRevocation`, `TokenInspector` prüft Access-Tokens gegen den öffentlichen Schlüssel des Kerns, `RefreshTokenCipher` entschlüsselt Refresh-Tokens mit dem Schlüssel des Kerns) |
 | `Pairing`, `Connect` | Kopplungscodes (nur Hash, fünf Minuten, die erste Einlösung gewinnt) und der Verbindungslink des QR-Codes |
 | `Devices` | Gerätezeilen, gebunden an eine Token-Kette (`DeviceService`); die Kette beim Erneuern sperren und weiterführen (`TokenLineage`); Entfernen und Widerruf in den Token-Tabellen des Kerns (`TokenLedger`), Aufbewahrung |
 | `WebLogin` | einmalige Tickets für die Anmeldung im Web, Prüfung von `return_to`, die Anmeldung wie im Kern-Login |
@@ -230,7 +230,14 @@ Tokens. Der App-Client bekommt Tokens nur am Endpunkt des Plugins: Nur dort prü
 Plugin den App-Nachweis und die Regeln, wer die App nutzen darf, und nur dort bindet es das
 Gerät an die Kette. Am Token-Endpunkt des Kerns lehnt es deshalb jeden Antrag des App-Clients
 ab, Code-Tausch wie Erneuerung (`CoreTokenGuard`, als Systemplugin vor dem Controller des
-Kerns geladen). Ob eine Anfrage an die JSON:API geht, entscheidet das
+Kerns geladen). Der Kern kann eine Anfrage aber auch ohne Plugins ausführen (`disable_plugins`).
+Deshalb trägt der Client dort ein Secret, das niemand kennt, und der Kern lehnt ihn selbst ab;
+am Endpunkt des Plugins gilt er als öffentlicher Client mit PKCE (`AppClientRepository`). Aus
+demselben Grund widerruft das Plugin die Tokens eines Kontos, sobald es gesperrt wird
+(`AccountChange`), statt sich auf die Prüfung jeder Anfrage zu verlassen (`AppRequestGate`). Was
+ohne Kontoänderung eintritt, ein Ablaufdatum oder ein neuer Wert von
+`APP_CONNECT_WEB_LOGIN_PRIVILEGED`, greift in einer Sitzung ohne Plugins erst, wenn das
+Access-Token nach höchstens einer Stunde abläuft. Ob eine Anfrage an die JSON:API geht, entscheidet das
 ausgeführte Skript (`Http\RequestTarget`), nicht der Text der Adresse: Webserver und Kern
 dekodieren sie, bevor sie die Route wählen. Ist eine Kette trotzdem gebrochen (gebundenes Refresh-Token
 widerrufen, Gerät noch aktiv), beendet das Entfernen zusätzlich alle gültigen Anmeldungen
@@ -278,7 +285,7 @@ Components in `plugin/lib/classes/`:
 | `Settings` | operator settings (configuration section "Stud.App") and the plugin's own settings table, read once per request (`CachedSettingsStore`); validation of addresses, colours, ids; reacting to changes in the section (`OperatorConfigListener`) |
 | `Discovery` | the public discovery payload from a field allowlist, `ETag`/`304`; a minute in the core's cache (`DiscoveryCache`), dropped on changes in the section and to the logo |
 | `Logo` | the institution logo on the instance's own server: fetch with SSRF protection (`LogoFetch`, `AddressGuard`, `CurlHttpFetcher` pinned to the checked address), checks on the bytes (`LogoImage`: PNG, JPEG, WebP, 512 KB, 32 to 2048 pixels), the copy in `app_connect_logo` (`DatabaseLogoStore`), the last good copy on failure and an uploaded logo that takes precedence (`LogoService`), the route's answer (`LogoResponse`) |
-| `OAuth2` | the one public app client (`ClientProvisioner`), the token endpoint (`TokenServer`), the pairing grant and the refresh grant that keeps the device binding; revocation per RFC 7009 (`TokenRevocation`; `TokenInspector` checks access tokens against the core's public key, `RefreshTokenCipher` decrypts refresh tokens with the core's key) |
+| `OAuth2` | the one app client (`ClientProvisioner`, `AppClientRepository`), the token endpoint (`TokenServer`), the pairing grant and the refresh grant that keeps the device binding; revocation per RFC 7009 (`TokenRevocation`; `TokenInspector` checks access tokens against the core's public key, `RefreshTokenCipher` decrypts refresh tokens with the core's key) |
 | `Pairing`, `Connect` | pairing codes (hash only, five minutes, first redemption wins) and the connect link of the QR code |
 | `Devices` | device rows bound to a token lineage (`DeviceService`); locking and moving the lineage on refresh (`TokenLineage`); removal and revocation in the core token tables (`TokenLedger`), retention |
 | `WebLogin` | one-time tickets for the web login, `return_to` checks, the sign-in like the core login |
@@ -483,7 +490,14 @@ client gets tokens only at the plugin's endpoint: only there the plugin checks t
 attestation and the rules who may use the app, and only there it binds the device to the
 lineage. At the core's token endpoint it therefore refuses every request of the app client,
 code exchange and refresh alike (`CoreTokenGuard`, loaded as a system plugin before the
-core's controller). Whether a
+core's controller). The core can also run a request without plugins, though
+(`disable_plugins`). That is why the client carries a secret nobody knows there, and the core
+refuses it by itself; at the plugin's endpoint it counts as a public client with PKCE
+(`AppClientRepository`). For the same reason the plugin revokes the tokens of an account as soon
+as it is locked (`AccountChange`) instead of relying on the check of every request
+(`AppRequestGate`). What happens without a change of the account, an expiry date or a new value
+of `APP_CONNECT_WEB_LOGIN_PRIVILEGED`, takes effect in a session without plugins only when the
+access token expires after at most one hour. Whether a
 request goes to the JSON:API is decided by the script that runs (`Http\RequestTarget`), not by
 the text of the address: the web server and the core decode it before they pick the route. If a
 chain is broken all the same (bound refresh token revoked, device still active), removal

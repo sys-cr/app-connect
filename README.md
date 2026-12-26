@@ -11,7 +11,7 @@ Funktionen erfahren sie über dieses Plugin.
 - **Logo vom eigenen Server** – das Plugin ruft das Logo der Hochschule ab, prüft es und
   liefert es unter `GET /jsonapi.php/v1/app-connect/logo` aus, weil die Apps Bilder nur vom
   Server der Instanz laden.
-- **Ein OAuth2-Client** – das Plugin legt einen öffentlichen PKCE-Client für alle
+- **Ein OAuth2-Client** – das Plugin legt einen Client mit PKCE für alle
   App-Installationen der Instanz an und verwaltet ihn.
 - **Verbinden aus dem Profil** – angemeldete Personen zeigen einen QR-Code mit
   kurzlebigem Kopplungscode; die App scannt ihn und ist verbunden. Jedes verbundene Gerät
@@ -87,7 +87,7 @@ the OAuth2 client and the available features from this plugin.
 - **Logo from the instance's own server** – the plugin fetches the institution logo, checks
   it and serves it at `GET /jsonapi.php/v1/app-connect/logo`, because the apps load
   pictures only from the instance's server.
-- **One OAuth2 client** – the plugin creates and manages one public PKCE client for all
+- **One OAuth2 client** – the plugin creates and manages one PKCE client for all
   app installations of the instance.
 - **Connect from the profile** – signed-in users show a QR code with a short-lived pairing
   code; the app scans it and is connected. Every connected device is listed and can be

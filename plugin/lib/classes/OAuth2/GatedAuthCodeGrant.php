@@ -26,6 +26,10 @@ use Throwable;
 /**
  * The core's authorization code grant, plus:
  *
+ * - PKCE is mandatory: the core asks for a code challenge only from clients
+ *   without a secret, and the app client has one there. An exchange without a
+ *   verifier is refused, and league refuses a verifier for a code that was
+ *   requested without a challenge;
  * - the rule who may use the app: the browser sign-in gives no tokens to an
  *   account that pairing and refresh refuse as well;
  * - the app attestation of the instance ({@see AttestationPolicy}), checked
@@ -67,6 +71,9 @@ final class GatedAuthCodeGrant extends AuthCodeGrant
         DateInterval $accessTokenTTL
     ) {
         $this->params = (array) $request->getParsedBody();
+        if (!is_string($this->params['code_verifier'] ?? null)) {
+            throw OAuthServerException::invalidRequest('code_verifier');
+        }
         $db = \DBManager::get();
         $db->beginTransaction();
         try {

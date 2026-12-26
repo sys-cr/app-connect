@@ -38,6 +38,14 @@ ein. Bitte aktualisieren.
   (`403 app-connect-attestation-required`) (#117).
   Der App-Client wird dabei wie im Kern an der Zahl seiner Client-ID erkannt, nicht an ihrer
   Schreibweise. Das gilt auch für die Regeln, wer die App nutzen darf.
+- Der App-Client trägt im Kern jetzt ein zufälliges Secret, das niemand kennt. Der Token-Endpunkt
+  des Kerns lehnt ihn damit auch dann ab, wenn eine Anfrage ohne das Plugin läuft: Stud.IP lässt
+  sich je Sitzung ohne Plugins aufrufen. Bisher ließen sich dort mit einem eigenen Konto der
+  App-Nachweis, die Bindung an ein Gerät und die Regeln zum App-Zugang umgehen. Bestehende
+  Verbindungen bleiben erhalten. Der Endpunkt des Plugins verlangt bei der Anmeldung im Browser
+  immer PKCE.
+- Wird ein Konto gesperrt oder verliert es die Berechtigung für die App, enden seine
+  App-Verbindungen sofort. Bisher wies erst die Prüfung der nächsten Anfrage das Token ab.
 - Sperrt root eine Person für die App, setzt das Plugin auch ihren Kalenderschlüssel zurück,
   wenn der Kalenderschlüssel eingeschaltet ist. Die Mail „Verbindung der App beendet“ nennt
   Personen mit Kalenderschlüssel die Seite, auf der sie ihn zurücksetzen (#121).
@@ -109,8 +117,9 @@ ein. Bitte aktualisieren.
 
 ### Hinweise zum Update
 
-- Drei Migrationen: `027` (verbrauchte Refresh-Tokens, Höchstdauer einer Verbindung), `028`
-  (App-Nachweis) und `029` (Schalter für das Forum). Von 1.2.x aus laufen dazu `021` bis `026` aus 1.3.0.
+- Vier Migrationen: `027` (verbrauchte Refresh-Tokens, Höchstdauer einer Verbindung), `028`
+  (App-Nachweis), `029` (Schalter für das Forum) und `030` (Secret des App-Clients). Von 1.2.x aus
+  laufen dazu `021` bis `026` aus 1.3.0.
 - Der App-Nachweis ist ab Werk aus. Erst einige Wochen `observe` und die Tabelle „App-Nachweis“
   der Statistik ansehen, dann `enforce`. Unter `enforce` verbinden nur die Apps ab Version 1.1.
 - Der App-Nachweis braucht die PHP-Erweiterung OpenSSL, die Stud.IP für OAuth2 ohnehin
@@ -507,6 +516,13 @@ update.
   sign-in without a checked key (`403 app-connect-attestation-required`) (#117).
   The app client is recognised by the number of its client id, as in the core, not by how it is
   written. This also holds for the rules who may use the app.
+- In the core the app client now carries a random secret nobody knows. With it the core's token
+  endpoint refuses the client also when a request runs without the plugin: Stud.IP can be used
+  without plugins per session. Before, someone with an account of their own could get past the app
+  check, the binding to a device and the rules who may use the app there. Existing connections
+  stay. The plugin's endpoint always requires PKCE for the browser sign-in.
+- When an account is locked or loses its permission to use the app, its app connections end at
+  once. Before, only the check of the next request turned the token away.
 - When root blocks a person for the app, the plugin also resets their calendar key, if the
   calendar key is switched on. The mail "App connection ended" names the page to reset it to
   people who have a calendar key (#121).
@@ -575,8 +591,9 @@ update.
 
 #### Upgrade notes
 
-- Three migrations: `027` (used-up refresh tokens, maximum age of a connection), `028` (app
-  check) and `029` (switch for the forum). From 1.2.x, `021` to `026` of 1.3.0 run as well.
+- Four migrations: `027` (used-up refresh tokens, maximum age of a connection), `028` (app
+  check), `029` (switch for the forum) and `030` (secret of the app client). From 1.2.x, `021` to
+  `026` of 1.3.0 run as well.
 - The app check is off by default. Run `observe` for some weeks and look at the table "App check"
   in the statistics first, then `enforce`. Under `enforce` only the apps from version 1.1 on
   connect.
