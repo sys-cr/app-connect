@@ -36,10 +36,38 @@ final class ConnectionEndTest extends E2ETestCase
         }
     }
 
-    public function testAUsedUpRefreshTokenRepeatedAtOnceCountsAsARetry(): void
+    public function testAfterALostAnswerTheAppRefreshesAgain(): void
+    {
+        $tokens = self::pair(self::PERSON);
+        $lost = self::refresh($tokens['refresh_token'])->json();
+        self::helper('age-replaced', '7200');
+
+        $again = self::refresh($tokens['refresh_token']);
+
+        self::assertSame(200, $again->status, $again->body);
+        self::assertNull(self::device(self::PERSON, $tokens['device_id'])['revoked_at']);
+        self::assertSame(401, self::me((string) $lost['access_token'])->status, 'the pair nobody got is revoked');
+        self::assertSame(200, self::me((string) $again->json()['access_token'])->status);
+        self::assertSame(200, self::refresh((string) $again->json()['refresh_token'])->status, 'the connection goes on');
+    }
+
+    public function testAfterTwoLostAnswersTheAppStillRefreshes(): void
+    {
+        $tokens = self::pair(self::PERSON);
+        self::refresh($tokens['refresh_token']);
+        self::refresh($tokens['refresh_token']);
+
+        $third = self::refresh($tokens['refresh_token']);
+
+        self::assertSame(200, $third->status, $third->body);
+        self::assertSame(200, self::me((string) $third->json()['access_token'])->status);
+    }
+
+    public function testAUsedUpRefreshTokenRepeatedAtOnceDoesNotEndTheConnection(): void
     {
         $tokens = self::pair(self::PERSON);
         $next = self::refresh($tokens['refresh_token'])->json();
+        self::assertSame(200, self::me((string) $next['access_token'])->status);
 
         self::assertRefreshRefused(self::refresh($tokens['refresh_token']));
 
@@ -47,10 +75,23 @@ final class ConnectionEndTest extends E2ETestCase
         self::assertSame(200, self::refresh((string) $next['refresh_token'])->status, 'the connection goes on');
     }
 
+    public function testARefreshWithTheNewTokenAlsoShowsThatTheAppHasIt(): void
+    {
+        $tokens = self::pair(self::PERSON);
+        $next = self::refresh($tokens['refresh_token'])->json();
+        self::assertSame(200, self::refresh((string) $next['refresh_token'])->status);
+        self::helper('age-replaced', '120');
+
+        self::assertRefreshRefused(self::refresh($tokens['refresh_token']));
+
+        self::assertNotNull(self::device(self::PERSON, $tokens['device_id'])['revoked_at']);
+    }
+
     public function testAUsedUpRefreshTokenThatComesBackLaterEndsTheConnection(): void
     {
         $tokens = self::pair(self::PERSON);
         $next = self::refresh($tokens['refresh_token'])->json();
+        self::assertSame(200, self::me((string) $next['access_token'])->status);
         self::helper('age-replaced', '120');
         $mails = count(self::helper('mails', self::PERSON . '@example.org'));
 

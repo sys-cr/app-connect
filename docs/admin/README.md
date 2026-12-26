@@ -217,8 +217,10 @@ Außerdem enden App-Verbindungen,
   Entfernen der Geräte auf „Stud.App Verbindung“ oder die Sperre für die App;
 - wenn ein schon verbrauchtes Refresh-Token erneut vorgelegt wird. Das deutet auf eine Kopie
   hin (RFC 9700). Das Gerät gilt als entfernt, und die Person bekommt die Mail „Verbindung
-  der App beendet“. Innerhalb einer Minute nach der Erneuerung gilt eine Wiederholung als
-  Versuch der App nach einer verlorenen Antwort und beendet nichts;
+  der App beendet“. Ging die Antwort auf die Erneuerung verloren, etwa im Funkloch, hat noch
+  niemand die neuen Tokens benutzt. Dann erneuert die App mit dem alten Token noch einmal, und
+  die Verbindung bleibt. Innerhalb einer Minute nach der Erneuerung beendet eine Wiederholung
+  in keinem Fall die Verbindung;
 - nach der Höchstdauer `APP_CONNECT_MAX_CONNECTION_DAYS`, gerechnet ab dem Verbinden. Ab Werk
   gibt es keine.
 
@@ -529,7 +531,7 @@ des Ereignisprotokolls.
 | Einstellungen | `config` (Sektion „Stud.App“), `app_connect_settings` | eure Einstellungen, Client-ID, gespeicherte Adresse, zufälliger Schlüssel für die Zähler der Grenzen |
 | Fehlversuche beim Koppeln | `app_connect_counters` | Zähler je Adresse, 10 Minuten |
 | Widerrufe von Tokens | `app_connect_counters` | Zähler je Adresse, 10 Minuten |
-| Verbrauchte Refresh-Tokens | `app_connect_replaced_tokens` | ID des Tokens (nicht das Token), Gerätezeile, Zeitpunkt; ein Monat |
+| Verbrauchte Refresh-Tokens | `app_connect_replaced_tokens` | ID des Tokens (nicht das Token), Gerätezeile, Zeitpunkt, ob die neuen Tokens benutzt wurden; ein Monat |
 | Statistik der App-Aufrufe | `app_connect_usage` | Tag, Methode, Route, Status, Grund, Plattform, Anzahl; keine Person, kein Gerät, kein Token |
 | Fehler-Log | `app_connect_errors` | Zeitpunkt, Methode, Route, Status, Grund, Ursache, Plattform, Versionen von App, Stud.IP und Plugin, Referenz; keine Person, kein Gerät, kein Token, keine IP-Adresse |
 | Gesperrte Personen | `app_connect_blocked_users` | Person, wer gesperrt hat, Zeitpunkt; bis root die Sperre aufhebt oder das Konto gelöscht wird |
@@ -868,8 +870,9 @@ App connections also end
   "Stud.App connection" or blocking the person for the app helps;
 - when a refresh token that was already used up is presented again. That points to a copy
   (RFC 9700). The device counts as removed, and the person gets the mail "App connection
-  ended". Within a minute of the refresh a repeat counts as the app retrying after a lost
-  answer and ends nothing;
+  ended". When the answer to the refresh got lost, for example without reception, nobody has
+  used the new tokens yet. The app then refreshes with the old token once more, and the
+  connection stays. Within a minute of the refresh a repeat never ends the connection;
 - after the maximum age `APP_CONNECT_MAX_CONNECTION_DAYS`, counted from connecting. By default
   there is none.
 
@@ -1170,7 +1173,7 @@ after 90 days; the other entries of the plugin follow your event log settings.
 | settings | `config` (section "Stud.App"), `app_connect_settings` | your settings, client id, recorded address, random key for the limit counters |
 | failed pairing attempts | `app_connect_counters` | counter per address, 10 minutes |
 | token revocations | `app_connect_counters` | counter per address, 10 minutes |
-| used-up refresh tokens | `app_connect_replaced_tokens` | id of the token (not the token), device row, time; one month |
+| used-up refresh tokens | `app_connect_replaced_tokens` | id of the token (not the token), device row, time, whether the new tokens were used; one month |
 | statistics of the app's requests | `app_connect_usage` | day, method, route, status, reason, platform, count; no person, no device, no token |
 | error log | `app_connect_errors` | time, method, route, status, reason, cause, platform, versions of the app, Stud.IP and the plugin, reference; no person, no device, no token, no IP address |
 | blocked people | `app_connect_blocked_users` | person, who blocked, time; until root lifts the block or the account is deleted |

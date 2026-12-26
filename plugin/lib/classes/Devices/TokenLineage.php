@@ -38,20 +38,44 @@ final class TokenLineage
     }
 
     /**
-     * Moves the binding of the locked device row $rowId to the new pair.
+     * The current pair of the device that used up $refreshTokenId, when
+     * nobody has used that pair yet: the app never got it and refreshes with
+     * the old token again. Null when the pair was used or the device is gone.
+     * Locks the device row first, like every other step.
+     *
+     * @return array{access_token_id: string, refresh_token_id: string}|null
+     */
+    public function unclaimedPair(string $refreshTokenId): ?array
+    {
+        $replaced = new ReplacedTokens();
+        $row = $replaced->find($refreshTokenId);
+        if ($row === null || $row['successor_used']) {
+            return null;
+        }
+        $pair = $this->ledger->lockPairOfDevice($row['device_row_id']);
+        return $pair !== null && $replaced->lockIsUnclaimed($refreshTokenId) ? $pair : null;
+    }
+
+    /**
+     * Moves the binding of the locked device row $rowId from the refresh
+     * token $replacedTokenId to the new pair. $claimed: whether presenting
+     * that token showed that the app has it; not so when the app came with an
+     * older one after a lost answer.
      *
      * @throws LineageEnded when the row is no longer active, so the new pair
      *                      must not be handed out
      */
-    public function rebind(int $rowId, string $accessTokenId, ?string $refreshTokenId): void
+    public function rebind(int $rowId, string $replacedTokenId, bool $claimed, string $accessTokenId, ?string $refreshTokenId): void
     {
         $row = DeviceRecord::findOneBySQL('`id` = ? AND `revoked_at` IS NULL', [$rowId]);
         if ($row === null) {
             throw new LineageEnded();
         }
-        if ($row->refresh_token_id !== null && (string) $row->refresh_token_id !== '') {
-            (new ReplacedTokens())->record((string) $row->refresh_token_id, $rowId, time());
+        $replaced = new ReplacedTokens();
+        if ($claimed) {
+            $replaced->claim($rowId);
         }
+        $replaced->record($replacedTokenId, $rowId, time());
         $row->access_token_id = $accessTokenId;
         $row->refresh_token_id = $refreshTokenId;
         $row->bound_at = time();

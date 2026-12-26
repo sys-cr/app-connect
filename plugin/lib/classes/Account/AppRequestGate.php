@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace AppConnect\Account;
 
 use AppConnect\AfterResponse;
+use AppConnect\Devices\ReplacedTokens;
 use AppConnect\Devices\TokenLedger;
 use AppConnect\Http\RequestTarget;
 use AppConnect\OAuth2\AccessTokenClaims;
@@ -39,7 +40,9 @@ use Slim\Routing\RouteContext;
  *   it signs out;
  * - when these checks cannot be made, the request is refused with 503, so
  *   the app keeps its tokens and tries again later;
- * - otherwise the request is counted after the response, anonymously, with
+ * - a request let through shows that the app has its current tokens, so an
+ *   older refresh token may no longer be repeated ({@see ReplacedTokens});
+ * - the request is then counted after the response, anonymously, with
  *   the route pattern the JSON:API matched, the status it answered and the
  *   platform of the device ({@see UsageStore}).
  *
@@ -82,6 +85,7 @@ final class AppRequestGate
             if ($refusal !== null) {
                 self::refuseAndExit($claims, ...$refusal);
             }
+            self::claim($claims);
         }
         self::count($claims);
     }
@@ -131,6 +135,16 @@ final class AppRequestGate
     public static function roleAllowed(?\User $user): bool
     {
         return $user === null || PrivilegedAccess::allows($user);
+    }
+
+    /** A failure leaves the repeat open a little longer and never disturbs the request. */
+    private static function claim(AccessTokenClaims $claims): void
+    {
+        try {
+            (new ReplacedTokens())->claimByAccessToken($claims->tokenId);
+        } catch (\Throwable $exception) {
+            error_log('app-connect: use of the current tokens not noted (' . get_class($exception) . ')');
+        }
     }
 
     /** The claims of the request's access token, if it is one of the app client. */

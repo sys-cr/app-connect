@@ -48,6 +48,38 @@ final class TokenLedger
         return $id === false || $id === null ? null : (int) $id;
     }
 
+    /**
+     * Locks the active device row $rowId and returns the pair bound to it;
+     * null when the device is gone or its pair has no refresh token.
+     *
+     * @return array{access_token_id: string, refresh_token_id: string}|null
+     */
+    public function lockPairOfDevice(int $rowId): ?array
+    {
+        $row = \DBManager::get()->fetchOne(
+            'SELECT `access_token_id`, `refresh_token_id` FROM `app_connect_devices`
+              WHERE `id` = ? AND `revoked_at` IS NULL FOR UPDATE',
+            [$rowId]
+        );
+        if (!is_array($row) || (string) ($row['refresh_token_id'] ?? '') === '') {
+            return null;
+        }
+        return ['access_token_id' => (string) $row['access_token_id'], 'refresh_token_id' => (string) $row['refresh_token_id']];
+    }
+
+    /**
+     * Locks the row of an access token, so two requests with the same token
+     * run one after the other; false when there is none.
+     */
+    public function lockAccessToken(string $accessTokenId): bool
+    {
+        $id = \DBManager::get()->fetchColumn(
+            'SELECT `id` FROM `oauth2_access_tokens` WHERE `id` = ? FOR UPDATE',
+            [$accessTokenId]
+        );
+        return $id !== false && $id !== null;
+    }
+
     /** Locks the device row $rowId of $userId; false when it is not active or not theirs. */
     public function lockDeviceRow(int $rowId, string $userId): bool
     {

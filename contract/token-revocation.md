@@ -84,6 +84,21 @@ HMAC in the table `app_connect_counters`, never in plain form. The address is `R
 behind a reverse proxy the operator must make it the client's address (see
 the operator manual).
 
+## Refreshing again after a lost answer
+
+A refresh revokes the pair it replaces. When its answer never reaches the
+app, the app still holds the old refresh token and sends it again to the
+token endpoint, with a new `device_proof` if the device has a key. As long as
+nobody has used the pair issued for that token, the plugin revokes the unused
+pair and answers with a new one. This has no time limit other than the
+expiry of the old refresh token.
+
+The pair counts as used with the first request to the JSON:API that carries
+its access token, or with a refresh that carries its refresh token. From then
+on the old refresh token is refused; more than 60 seconds after the refresh
+its return points to a copy (RFC 9700, section 4.14.2) and ends the
+connection.
+
 ## Test vectors
 
 `test-vectors/token-revocation.json` lists requests and the answers the

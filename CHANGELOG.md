@@ -57,8 +57,9 @@ ein. Bitte aktualisieren.
 - App-Verbindungen enden jetzt auch, wenn die Person in Stud.IP ein neues Passwort setzt, wenn
   ein schon verbrauchtes Refresh-Token erneut vorgelegt wird (die Person bekommt dann die Mail
   „Verbindung der App beendet“) und nach einer einstellbaren Höchstdauer
-  (`APP_CONNECT_MAX_CONNECTION_DAYS`, ab Werk keine). Eine Wiederholung innerhalb einer Minute
-  gilt als Versuch der App nach einer verlorenen Antwort (#88).
+  (`APP_CONNECT_MAX_CONNECTION_DAYS`, ab Werk keine) (#88). Ging die Antwort auf eine Erneuerung
+  verloren, darf die App mit dem alten Refresh-Token noch einmal erneuern, solange niemand die
+  neuen Tokens benutzt hat. Bisher war sie danach abgemeldet.
 - App-Nachweis: Instanzen können verlangen, dass sich die App bei Kopplung, Anmeldung im Browser
   und jeder Token-Erneuerung als echte Stud.App ausweist (App Attest unter iOS, Key Attestation
   unter Android). Das Plugin prüft selbst, ohne Apple oder Google anzurufen; der Cronjob lädt
@@ -126,8 +127,9 @@ ein. Bitte aktualisieren.
 
 ### Hinweise zum Update
 
-- Vier Migrationen: `027` (verbrauchte Refresh-Tokens, Höchstdauer einer Verbindung), `028`
-  (App-Nachweis), `029` (Schalter für das Forum) und `030` (Secret des App-Clients). Von 1.2.x aus
+- Fünf Migrationen: `027` (verbrauchte Refresh-Tokens, Höchstdauer einer Verbindung), `028`
+  (App-Nachweis), `029` (Schalter für das Forum), `030` (Secret des App-Clients) und `031`
+  (Erneuerung nach einer verlorenen Antwort). Von 1.2.x aus
   laufen dazu `021` bis `026` aus 1.3.0.
 - Der App-Nachweis ist ab Werk aus. Erst einige Wochen `observe` und die Tabelle „App-Nachweis“
   der Statistik ansehen, dann `enforce`. Unter `enforce` verbinden nur die Apps ab Version 1.1.
@@ -543,8 +545,9 @@ update.
 - App connections now also end when the person sets a new password in Stud.IP, when a refresh
   token that was already used up is presented again (the person then gets the mail "App
   connection ended"), and after a configurable maximum age (`APP_CONNECT_MAX_CONNECTION_DAYS`,
-  none by default). A repeat within a minute counts as the app retrying after a lost answer
-  (#88).
+  none by default) (#88). When the answer to a refresh got lost, the app may refresh with the
+  old refresh token once more, as long as nobody has used the new tokens. Before, it was signed
+  out.
 - App check: instances can require the app to prove at pairing, at the browser sign-in and at
   every token refresh that it is the genuine Stud.App (App Attest on iOS, Key Attestation on
   Android). The plugin verifies this itself, without calling Apple or Google; the cron job only
@@ -608,8 +611,9 @@ update.
 
 #### Upgrade notes
 
-- Four migrations: `027` (used-up refresh tokens, maximum age of a connection), `028` (app
-  check), `029` (switch for the forum) and `030` (secret of the app client). From 1.2.x, `021` to
+- Five migrations: `027` (used-up refresh tokens, maximum age of a connection), `028` (app
+  check), `029` (switch for the forum), `030` (secret of the app client) and `031` (refresh after
+  a lost answer). From 1.2.x, `021` to
   `026` of 1.3.0 run as well.
 - The app check is off by default. Run `observe` for some weeks and look at the table "App check"
   in the statistics first, then `enforce`. Under `enforce` only the apps from version 1.1 on

@@ -101,8 +101,9 @@ Extra form fields with `grant_type=refresh_token`, once the device has a key:
 | `device_proof_time` | Unix seconds |
 | `device_proof` | see Encodings |
 
-The time may be off by 300 seconds at most. The refresh token is single-use
-anyway; App Attest counters must rise as well.
+The time may be off by 300 seconds at most. App Attest counters must rise.
+The refresh token is single-use, apart from a repeat after a lost answer
+(`token-revocation.md`); the app signs such a repeat anew.
 
 A device without a key (connected before, or under `off`) may add one under
 `observe`: instead of `device_proof*` the refresh carries the fields of an
