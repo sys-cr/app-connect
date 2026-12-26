@@ -118,6 +118,11 @@ ein. Bitte aktualisieren.
   Attest unter iOS und Key Attestation unter Android, mit eigenen kleinen Lesern für CBOR und DER
   und den Wurzelzertifikaten von Apple und Google im Plugin. Vertrag `contract/attestation.md`
   mit Testvektoren aus Apples Beispiel und echten Geräteketten. Wirksam wird er mit #100.
+- Die App-ID der iOS-App steht im Code nur noch als Hash, so wie ihn auch der App-Nachweis von
+  Apple enthält (#143).
+- Die Tabelle der verbrauchten Refresh-Tokens führt die Gerätezeile im selben Spaltentyp wie die
+  Gerätetabelle (#134).
+- Der Lizenztext liegt zusätzlich als `LICENSE` im Hauptordner, wo GitHub ihn sucht (#141).
 
 ### Hinweise zum Update
 
@@ -596,6 +601,10 @@ update.
   Attest on iOS and Key Attestation on Android, with small own readers for CBOR and DER and
   Apple's and Google's root certificates in the plugin. Contract `contract/attestation.md` with
   test vectors from Apple's sample and real device chains. They take effect with #100.
+- The App ID of the iOS app is in the code only as its hash, as Apple's proof contains it (#143).
+- The table of used-up refresh tokens keeps the device row in the same column type as the device
+  table (#134).
+- The license text is also in the root folder as `LICENSE`, where GitHub looks for it (#141).
 
 #### Upgrade notes
 
