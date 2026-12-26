@@ -46,6 +46,7 @@ final class DiscoveryBuilderTest extends TestCase
             self::assertSame(['version' => 1], $payload['features'][$id]);
         }
         self::assertFalse($payload['features']['blubber']);
+        self::assertFalse($payload['features']['forum'], 'off until the operator switches it on');
         self::assertSame(
             ['version' => 1, 'route' => 'app-connect/course-dates/places'],
             $payload['features']['eventPlaces']
@@ -100,7 +101,7 @@ final class DiscoveryBuilderTest extends TestCase
         $payload = $this->build([
             Settings::INSTANCE => ['name' => '  Uni Beispiel ', 'shortName' => 'UB'],
             Settings::PAIRING_ENABLED => true,
-            Settings::FEATURES => ['blubber' => true, 'courseCatalogue' => true, 'mensa' => true],
+            Settings::FEATURES => ['blubber' => true, 'courseCatalogue' => true, 'mensa' => true, 'forum' => true],
             Settings::BRANDING => ['accentColor' => '#28497C', 'gradient' => ['#28497C', '#6B8FC7'], 'logoUrl' => 'https://studip.example.org/logo.svg'],
             Settings::LINKS => [
                 'external' => [['type' => 'library', 'label' => 'Bibliothek', 'url' => 'https://lib.example.org']],
@@ -116,6 +117,7 @@ final class DiscoveryBuilderTest extends TestCase
         self::assertSame(['version' => 1], $payload['pairing']);
         self::assertSame(['version' => 1], $payload['features']['blubber']);
         self::assertSame(['version' => 1], $payload['features']['mensa']);
+        self::assertSame(['version' => 1], $payload['features']['forum']);
         self::assertSame(
             [
                 ['type' => 'library', 'label' => 'Bibliothek', 'url' => 'https://lib.example.org'],

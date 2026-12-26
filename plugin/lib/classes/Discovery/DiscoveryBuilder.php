@@ -26,7 +26,7 @@ final class DiscoveryBuilder
     public const BASE_FEATURES = ['courses', 'announcements', 'schedule', 'files', 'messages'];
 
     /** Core features the operator may switch on. */
-    public const OPTIONAL_FEATURES = ['courseCatalogue', 'blubber', 'mensa'];
+    public const OPTIONAL_FEATURES = ['courseCatalogue', 'blubber', 'mensa', 'forum'];
 
     /**
      * Core features that need an active core module; on by default, the
