@@ -62,6 +62,10 @@ ein. Bitte aktualisieren.
   Zertifikate werden abgelehnt statt mit einem Serverfehler beantwortet (#115). Eigene Builds,
   Fork-Builds und Custom-ROMs werden nicht eigens unterstützt (#100).
 
+- Schalter `APP_CONNECT_FEATURE_FORUM` für die Foren der Veranstaltungen in der App, ab Werk aus.
+  Solange er aus ist, zeigen die Apps nichts vom Forum an. Die Discovery meldet ihn als Funktion
+  `forum`.
+
 ### Geändert
 
 - Die Grenze für fehlgeschlagene Kopplungen je Adresse steigt von 10 auf 100 in 10 Minuten. Teilen
@@ -103,8 +107,8 @@ ein. Bitte aktualisieren.
 
 ### Hinweise zum Update
 
-- Zwei Migrationen: `027` (verbrauchte Refresh-Tokens, Höchstdauer einer Verbindung) und `028`
-  (App-Nachweis). Von 1.2.x aus laufen dazu `021` bis `026` aus 1.3.0.
+- Drei Migrationen: `027` (verbrauchte Refresh-Tokens, Höchstdauer einer Verbindung), `028`
+  (App-Nachweis) und `029` (Schalter für das Forum). Von 1.2.x aus laufen dazu `021` bis `026` aus 1.3.0.
 - Der App-Nachweis ist ab Werk aus. Erst einige Wochen `observe` und die Tabelle „App-Nachweis“
   der Statistik ansehen, dann `enforce`. Unter `enforce` verbinden nur die Apps ab Version 1.1.
 - Der App-Nachweis braucht die PHP-Erweiterung OpenSSL, die Stud.IP für OAuth2 ohnehin
@@ -524,6 +528,9 @@ update.
   EC key (#131); malformed certificates are refused instead of answered with a server error
   (#115). Own builds, fork builds and custom ROMs are not specifically supported (#100).
 
+- Switch `APP_CONNECT_FEATURE_FORUM` for the courses' forums in the app, off by default. While it
+  is off, the apps show nothing of the forum. The discovery announces it as the feature `forum`.
+
 #### Changed
 
 - The limit for failed pairings per address rises from 10 to 100 in 10 minutes. Where many people
@@ -564,8 +571,8 @@ update.
 
 #### Upgrade notes
 
-- Two migrations: `027` (used-up refresh tokens, maximum age of a connection) and `028` (app
-  check). From 1.2.x, `021` to `026` of 1.3.0 run as well.
+- Three migrations: `027` (used-up refresh tokens, maximum age of a connection), `028` (app
+  check) and `029` (switch for the forum). From 1.2.x, `021` to `026` of 1.3.0 run as well.
 - The app check is off by default. Run `observe` for some weeks and look at the table "App check"
   in the statistics first, then `enforce`. Under `enforce` only the apps from version 1.1 on
   connect.
