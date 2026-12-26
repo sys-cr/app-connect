@@ -46,6 +46,8 @@ ein. Bitte aktualisieren.
   immer PKCE.
 - Wird ein Konto gesperrt oder verliert es die Berechtigung für die App, enden seine
   App-Verbindungen sofort. Bisher wies erst die Prüfung der nächsten Anfrage das Token ab.
+- Ohne die PHP-Erweiterung sodium nimmt der Kern Access-Tokens in weiteren Schreibweisen an. Die
+  Prüfung des App-Zugangs erkennt jetzt auch diese.
 - Sperrt root eine Person für die App, setzt das Plugin auch ihren Kalenderschlüssel zurück,
   wenn der Kalenderschlüssel eingeschaltet ist. Die Mail „Verbindung der App beendet“ nennt
   Personen mit Kalenderschlüssel die Seite, auf der sie ihn zurücksetzen (#121).
@@ -523,6 +525,8 @@ update.
   stay. The plugin's endpoint always requires PKCE for the browser sign-in.
 - When an account is locked or loses its permission to use the app, its app connections end at
   once. Before, only the check of the next request turned the token away.
+- Without the PHP extension sodium the core accepts access tokens in further spellings. The check
+  of app access now recognises these as well.
 - When root blocks a person for the app, the plugin also resets their calendar key, if the
   calendar key is switched on. The mail "App connection ended" names the page to reset it to
   people who have a calendar key (#121).
