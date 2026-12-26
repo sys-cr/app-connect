@@ -199,6 +199,21 @@ switch ($args[0] ?? '') {
         );
         out(['ok' => true]);
         break;
+    case 'without-hooks':
+        // A change by root in a session without plugins: the core's row alone.
+        [$sql, $values] = match ((string) $args[1]) {
+            'lock' => ['UPDATE `auth_user_md5` SET `locked` = 1 WHERE `user_id` = ?', [user((string) $args[2])->id]],
+            'switch' => [
+                'UPDATE `config_values` SET `value` = ? WHERE `field` = ? AND `range_id` = "studip"',
+                [(string) $args[2], OperatorConfig::ENABLED],
+            ],
+        };
+        out(['rows' => DBManager::get()->execute($sql, $values)]);
+        break;
+    case 'cleanup':
+        require_once dirname((new ReflectionClass(Runtime::class))->getFileName(), 3) . '/cronjobs/AppConnectCleanupJob.php';
+        out(['result' => (new AppConnectCleanupJob())->execute(null)]);
+        break;
     case 'open-challenges':
         out(['count' => (int) DBManager::get()->fetchColumn(
             'SELECT COUNT(*) FROM `app_connect_attestation_challenges` WHERE `used_at` IS NULL'

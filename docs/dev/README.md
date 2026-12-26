@@ -239,7 +239,9 @@ demselben Grund widerruft das Plugin die Tokens eines Kontos, sobald es gesperrt
 (`AccountChange`), statt sich auf die Prüfung jeder Anfrage zu verlassen (`AppRequestGate`). Was
 ohne Kontoänderung eintritt, ein Ablaufdatum oder ein neuer Wert von
 `APP_CONNECT_WEB_LOGIN_PRIVILEGED`, greift in einer Sitzung ohne Plugins erst, wenn das
-Access-Token nach höchstens einer Stunde abläuft. Ob eine Anfrage an die JSON:API geht, entscheidet das
+Access-Token nach höchstens einer Stunde abläuft. Ändert root in einer Sitzung ohne Plugins etwas,
+das sonst ein Hook des Plugins behandelt (App-Verbindung oder Plugin ausschalten, Konto sperren
+oder löschen), holt der Aufräum-Cronjob das nach (`CatchUp`). Ob eine Anfrage an die JSON:API geht, entscheidet das
 ausgeführte Skript (`Http\RequestTarget`), nicht der Text der Adresse: Webserver und Kern
 dekodieren sie, bevor sie die Route wählen. Ist eine Kette trotzdem gebrochen (gebundenes Refresh-Token
 widerrufen, Gerät noch aktiv), beendet das Entfernen zusätzlich alle gültigen Anmeldungen
@@ -500,7 +502,9 @@ refuses it by itself; at the plugin's endpoint it counts as a public client with
 as it is locked (`AccountChange`) instead of relying on the check of every request
 (`AppRequestGate`). What happens without a change of the account, an expiry date or a new value
 of `APP_CONNECT_WEB_LOGIN_PRIVILEGED`, takes effect in a session without plugins only when the
-access token expires after at most one hour. Whether a
+access token expires after at most one hour. When root changes something in a session without
+plugins that a hook of the plugin would handle (switching off the app connection or the plugin,
+locking or deleting an account), the cleanup cronjob catches up on it (`CatchUp`). Whether a
 request goes to the JSON:API is decided by the script that runs (`Http\RequestTarget`), not by
 the text of the address: the web server and the core decode it before they pick the route. If a
 chain is broken all the same (bound refresh token revoked, device still active), removal

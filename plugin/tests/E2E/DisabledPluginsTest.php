@@ -100,6 +100,34 @@ final class DisabledPluginsTest extends E2ETestCase
         self::assertSame(200, self::refresh($tokens['refresh_token'])->status);
     }
 
+    public function testTheCleanupEndsTheConnectionsOfAnAccountLockedWithoutThePlugin(): void
+    {
+        $tokens = self::pair(self::PERSON);
+        self::helper('without-hooks', 'lock', self::PERSON);
+
+        self::assertStringStartsWith('1 changes', (string) self::helper('cleanup')['result']);
+
+        self::assertNotNull(self::device(self::PERSON, $tokens['device_id'])['revoked_at']);
+        self::assertStringStartsWith('0 changes', (string) self::helper('cleanup')['result']);
+    }
+
+    public function testSwitchingOffWithoutThePluginStillEndsEveryConnection(): void
+    {
+        $tokens = self::pair(self::PERSON);
+        self::helper('without-hooks', 'switch', '0');
+        try {
+            $refused = self::me($tokens['access_token']);
+            self::assertSame(401, $refused->status, $refused->body);
+            self::assertStringContainsString('app-connect-disabled', $refused->body);
+            self::helper('cleanup');
+        } finally {
+            self::helper('config', 'APP_CONNECT_ENABLED', 'true');
+        }
+        self::assertNotNull(self::device(self::PERSON, $tokens['device_id'])['revoked_at']);
+        self::assertSame(401, self::me($tokens['access_token'])->status, 'switching on brings no old token back');
+        self::assertRefreshRefused(self::refresh($tokens['refresh_token']));
+    }
+
     private function refreshAtTheCore(string $refreshToken): Response
     {
         return self::request('POST', self::url(self::CORE_TOKEN_ENDPOINT), [

@@ -103,6 +103,7 @@ final class GatedAuthCodeGrant extends AuthCodeGrant
         $userIdentifier,
         array $scopes = []
     ) {
+        $this->claimCode();
         $user = \User::find((string) $userIdentifier);
         if (!AccountRefusal::mayHoldTokens($user)) {
             throw AccountRefusal::explain(OAuthServerException::invalidGrant(), $user);
@@ -118,6 +119,22 @@ final class GatedAuthCodeGrant extends AuthCodeGrant
         $this->accessTokenId = (string) $token->getIdentifier();
         $this->accessTokenExpiry = $token->getExpiryDateTime()->getTimestamp();
         return $token;
+    }
+
+    /**
+     * Locks the code and checks again that it is unused, so of two exchanges
+     * at once only one gets tokens; the grant marks it as used at the end.
+     */
+    private function claimCode(): void
+    {
+        $code = json_decode($this->decrypt((string) ($this->params['code'] ?? '')), true);
+        $revoked = \DBManager::get()->fetchColumn(
+            'SELECT `revoked` FROM `oauth2_auth_codes` WHERE `id` = ? FOR UPDATE',
+            [(string) ($code['auth_code_id'] ?? '')]
+        );
+        if ($revoked === false || $revoked === null || (int) $revoked === 1) {
+            throw OAuthServerException::invalidGrant();
+        }
     }
 
     protected function issueRefreshToken(AccessTokenEntityInterface $accessToken)

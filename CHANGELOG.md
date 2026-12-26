@@ -55,6 +55,11 @@ ein. Bitte aktualisieren.
   Tokens zu öffnen. Jedes Öffnen kostet Rechenzeit.
 - Lassen sich die Einstellungen des Plugins nicht lesen, antwortet es auf Anfragen mit einem
   Access-Token `503 app-connect-check-failed`, statt sie ungeprüft durchzulassen.
+- Was root in einer Sitzung ohne Plugins ändert (App-Verbindung oder Plugin ausschalten, Konto
+  sperren oder löschen), holt der tägliche Aufräum-Cronjob jetzt nach. Bei ausgeschalteter
+  App-Verbindung weist das Plugin auch ein übersehenes Token ab.
+- Von zwei gleichzeitigen Einlösungen desselben Codes nach der Browser-Anmeldung bekommt nur noch
+  eine Tokens.
 
 ### Neu
 
@@ -551,6 +556,10 @@ update.
   tokens. Each opening costs computing time.
 - When the plugin's settings cannot be read, requests with an access token get
   `503 app-connect-check-failed` instead of passing unchecked.
+- What root changes in a session without plugins (switching off the app connection or the plugin,
+  locking or deleting an account), the daily cleanup cronjob now catches up on. While the app
+  connection is switched off, the plugin also refuses a token that was missed.
+- Of two exchanges of the same code at once after the browser sign-in, only one gets tokens now.
 
 #### Added
 

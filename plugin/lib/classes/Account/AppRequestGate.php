@@ -38,6 +38,8 @@ use Slim\Routing\RouteContext;
  *   expired, not activated, deleted, a role without app access;
  *   {@see AccountGate}) is refused with 401, so the app's refresh fails and
  *   it signs out;
+ * - while the app connection is switched off, a token that is still valid is
+ *   refused with 401;
  * - when these checks cannot be made, or the plugin cannot tell whose token
  *   it is, the request is refused with 503, so the app keeps its tokens and
  *   tries again later;
@@ -56,6 +58,8 @@ final class AppRequestGate
     public const ACCOUNT_UNAVAILABLE = 'app-connect-account-unavailable';
     /** The checks could not be made; the app keeps its tokens and tries again. */
     public const CHECK_FAILED = 'app-connect-check-failed';
+    /** Root switched the app connection off. */
+    public const SWITCHED_OFF = 'app-connect-disabled';
     private const CHECK_FAILED_TITLE = 'App access could not be checked, try again later';
 
     public static function apply(): void
@@ -75,6 +79,14 @@ final class AppRequestGate
             return;
         }
         if ($claims === null && !RouteLabel::isOwnRoute($target->path())) {
+            return;
+        }
+        if ($claims !== null && !Runtime::settings()->isConnected()) {
+            // Switching off ends every token; this one was missed. The
+            // plugin's own routes answer for themselves.
+            if (!RouteLabel::isOwnRoute($target->path())) {
+                self::refuseAndExit($claims, 401, self::SWITCHED_OFF, 'App connection is switched off');
+            }
             return;
         }
         if ($claims !== null) {
@@ -161,8 +173,7 @@ final class AppRequestGate
         if ($token === null) {
             return null;
         }
-        $settings = Runtime::settings();
-        $clientId = $settings->isConnected() ? (string) $settings->clientId() : '';
+        $clientId = (string) Runtime::settings()->clientId();
         $publicKey = $clientId !== '' ? self::publicKey() : null;
         return $publicKey !== null ? AccessTokenClaims::verify($token, $publicKey, $clientId) : null;
     }
