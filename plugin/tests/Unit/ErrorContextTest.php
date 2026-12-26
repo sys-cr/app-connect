@@ -35,7 +35,7 @@ final class ErrorContextTest extends TestCase
 
     public function testANoteIsKept(): void
     {
-        ErrorContext::note(422, 'app-connect-invalid-timestamp', 'since must be a unix timestamp', 'a1b2c3d4e5');
+        ErrorContext::note('app-connect-invalid-timestamp', 'since must be a unix timestamp', 'a1b2c3d4e5');
 
         self::assertSame('app-connect-invalid-timestamp', ErrorContext::code());
         self::assertSame('since must be a unix timestamp', ErrorContext::title());
@@ -44,8 +44,8 @@ final class ErrorContextTest extends TestCase
 
     public function testALaterNoteReplacesTheEarlierOne(): void
     {
-        ErrorContext::note(403, 'app-connect-feature-off', 'off', '');
-        ErrorContext::note(500, 'app-connect-ical-key-failed', 'failed', 'ffffffffff');
+        ErrorContext::note('app-connect-feature-off', 'off', '');
+        ErrorContext::note('app-connect-ical-key-failed', 'failed', 'ffffffffff');
 
         self::assertSame('app-connect-ical-key-failed', ErrorContext::code());
         self::assertSame('ffffffffff', ErrorContext::reference());
@@ -53,7 +53,7 @@ final class ErrorContextTest extends TestCase
 
     public function testResetForgetsTheNote(): void
     {
-        ErrorContext::note(500, 'x', 'y', 'z');
+        ErrorContext::note('x', 'y', 'z');
         ErrorContext::reset();
 
         self::assertSame('', ErrorContext::code());

@@ -6,7 +6,7 @@ Alle nennenswerten Änderungen an diesem Projekt stehen in dieser Datei. Das For
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/).
 
-## [1.3.1] – 2026-12-25
+## [1.3.1] - 2026-12-25
 
 Diese Version schließt mehrere Sicherheitslücken und führt den Nachweis der echten Stud.App
 ein. Bitte aktualisieren.
@@ -109,6 +109,15 @@ ein. Bitte aktualisieren.
   gültig. Bisher widerrief das Plugin sie gleich mit.
 - Schickt die App die Registrierung nach der Browser-Anmeldung zweimal gleichzeitig, gilt die
   erste, die zweite bekommt `409`. Bisher kam `500`.
+- Der Kalender-Abruf nennt sein Zeitfenster (`meta.window`) und enthält auch Kurstermine, die zu
+  Beginn des Fensters schon laufen.
+- Der Gerätename in den Mails kann keinen Link mehr enthalten.
+- Ein Logo auf dem eigenen Server lädt der Cronjob auch dann, wenn `$ABSOLUTE_URI_STUDIP` fehlt.
+  Ein Logo, das während eines Abrufs hochgeladen wird, bleibt erhalten.
+- Beim Einschalten warnt das Plugin, wenn die Apps die Adresse der Instanz nicht annehmen, etwa
+  wegen eines eigenen Ports.
+- Die Hinweise auf fehlende Schlüssel oder Support-Adresse stehen auf allen drei Seiten unter
+  Admin → System → Stud.App. Zahlen und Zeiten dort folgen der Sprache der Oberfläche.
 - Die Route `user-events` schneidet eigene Termine und Veranstaltungstermine an denselben
   Grenzen des Fensters ab. Bisher kamen eigene Termine des 15. Tags mit, und beim Blättern
   erschienen sie doppelt (#123).
@@ -131,7 +140,7 @@ ein. Bitte aktualisieren.
 - Bausteine, die den Nachweis der echten Stud.App prüfen, ohne Apple oder Google anzurufen: App
   Attest unter iOS und Key Attestation unter Android, mit eigenen kleinen Lesern für CBOR und DER
   und den Wurzelzertifikaten von Apple und Google im Plugin. Vertrag `contract/attestation.md`
-  mit Testvektoren aus Apples Beispiel und echten Geräteketten. Wirksam wird er mit #100.
+  mit Testvektoren aus Apples Beispiel und echten Geräteketten.
 - Die App-ID der iOS-App steht im Code nur noch als Hash, so wie ihn auch der App-Nachweis von
   Apple enthält (#143).
 - Die Tabelle der verbrauchten Refresh-Tokens führt die Gerätezeile im selben Spaltentyp wie die
@@ -140,10 +149,11 @@ ein. Bitte aktualisieren.
 
 ### Hinweise zum Update
 
-- Fünf Migrationen: `027` (verbrauchte Refresh-Tokens, Höchstdauer einer Verbindung), `028`
+- Sechs Migrationen: `027` (verbrauchte Refresh-Tokens, Höchstdauer einer Verbindung), `028`
   (App-Nachweis), `029` (Schalter für das Forum), `030` (Secret des App-Clients) und `031`
-  (Erneuerung nach einer verlorenen Antwort). Von 1.2.x aus
-  laufen dazu `021` bis `026` aus 1.3.0.
+  (Erneuerung nach einer verlorenen Antwort); `032` berichtigt eine Beschreibung. Von 1.2.2 oder 1.2.3 aus
+  laufen dazu `021` bis `026` aus 1.3.0, von älteren 1.2-Versionen aus auch `018` bis
+  `020`.
 - Der App-Nachweis ist ab Werk aus. Erst einige Wochen `observe` und die Tabelle „App-Nachweis“
   der Statistik ansehen, dann `enforce`. Unter `enforce` verbinden nur die Apps ab Version 1.1.
 - Der App-Nachweis braucht die PHP-Erweiterung OpenSSL, die Stud.IP für OAuth2 ohnehin
@@ -151,7 +161,7 @@ ein. Bitte aktualisieren.
 - Der Token-Endpunkt des Kerns gibt dem App-Client keine Tokens mehr. Die Apps nutzen ihn
   nicht und sind davon nicht betroffen.
 
-## [1.3.0] – 2026-12-21
+## [1.3.0] - 2026-12-21
 
 Das Release 1.3.0 ist zurückgezogen. Sein Inhalt steckt vollständig in 1.3.1; bitte 1.3.1
 installieren.
@@ -200,7 +210,7 @@ Sie enthält auch die Änderung aus 1.2.3, die nicht einzeln veröffentlicht wur
 
 - Statistik-Seite (Admin → System → Stud.App): Der Überblick nennt jetzt zuerst die aktuell
   gekoppelten Geräte je Plattform und, wie viele im gewählten Zeitraum neu gekoppelt wurden.
-  Die missverständliche Zeile „Aufrufe der App" entfällt; die Tabelle „Aufrufe nach Art"
+  Die missverständliche Zeile „Aufrufe der App“ entfällt; die Tabelle „Aufrufe nach Art“
   bekommt eine Summenzeile (#64).
 - Das Logo für die App verwaltet root in der Konfiguration: Admin → System → Konfiguration,
   „Logo für die App verwalten“ in der Seitenleiste. Bisher stand es auf „Stud.App Verbindung“ (#69).
@@ -212,7 +222,7 @@ Sie enthält auch die Änderung aus 1.2.3, die nicht einzeln veröffentlicht wur
   und den Schalter für Admin- und Root-Konten. **Bitte gleicht eure Datenschutzerklärung mit dem
   Textbaustein ab** (#73).
 
-## [1.2.3] – 2026-12-17
+## [1.2.3] - 2026-12-17
 
 Nicht einzeln veröffentlicht, enthalten in 1.3.0.
 
@@ -227,7 +237,7 @@ Nicht einzeln veröffentlicht, enthalten in 1.3.0.
   entfernen. Bisher zeigte das Profil trotz „Aus“ einen QR-Code, und eine Verbindung war
   möglich (#60).
 
-## [1.2.2] – 2026-12-15
+## [1.2.2] - 2026-12-15
 
 ### Neu
 
@@ -260,9 +270,9 @@ Nicht einzeln veröffentlicht, enthalten in 1.3.0.
   der Vergleich gelingt nun mit jeder Sortierung. Nach dem Update `plugin:migrate`
   ausführen und den Cronjob unter Admin → System → Cronjobs wieder aktivieren (#58).
 
-## [1.2.1] – 2026-11-20
+## [1.2.1] - 2026-11-20
 
-Version 1.2.1 setzt außerdem die Befunde eines zweiten externen Audits von Version 1.2.1
+Version 1.2.1 setzt die Befunde eines zweiten externen Audits von Version 1.2.0
 (Stand 13.11.) um.
 
 ### Sicherheit
@@ -321,7 +331,7 @@ Version 1.2.1 setzt außerdem die Befunde eines zweiten externen Audits von Vers
   App-Verbindung, Anmeldung im Web aus der App und der QR-Code im Profil. GitHub Actions
   führt sie für 6.0 und 6.3 aus (#12).
 
-## [1.2.0] – 2026-11-13
+## [1.2.0] - 2026-11-13
 
 Version 1.2.0 setzt die Befunde eines externen Audits von Version 1.1.1 um.
 
@@ -397,7 +407,7 @@ Version 1.2.0 setzt die Befunde eines externen Audits von Version 1.1.1 um.
 - admin- und root-Konten öffnen Stud.IP-Seiten aus der App erst wieder ohne Anmeldung,
   wenn ihr `APP_CONNECT_WEB_LOGIN_PRIVILEGED` einschaltet.
 
-## [1.1.1] – 2026-11-08
+## [1.1.1] - 2026-11-08
 
 ### Änderungen
 
@@ -407,7 +417,7 @@ Version 1.2.0 setzt die Befunde eines externen Audits von Version 1.1.1 um.
   gemeinsamen Netz der Hochschule (NAT, Proxy) teilen sich viele Personen eine Adresse;
   die Grenze für die ganze Instanz bleibt bei 300 je Minute.
 
-## [1.1.0] – 2026-11-08
+## [1.1.0] - 2026-11-08
 
 ### Funktionen
 
@@ -427,79 +437,79 @@ Version 1.2.0 setzt die Befunde eines externen Audits von Version 1.1.1 um.
 - Der Datenschutzbaustein nennt OpenMensa, Links, Web-Anmeldung, Ereignisprotokoll und den
   Meldeweg; die Grenze bei `REMOTE_ADDR` hinter Proxys ist beschrieben.
 
-## [1.0.0] – 2026-11-02
+## [1.0.0] - 2026-11-02
 
 Erste veröffentlichte Version.
 
 ### Funktionen
 
-- **Discovery** – `GET /jsonapi.php/v1/app-connect/discovery` liefert die öffentlichen
+- **Discovery**: `GET /jsonapi.php/v1/app-connect/discovery` liefert die öffentlichen
   Instanzdaten aus einer festen Feld-Allowlist, mit `ETag`/`304` und
   `404 app-connect-disabled`, solange die App-Verbindung aus ist; dazu die Sprache der
   Instanz (`instance.locale`) und die eingeschalteten Funktionen.
-- **Ein OAuth2-Client** – ein öffentlicher PKCE-Client „Stud.App“ für alle
+- **Ein OAuth2-Client**: ein öffentlicher PKCE-Client „Stud.App“ für alle
   App-Installationen, beim Einschalten angelegt oder wiederverwendet, beim Ausschalten
   sowie beim Deaktivieren oder Deinstallieren des Plugins widerrufen. „Entwickelt durch“
   unter „Drittanwendungen“ verweist auf studapp2.de.
-- **Token-Endpunkt** – `POST /jsonapi.php/v1/app-connect/token` für den App-Client
+- **Token-Endpunkt**: `POST /jsonapi.php/v1/app-connect/token` für den App-Client
   (`authorization_code`, `refresh_token`, `urn:studip:app-connect:pairing`); die
   Erneuerung führt die Gerätebindung mit.
-- **Verbinden aus dem Profil** – Seite Profil → Einstellungen → „Stud.App Verbindung“
+- **Verbinden aus dem Profil**: Seite Profil → Einstellungen → „Stud.App Verbindung“
   direkt über „Drittanwendungen“: einmaliger Kopplungscode (26 Zeichen, fünf Minuten, nur
   als Hash gespeichert) als QR-Code, Rückmeldung der Verbindung, Liste aller Geräte mit
   Entfernen und Beenden von Anmeldungen ohne Gerät. Die erste Einlösung eines Codes
   gewinnt; Fehlversuche sind je Adresse und insgesamt begrenzt (`429 slow_down`).
-- **Registrierung nach Browser-Anmeldung** – `POST /jsonapi.php/v1/app-connect/devices`
+- **Registrierung nach Browser-Anmeldung**: `POST /jsonapi.php/v1/app-connect/devices`
   bindet das aufrufende Token an ein Gerät (`201`, `409`, wenn schon gebunden).
-- **Widerruf** – Entfernen eines Geräts widerruft seine ganze Token-Kette, auch Tokens,
+- **Widerruf**: Entfernen eines Geräts widerruft seine ganze Token-Kette, auch Tokens,
   die am Endpunkt des Kerns erneuert wurden; ein Widerruf unter „Drittanwendungen“ beendet
   das Gerät ebenfalls.
-- **Verbindungsmail** – bei jeder neuen Verbindung (in der Sprache der Person), ohne
+- **Verbindungsmail**: bei jeder neuen Verbindung (in der Sprache der Person), ohne
   Code und ohne IP-Adresse; der Link führt auf die beim Einschalten gespeicherte Adresse.
-- **Landing-Page** – `plugins.php/appconnect/get` mit Store-Links und „In der App
+- **Landing-Page**: `plugins.php/appconnect/get` mit Store-Links und „In der App
   öffnen“; der Code bleibt im URL-Fragment (`no-store`, `no-referrer`).
-- **Kalender** – `GET /jsonapi.php/v1/app-connect/user-events` liefert für zwei Wochen
+- **Kalender**: `GET /jsonapi.php/v1/app-connect/user-events` liefert für zwei Wochen
   eigene Termine, Termine der im Kalender angezeigten Veranstaltungen und Ausfälle, jeder
   Veranstaltungstermin mit der Farbgruppe der Person (`color`), in den Ressourcen der
   Kern-Route `users/{id}/events`, jedes Vorkommen einer Serie als eigene Ressource;
   Funktion `userEvents`, Schalter `APP_CONNECT_FEATURE_USER_EVENTS`.
-- **Kalender-Schlüssel** – `GET`/`DELETE /jsonapi.php/v1/app-connect/me/ical-key` gibt
+- **Kalender-Schlüssel**: `GET`/`DELETE /jsonapi.php/v1/app-connect/me/ical-key` gibt
   den eigenen iCal-Schlüssel und die `webcal://`-Adresse heraus bzw. setzt ihn zurück, nur
   für das Token der App; Funktion `icalKey`, Schalter `APP_CONNECT_FEATURE_ICAL_KEY`.
   Neue Schlüssel erzeugt das Plugin selbst (32 Zeichen aus `random_int`), höchstens fünf
   pro Person und Stunde (`429`); ein vorhandener Schlüssel bleibt.
-- **Orte von Terminen** – `GET /jsonapi.php/v1/app-connect/course-dates/places` liefert die
+- **Orte von Terminen**: `GET /jsonapi.php/v1/app-connect/course-dates/places` liefert die
   gebuchten Räume von bis zu 50 Terminen mit Koordinaten und Raumfinder-Link, sonst die
   Freitext-Raumangabe; Funktion `eventPlaces`.
-- **Sprache der Person** – `GET /jsonapi.php/v1/app-connect/user-language` liefert die
+- **Sprache der Person**: `GET /jsonapi.php/v1/app-connect/user-language` liefert die
   Profilsprache oder die Vorgabe der Instanz; Funktion `userLanguage`.
-- **Anmeldung im Web aus der App** – `POST /jsonapi.php/v1/app-connect/web-login` liefert
+- **Anmeldung im Web aus der App**: `POST /jsonapi.php/v1/app-connect/web-login` liefert
   einen einmaligen Link (60 Sekunden, nur als Hash gespeichert); der Browser fragt „Als
   <Name> anmelden?“, bevor er anmeldet. Funktion `webLogin`, Schalter
   `APP_CONNECT_FEATURE_WEB_LOGIN`.
-- **Courseware** – die Discovery meldet `courseware`, solange das Kernmodul Courseware
+- **Courseware**: die Discovery meldet `courseware`, solange das Kernmodul Courseware
   aktiv ist; `APP_CONNECT_FEATURE_COURSEWARE` schaltet es aus.
-- **Betreiber-Einstellungen** – Konfigurationseinträge der Sektion „Stud.App“ unter Admin →
+- **Betreiber-Einstellungen**: Konfigurationseinträge der Sektion „Stud.App“ unter Admin →
   System → Konfiguration: App-Verbindung, Kopplung, Profileintrag, Name und Kurzname,
   Datenschutzerklärung, Store-Links, Support-Adresse, Logo, Akzentfarbe, Links, Mensa-Quelle,
   Raumfinder und Schalter der Funktionen. Adressen nur mit `https://`.
-- **Aufbewahrung** – täglicher Cronjob: Kopplungscodes einen Tag nach Ablauf, Links für die
+- **Aufbewahrung**: täglicher Cronjob: Kopplungscodes einen Tag nach Ablauf, Links für die
   Anmeldung im Web einen Tag nach Ausstellung, Gerätezeilen einen Monat nach Ablauf ihres
   Refresh-Tokens; das Löschen eines Kontos entfernt dessen Zeilen sofort. Einträge des
   Ereignisprotokolls zu Web-Anmeldung und Kalender-Schlüssel laufen nach 90 Tagen ab.
-- **Sprachen** – Seiten, Verbindungsmail und Cronjob auf Deutsch und Englisch (eigene
+- **Sprachen**: Seiten, Verbindungsmail und Cronjob auf Deutsch und Englisch (eigene
   Textdomäne `app-connect`); die Seiten siezen wie die übrige Oberfläche von Stud.IP.
-- **Datenauskunft** – Geräte, Kopplungscodes und Links für die Anmeldung im Web erscheinen
+- **Datenauskunft**: Geräte, Kopplungscodes und Links für die Anmeldung im Web erscheinen
   in der Personendaten-Auskunft von Stud.IP (`PrivacyPlugin`).
-- **Schutz der Seiten** – die Seiten des Plugins lassen sich nicht einbetten
+- **Schutz der Seiten**: die Seiten des Plugins lassen sich nicht einbetten
   (`X-Frame-Options`, `frame-ancestors`).
-- **Lizenz** – GPL-3.0-or-later mit Zusatzbedingungen nach Abschnitt 7
+- **Lizenz**: GPL-3.0-or-later mit Zusatzbedingungen nach Abschnitt 7
   (`SUPPLEMENTAL-TERMS.txt`): Namensnennung und Lizenzhinweis bleiben in den rechtlichen
   Hinweisen erhalten, geänderte Fassungen sind zu kennzeichnen. Die Hilfelasche von
   „Stud.App Verbindung“ und „App holen“ erklärt die Seite und zeigt am Ende diese Hinweise.
-- **Vertrag** – JSON-Schema der Discovery, Regeln für Verbindungslinks, Landing-Page und
+- **Vertrag**: JSON-Schema der Discovery, Regeln für Verbindungslinks, Landing-Page und
   Routen sowie gemeinsame Test-Vektoren für Plugin und Apps.
-- **Dokumentation** – Anleitungen für Nutzende, Betreiber und Entwicklung; `make dist`
+- **Dokumentation**: Anleitungen für Nutzende, Betreiber und Entwicklung; `make dist`
   baut das Plugin-ZIP, derselbe Commit ergibt immer dieselbe Datei.
 
 ---
@@ -510,7 +520,7 @@ All notable changes to this project are documented in this file. The format foll
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
-### [1.3.1] – 2026-12-25
+### [1.3.1] - 2026-12-25
 
 This version closes several security gaps and introduces proof of the genuine Stud.App. Please
 update.
@@ -606,6 +616,15 @@ update.
   the plugin revoked them right away.
 - When the app sends the registration after the browser sign-in twice at once, the first one
   counts and the second gets `409`. Before, it got `500`.
+- The calendar route names its window (`meta.window`) and also returns course dates that are
+  already running when the window begins.
+- The device name in the mails can no longer contain a link.
+- The cronjob fetches a logo on the instance's own server also when `$ABSOLUTE_URI_STUDIP` is
+  missing. A logo uploaded during a fetch stays.
+- When switched on, the plugin warns if the apps do not accept the instance's address, for example
+  because of its own port.
+- The notices about missing keys or a missing support address appear on all three pages under
+  Admin → System → Stud.App. Numbers and times there follow the interface language.
 - The route `user-events` cuts personal entries and course dates at the same edges of the
   window. Before, personal entries of the 15th day came along and showed up twice when paging
   (#123).
@@ -628,7 +647,7 @@ update.
 - Building blocks that verify proof of the genuine Stud.App without calling Apple or Google: App
   Attest on iOS and Key Attestation on Android, with small own readers for CBOR and DER and
   Apple's and Google's root certificates in the plugin. Contract `contract/attestation.md` with
-  test vectors from Apple's sample and real device chains. They take effect with #100.
+  test vectors from Apple's sample and real device chains.
 - The App ID of the iOS app is in the code only as its hash, as Apple's proof contains it (#143).
 - The table of used-up refresh tokens keeps the device row in the same column type as the device
   table (#134).
@@ -636,10 +655,10 @@ update.
 
 #### Upgrade notes
 
-- Five migrations: `027` (used-up refresh tokens, maximum age of a connection), `028` (app
+- Six migrations: `027` (used-up refresh tokens, maximum age of a connection), `028` (app
   check), `029` (switch for the forum), `030` (secret of the app client) and `031` (refresh after
-  a lost answer). From 1.2.x, `021` to
-  `026` of 1.3.0 run as well.
+  a lost answer); `032` corrects a description. From 1.2.2 or 1.2.3, `021` to
+  `026` of 1.3.0 run as well, from earlier 1.2 versions also `018` to `020`.
 - The app check is off by default. Run `observe` for some weeks and look at the table "App check"
   in the statistics first, then `enforce`. Under `enforce` only the apps from version 1.1 on
   connect.
@@ -647,7 +666,7 @@ update.
 - The core's token endpoint no longer hands out tokens to the app client. The apps do not use it
   and are not affected.
 
-### [1.3.0] – 2026-12-21
+### [1.3.0] - 2026-12-21
 
 The release 1.3.0 is withdrawn. Its content is fully contained in 1.3.1; please install 1.3.1.
 
@@ -704,7 +723,7 @@ contains the change of 1.2.3, which was not released on its own (#60).
   version, the notice and the switch for admin and root accounts. **Please check your privacy
   policy against the text** (#73).
 
-### [1.2.3] – 2026-12-17
+### [1.2.3] - 2026-12-17
 
 Not released on its own, contained in 1.3.0.
 
@@ -718,7 +737,7 @@ Not released on its own, contained in 1.3.0.
   switching back on. Devices still connected can be removed. Until now the profile showed a
   QR code despite "off", and a connection was possible (#60).
 
-### [1.2.2] – 2026-12-15
+### [1.2.2] - 2026-12-15
 
 #### Added
 
@@ -751,9 +770,9 @@ Not released on its own, contained in 1.3.0.
   After the update run `plugin:migrate` and switch the cron job back on under Admin →
   System → Cronjobs (#58).
 
-### [1.2.1] – 2026-11-20
+### [1.2.1] - 2026-11-20
 
-Version 1.2.1 also addresses the findings of a second external audit of version 1.2.1 (as
+Version 1.2.1 addresses the findings of a second external audit of version 1.2.0 (as
 of 13 November).
 
 #### Security
@@ -808,7 +827,7 @@ of 13 November).
   app connection off, the web login from the app and the QR code on the profile page.
   GitHub Actions runs them for 6.0 and 6.3 (#12).
 
-### [1.2.0] – 2026-11-13
+### [1.2.0] - 2026-11-13
 
 Version 1.2.0 addresses the findings of an external audit of version 1.1.1.
 
@@ -879,7 +898,7 @@ Version 1.2.0 addresses the findings of an external audit of version 1.1.1.
 - admin and root accounts open Stud.IP pages from the app without signing in again only
   once you switch `APP_CONNECT_WEB_LOGIN_PRIVILEGED` on.
 
-### [1.1.1] – 2026-11-08
+### [1.1.1] - 2026-11-08
 
 #### Changes
 
@@ -889,7 +908,7 @@ Version 1.2.0 addresses the findings of an external audit of version 1.1.1.
   university network (NAT, proxy) many people share one address; the limit for the whole
   instance stays at 300 per minute.
 
-### [1.1.0] – 2026-11-08
+### [1.1.0] - 2026-11-08
 
 #### Features
 
@@ -909,75 +928,75 @@ Version 1.2.0 addresses the findings of an external audit of version 1.1.1.
 - The privacy paragraph names OpenMensa, links, the web login, the event log and the
   reporting path; the limit of `REMOTE_ADDR` behind proxies is described.
 
-### [1.0.0] – 2026-11-02
+### [1.0.0] - 2026-11-02
 
 First published version.
 
 #### Features
 
-- **Discovery** – `GET /jsonapi.php/v1/app-connect/discovery` returns the public instance
+- **Discovery**: `GET /jsonapi.php/v1/app-connect/discovery` returns the public instance
   data from a fixed field allowlist, with `ETag`/`304` and `404 app-connect-disabled`
   while the app connection is off; it includes the site language (`instance.locale`) and
   the enabled features.
-- **One OAuth2 client** – one public PKCE client "Stud.App" for all app installations,
+- **One OAuth2 client**: one public PKCE client "Stud.App" for all app installations,
   created or reused on switch-on and revoked on switch-off as well as when the plugin is
   disabled or uninstalled. "Entwickelt durch" on "Drittanwendungen" links to studapp2.de.
-- **Token endpoint** – `POST /jsonapi.php/v1/app-connect/token` for the app client
+- **Token endpoint**: `POST /jsonapi.php/v1/app-connect/token` for the app client
   (`authorization_code`, `refresh_token`, `urn:studip:app-connect:pairing`); refreshing
   keeps the device binding.
-- **Connect from the profile** – page Profile → Settings → "Stud.App Verbindung", right
+- **Connect from the profile**: page Profile → Settings → "Stud.App Verbindung", right
   above "Drittanwendungen": a one-time pairing code (26 characters, five minutes, stored
   only as a hash) shown as QR code, live confirmation, a list of all devices with removal
   and ending sign-ins without a device. The first redemption of a code wins; failures are
   rate limited per address and globally (`429 slow_down`).
-- **Registration after a browser sign-in** – `POST /jsonapi.php/v1/app-connect/devices`
+- **Registration after a browser sign-in**: `POST /jsonapi.php/v1/app-connect/devices`
   binds the calling token to a device (`201`, `409` when already bound).
-- **Revocation** – removing a device revokes its whole token lineage, including tokens
+- **Revocation**: removing a device revokes its whole token lineage, including tokens
   renewed at the core endpoint; revoking the app on "Drittanwendungen" ends the device as
   well.
-- **Connection mail** – on every new connection (in the person's language), without
+- **Connection mail**: on every new connection (in the person's language), without
   code or IP address; the link uses the address recorded at switch-on.
-- **Landing page** – `plugins.php/appconnect/get` with store links and "Open in the
+- **Landing page**: `plugins.php/appconnect/get` with store links and "Open in the
   app"; the code stays in the URL fragment (`no-store`, `no-referrer`).
-- **Calendar** – `GET /jsonapi.php/v1/app-connect/user-events` returns personal entries,
+- **Calendar**: `GET /jsonapi.php/v1/app-connect/user-events` returns personal entries,
   dates of courses shown in the calendar and cancelled dates for two weeks, each course
   date with the person's colour group of the course (`color`), in the resource shapes of
   the core route `users/{id}/events`, every occurrence of a series as a resource of its
   own; feature `userEvents`, switch `APP_CONNECT_FEATURE_USER_EVENTS`.
-- **Calendar key** – `GET`/`DELETE /jsonapi.php/v1/app-connect/me/ical-key` hands out the
+- **Calendar key**: `GET`/`DELETE /jsonapi.php/v1/app-connect/me/ical-key` hands out the
   person's own iCal key and the `webcal://` address or resets it, only for the app's
   token; feature `icalKey`, switch `APP_CONNECT_FEATURE_ICAL_KEY`. New keys are made by
   the plugin (32 characters from `random_int`), at most five per person and hour (`429`);
   an existing key stays.
-- **Places of course dates** – `GET /jsonapi.php/v1/app-connect/course-dates/places`
+- **Places of course dates**: `GET /jsonapi.php/v1/app-connect/course-dates/places`
   returns the booked rooms of up to 50 dates with coordinates and a room finder link, or
   the free-text room; feature `eventPlaces`.
-- **Language of the person** – `GET /jsonapi.php/v1/app-connect/user-language` returns the
+- **Language of the person**: `GET /jsonapi.php/v1/app-connect/user-language` returns the
   profile language or the site's default; feature `userLanguage`.
-- **Web login from the app** – `POST /jsonapi.php/v1/app-connect/web-login` returns a
+- **Web login from the app**: `POST /jsonapi.php/v1/app-connect/web-login` returns a
   one-time link (60 seconds, stored only as a hash); the browser asks "Als <name>
   anmelden?" before signing in. Feature `webLogin`, switch `APP_CONNECT_FEATURE_WEB_LOGIN`.
-- **Courseware** – the discovery reports `courseware` while the core module Courseware is
+- **Courseware**: the discovery reports `courseware` while the core module Courseware is
   active; `APP_CONNECT_FEATURE_COURSEWARE` switches it off.
-- **Operator settings** – configuration entries of the section "Stud.App" under Admin →
+- **Operator settings**: configuration entries of the section "Stud.App" under Admin →
   System → Konfiguration: app connection, pairing, profile entry, name and short name,
   privacy policy, store links, support address, logo, accent colour, links, mensa source,
   room finder and feature switches. Addresses must be https.
-- **Retention** – daily cronjob: pairing codes a day after they expired, web login links a
+- **Retention**: daily cronjob: pairing codes a day after they expired, web login links a
   day after they were issued, device rows a month after their refresh token expired;
   deleting an account removes its rows at once. Event log entries about the web login and
   the calendar key expire after 90 days.
-- **Languages** – pages, connection mail and cronjob in German and English (own text
+- **Languages**: pages, connection mail and cronjob in German and English (own text
   domain `app-connect`); the pages address people formally, like the rest of Stud.IP.
-- **Data export** – devices, pairing codes and web login links appear in the Stud.IP
+- **Data export**: devices, pairing codes and web login links appear in the Stud.IP
   personal data view and export (`PrivacyPlugin`).
-- **Page protection** – the plugin's pages may not be framed (`X-Frame-Options`,
+- **Page protection**: the plugin's pages may not be framed (`X-Frame-Options`,
   `frame-ancestors`).
-- **License** – GPL-3.0-or-later with additional terms under section 7
+- **License**: GPL-3.0-or-later with additional terms under section 7
   (`SUPPLEMENTAL-TERMS.txt`): attribution and license notice stay in the legal notices,
   modified versions must be marked. The help bar of "Stud.App connection" and "Get the app"
   explains the page and shows these notices at the end.
-- **Contract** – JSON schema of the discovery, rules for connect links, landing page and
+- **Contract**: JSON schema of the discovery, rules for connect links, landing page and
   routes, and shared test vectors for plugin and apps.
-- **Documentation** – guides for users, operators and developers; `make dist` builds the
+- **Documentation**: guides for users, operators and developers; `make dist` builds the
   plugin ZIP, the same commit always yields the same file.

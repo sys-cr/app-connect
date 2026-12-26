@@ -64,7 +64,7 @@ class LogoController extends PluginController
     {
         CSRFProtection::verifyUnsafeRequest();
         $file = $_FILES['logo'] ?? null;
-        $error = is_array($file) ? (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE) : UPLOAD_ERR_NO_FILE;
+        $error = is_array($file) && is_int($file['error'] ?? null) ? $file['error'] : UPLOAD_ERR_NO_FILE;
         try {
             if ($error === UPLOAD_ERR_INI_SIZE || $error === UPLOAD_ERR_FORM_SIZE
                 || ($error === UPLOAD_ERR_OK && (int) $file['size'] > LogoImage::MAX_BYTES)) {
@@ -90,10 +90,12 @@ class LogoController extends PluginController
     public function remove_action()
     {
         CSRFProtection::verifyUnsafeRequest();
-        $logo = Runtime::logo()->removeUpload(Runtime::configuredLogoUrl());
-        EventLog::record(EventLog::SETTINGS_CHANGE, 'logo upload removed');
-        PageLayout::postSuccess(htmlReady($this->_('Das hochgeladene Logo wurde entfernt.')));
-        LogoStatusText::post($logo);
+        $logos = Runtime::logo();
+        if ($logos->hasUpload()) {
+            LogoStatusText::post($logos->removeUpload(Runtime::configuredLogoUrl()));
+            EventLog::record(EventLog::SETTINGS_CHANGE, 'logo upload removed');
+            PageLayout::postSuccess(htmlReady($this->_('Das hochgeladene Logo wurde entfernt.')));
+        }
         $this->toConfiguration();
     }
 

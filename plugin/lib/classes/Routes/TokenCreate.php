@@ -65,7 +65,7 @@ final class TokenCreate extends Route
     {
         $reason = $error->getPayload()[AccountRefusal::MEMBER]
             ?? Classification::OAUTH_PREFIX . str_replace('_', '-', $error->getErrorType());
-        ErrorContext::note($error->getHttpStatusCode(), (string) $reason, '');
+        ErrorContext::note((string) $reason, '');
         return $error->generateHttpResponse($response);
     }
 }

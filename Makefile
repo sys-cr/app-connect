@@ -6,15 +6,15 @@
 VERSION := $(shell sed -n 's/^version=//p' plugin/plugin.manifest)
 
 help:
-	@echo "make lint              – php -l over every plugin and test file"
-	@echo "make analyse           – PHPStan (plugin/phpstan.neon); STUDIP_CORE names a checkout of the core with its composer/ dependencies"
-	@echo "make test-plugin       – PHPUnit unit tests (plugin/tests/Unit)"
-	@echo "make test-contract     – schema and shared test vectors (plugin/tests/Contract)"
-	@echo "make test              – unit and contract tests (integration tests are skipped without a database)"
-	@echo "make test-integration  – integration tests against a throwaway MariaDB in Docker (plugin/tests/Integration)"
-	@echo "make test-e2e          end-to-end tests against Stud.IP in Docker, STUDIP=6.0 to 6.3, default 6.3 (plugin/tests/E2E)"
-	@echo "make locale            – compile the translations (plugin/locale/*/LC_MESSAGES/app-connect.po) with msgfmt"
-	@echo "make dist              – plugin ZIP of the committed plugin/ (without tests and Composer/PHPUnit files) in dist/"
+	@echo "make lint               php -l over every plugin and test file"
+	@echo "make analyse            PHPStan (plugin/phpstan.neon); STUDIP_CORE names a checkout of the core with its composer/ dependencies"
+	@echo "make test-plugin        PHPUnit unit tests (plugin/tests/Unit)"
+	@echo "make test-contract      schema and shared test vectors (plugin/tests/Contract)"
+	@echo "make test               unit and contract tests (integration tests are skipped without a database)"
+	@echo "make test-integration   integration tests against a throwaway MariaDB in Docker (plugin/tests/Integration)"
+	@echo "make test-e2e           end-to-end tests against Stud.IP in Docker, STUDIP=6.0 to 6.3, default 6.3 (plugin/tests/E2E)"
+	@echo "make locale             compile the translations (plugin/locale/*/LC_MESSAGES/app-connect.po) with msgfmt"
+	@echo "make dist               plugin ZIP of the committed plugin/ (without tests and Composer/PHPUnit files) in dist/"
 
 plugin/vendor:
 	cd plugin && composer install --no-interaction --quiet
@@ -72,6 +72,8 @@ test-e2e: plugin/vendor
 # texts at the repository root. Archiving a tree stamps the current time on
 # every entry; --mtime uses the commit time, so a tag always yields the same ZIP.
 dist:
+	@git diff --quiet HEAD -- plugin || { echo "plugin/ has uncommitted changes; the ZIP would not contain them"; exit 1; }
+	@grep -q "^## \[$(VERSION)\]" CHANGELOG.md || { echo "CHANGELOG.md has no entry for $(VERSION)"; exit 1; }
 	@cmp -s LICENSES/GPL-3.0-or-later.txt plugin/LICENSE \
 		|| { echo "plugin/LICENSE differs from LICENSES/GPL-3.0-or-later.txt"; exit 1; }
 	@cmp -s LICENSES/GPL-3.0-or-later.txt LICENSE \

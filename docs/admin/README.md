@@ -24,7 +24,9 @@ brauchen, kommt aus den eigenen Routen des Plugins.
   Verbindungslink mit; ihn verstehen nur App-Versionen, die den Basispfad kennen, ältere
   melden „keine Stud.App-Verbindung“. Der Pfad darf bis zu acht Abschnitte aus Buchstaben,
   Ziffern und `-`, `.`, `_`, `~` haben, sonst lässt sich die App-Verbindung nicht
-  einschalten. Einzelheiten: [`contract/connect-link.md`](../../contract/connect-link.md).
+  einschalten. Der Server braucht einen Namen und den üblichen HTTPS-Port: Eine Adresse mit
+  eigenem Port wie `https://studip.example.org:8443/` nehmen die Apps nicht an. Einzelheiten:
+  [`contract/connect-link.md`](../../contract/connect-link.md).
 - `$ABSOLUTE_URI_STUDIP` in `config/config_local.inc.php` gesetzt. Ohne diesen Wert leitet
   Stud.IP seine eigene Adresse aus dem `Host`-Header jeder Anfrage ab, und ein gefälschter
   Header kann eine fremde Adresse in erzeugte Links bringen. Das Plugin speichert die
@@ -178,7 +180,7 @@ direkt über „Drittanwendungen“. Dort können sie
 
 - einen QR-Code mit einmaligem Kopplungscode erzeugen (fünf Minuten gültig, der erste Scan
   gewinnt; die Datenbank speichert nur den Hash),
-- jedes verbundene Gerät sehen – per QR-Code oder per Browser-Anmeldung – und entfernen;
+- jedes verbundene Gerät sehen, ob per QR-Code oder per Browser-Anmeldung, und entfernen;
   Entfernen beendet den Zugang des Geräts sofort, auch für Tokens, die das Gerät später
   erneuert hat, und das Gerät lässt sich danach wieder verbinden,
 - Anmeldungen der App beenden, die keinem Gerät zugeordnet sind.
@@ -354,15 +356,15 @@ Einordnung als ok, korrekt abgelehnt, Fehler oder unklar. Person, Gerät und Tok
 vom Gerät bleibt nur die Plattform.
 
 Die Seite zeigt die Summen nach Art, nach Status und je Tag für 7, 30, 90 oder 365 Tage,
-höchstens für die Aufbewahrungsfrist, und wie viele Geräte je Plattform zurzeit verbunden
+soweit die Aufbewahrungsfrist reicht, oder für die ganze Frist, und wie viele Geräte je Plattform zurzeit verbunden
 und im Zeitraum neu gekoppelt sind. Bei langen Zeiträumen können entfernte und lange nicht
 genutzte Geräte in dieser zweiten Zahl fehlen, weil ihre Zeilen schon gelöscht sind. „Als CSV exportieren“ in der Seitenleiste liefert die gespeicherten Zeilen des
 Zeitraums für eigene Auswertungen: je Tag, Methode, Route, Status, Grund und Plattform die Anzahl
 der Aufrufe, als UTF-8 mit Semikolon wie die übrigen Exporte von Stud.IP. Wie lange die Statistik bleibt, legt
 `APP_CONNECT_STATISTICS_RETENTION_DAYS` fest (ab Werk 90 Tage, höchstens 3650); 0 schaltet
 die Zählung aus, und der nächste Aufräumlauf löscht, was gezählt wurde. Jede gezählte
-Anfrage kostet zwei kurze Schreibzugriffe auf die Datenbank, nachdem die Antwort gesendet
-ist.
+Anfrage kostet einen kurzen Lesezugriff auf die Datenbank und, nachdem die Antwort gesendet
+ist, einen kurzen Schreibzugriff.
 
 **Fehler-Log:** Aufrufe, die wahrscheinlich ein Problem sind, stehen zusätzlich einzeln im
 Fehler-Log: Serverfehler (5xx) des Kerns oder des Plugins und Aufrufe, die das Plugin wegen
@@ -453,7 +455,7 @@ OAuth2-Fehlern (`invalid_grant`, `invalid_client`, …) nach RFC 6749. Jede Rout
 
 | Route | Anmeldung | Funktion |
 |---|---|---|
-| `GET app-connect/discovery` | keine | Öffentliche Instanzdaten, mit denen die Apps starten: Name, Adressen, Client-ID und Endpunkte des OAuth2-Clients, eingeschaltete Funktionen und – falls gesetzt – Gestaltung, Links, Mensa-Quelle. Aus einer festen Feldliste; enthält nie Geheimnisse. `ETag`/`304`, 5 Minuten cachebar. Der Server hält sie eine Minute im Cache von Stud.IP; Änderungen in der Sektion „Stud.App“ und am Logo gelten sofort, andere (etwa Sprache oder Courseware) spätestens nach dieser Minute. Schema: [`contract/discovery.schema.json`](../../contract/discovery.schema.json) |
+| `GET app-connect/discovery` | keine | Öffentliche Instanzdaten, mit denen die Apps starten: Name, Adressen, Client-ID und Endpunkte des OAuth2-Clients, eingeschaltete Funktionen und (falls gesetzt) Gestaltung, Links, Mensa-Quelle. Aus einer festen Feldliste; enthält nie Geheimnisse. `ETag`/`304`, 5 Minuten cachebar. Der Server hält sie eine Minute im Cache von Stud.IP; Änderungen in der Sektion „Stud.App“ und am Logo gelten sofort, andere (etwa Sprache oder Courseware) spätestens nach dieser Minute. Schema: [`contract/discovery.schema.json`](../../contract/discovery.schema.json) |
 | `GET app-connect/logo` | keine | Die Kopie des Logos (siehe [Logo](#logo)) mit dem geprüften `Content-Type`, `ETag`/`304`, einen Tag cachebar; `404 app-connect-no-logo` ohne gültige Kopie. In der Discovery als `branding.logoUrl` |
 | `POST app-connect/token` | keine (Client-ID der App) | Token-Endpunkt des App-Clients: `authorization_code` (Browser-Anmeldung mit PKCE), `refresh_token` (behält die Gerätebindung) und der Kopplungs-Grant (QR-Code, `urn:studip:app-connect:pairing`). Andere Clients werden abgewiesen. Darf das Konto die App nicht nutzen, nennt der OAuth2-Fehler in `app_connect_code` den Grund. Fehlgeschlagene Kopplungen sind begrenzt (`429 slow_down`). Mit eingeschaltetem [App-Nachweis](#app-nachweis) tragen Kopplung, Code-Tausch und Erneuerung den Nachweis; der Code-Tausch nimmt auch die Gerätedaten der Kopplung und verbindet das Gerät dann gleich |
 | `POST app-connect/attestation/challenge` | keine | Einmalige Challenge für den App-Nachweis, 300 Sekunden gültig. `201`; `404 app-connect-attestation-off`, solange er aus ist; höchstens 300 je Adresse in 10 Minuten und 3000 je Minute insgesamt (`429`, `Retry-After`). In der Discovery als `attestation.challengeEndpoint`. [`contract/attestation.md`](../../contract/attestation.md) |
@@ -500,7 +502,7 @@ Ein Cronjob „app-connect: Aufräumen“ (vom Plugin angelegt und eingeschaltet
 
 - Kopplungscodes einen Tag nach Ablauf,
 - Links für die Anmeldung im Web einen Tag nach Ausstellung,
-- Gerätezeilen einen Monat nach Ablauf des Refresh-Tokens des Geräts – entfernte Geräte
+- Gerätezeilen einen Monat nach Ablauf des Refresh-Tokens des Geräts: entfernte Geräte
   ebenso wie Geräte, die nicht mehr genutzt wurden,
 - Tage der Statistik und Einträge des Fehler-Logs nach
   `APP_CONNECT_STATISTICS_RETENTION_DAYS` (ab Werk 90 Tage).
@@ -550,7 +552,7 @@ entsteht bei der ersten Anfrage und liegt nur in `app_connect_settings`.
 Ein- und Ausschalten, Anlegen oder Wiederverwenden des Clients, geänderte Einstellungen,
 Anmeldungen im Web (angefordert, angemeldet, abgelehnt), Anlegen und Zurücksetzen des
 Kalender-Schlüssels sowie Sperren und Freigeben einer Person für die App stehen im
-Ereignisprotokoll von Stud.IP (Aktionen `APPCONNECT_*`) – mit der Person, nie mit Link
+Ereignisprotokoll von Stud.IP (Aktionen `APPCONNECT_*`), mit der Person, nie mit Link
 oder Schlüssel. Ein Wechsel der Betriebsart des App-Nachweises nennt den neuen Wert
 (`APP_CONNECT_APP_ATTESTATION=enforce`).
 
@@ -638,7 +640,7 @@ Stelle wie bei jeder E-Mail Ihre Absenderangaben und alles, was Sie ergänzen (z
 Grund der Meldung). Rückmeldungen zu Barrieren in der App gehen auf demselben Weg an
 support@studapp2.de.
 
-[Wenn Nutzungsstatistik eingerichtet:] Wenn Sie in der App der Nutzungsstatistik zustimmen,
+[Nur wenn Matomo eingerichtet ist. Dafür gibt es keine Einstellung, siehe `docs/dev/README.md`:] Wenn Sie in der App der Nutzungsstatistik zustimmen,
 sendet die App pseudonyme Nutzungsereignisse (z. B. geöffnete Bereiche, App-Version,
 Plattform) an unsere Matomo-Instanz. Rechtsgrundlage ist Ihre Einwilligung (Art. 6 Abs. 1
 lit. a DSGVO, § 25 Abs. 1 TDDDG). Sie können sie in der App jederzeit widerrufen.
@@ -834,7 +836,7 @@ right above "Drittanwendungen". There they
 
 - create a QR code with a one-time pairing code (valid five minutes, the first scan wins;
   the database keeps only its hash),
-- see every connected device – by QR code or by browser sign-in – and remove it; removing
+- see every connected device, by QR code or by browser sign-in, and remove it; removing
   ends the device's access at once, including tokens the device renewed later, and the
   device can be connected again afterwards,
 - end app sign-ins that are not assigned to a device.
@@ -1002,15 +1004,15 @@ plugin, such as `app-connect-feature-off`; core routes have none. It decides whe
 is sorted as ok, correctly refused, an error or unclear. Person, device and token are not stored; of the
 device only the platform remains.
 
-The page shows the totals by kind, by status and per day for 7, 30, 90 or 365 days, at
-most for the retention period, and how many devices per platform are connected right
+The page shows the totals by kind, by status and per day for 7, 30, 90 or 365 days, as
+far as the retention period reaches, or for the whole period, and how many devices per platform are connected right
 now and were newly paired in the period. For long periods, devices that were removed or not
 used for a long time may be missing from the second number, because their rows are deleted. "Als CSV exportieren" in the sidebar returns the stored rows of the period for your
 own analyses: per day, method, route, status, reason and platform the number of requests, as UTF-8
 with semicolons like Stud.IP's other exports. `APP_CONNECT_STATISTICS_RETENTION_DAYS` sets how long the statistics are kept (90
 days by default, at most 3650); 0 switches counting off, and the next cleanup deletes what
-was counted. Each counted request costs two short database writes after the response has
-been sent.
+was counted. Each counted request costs one short database read and, after the response has
+been sent, one short write.
 
 **Error log:** requests that are probably a problem are also listed one by one in the error
 log: server errors (5xx) of the core or the plugin, and requests the plugin refused because
@@ -1099,7 +1101,7 @@ errors (`invalid_grant`, `invalid_client`, …) as RFC 6749 describes. Every rou
 
 | Route | Sign-in | What it does |
 |---|---|---|
-| `GET app-connect/discovery` | none | Public instance data the apps start with: name, addresses, OAuth2 client id and endpoints, enabled features, and – if you set them – branding, links, mensa source. Built from a fixed list of fields; never contains secrets. `ETag`/`304`, cacheable for 5 minutes. The server keeps it in the Stud.IP cache for a minute; changes in the section "Stud.App" and to the logo apply at once, others (such as language or Courseware) within that minute. Schema: [`contract/discovery.schema.json`](../../contract/discovery.schema.json) |
+| `GET app-connect/discovery` | none | Public instance data the apps start with: name, addresses, OAuth2 client id and endpoints, enabled features, and (if you set them) branding, links, mensa source. Built from a fixed list of fields; never contains secrets. `ETag`/`304`, cacheable for 5 minutes. The server keeps it in the Stud.IP cache for a minute; changes in the section "Stud.App" and to the logo apply at once, others (such as language or Courseware) within that minute. Schema: [`contract/discovery.schema.json`](../../contract/discovery.schema.json) |
 | `GET app-connect/logo` | none | The copy of the logo (see [Logo](#logo-1)) with the checked `Content-Type`, `ETag`/`304`, cacheable for a day; `404 app-connect-no-logo` without a valid copy. Announced in the discovery as `branding.logoUrl` |
 | `POST app-connect/token` | none (app client id) | Token endpoint of the app client: `authorization_code` (browser sign-in with PKCE), `refresh_token` (keeps the device binding) and the pairing grant (QR code, `urn:studip:app-connect:pairing`). Other clients are refused. When the account may not use the app, the OAuth2 error names the reason in `app_connect_code`. Failed pairing attempts are rate limited (`429 slow_down`). With the [app check](#app-check) on, pairing, code exchange and refresh carry the attestation; the code exchange also takes the device data of a pairing and then connects the device at once |
 | `POST app-connect/attestation/challenge` | none | one-time challenge for the app check, valid for 300 seconds. `201`; `404 app-connect-attestation-off` while it is off; at most 300 per address in 10 minutes and 3000 per minute overall (`429`, `Retry-After`). In the discovery as `attestation.challengeEndpoint`. [`contract/attestation.md`](../../contract/attestation.md) |
@@ -1144,7 +1146,7 @@ on by the plugin, daily at 03:17; Admin → System → Cronjobs) deletes
 
 - pairing codes a day after they expired,
 - web login links a day after they were issued,
-- device rows a month after the device's refresh token expired – removed devices as well
+- device rows a month after the device's refresh token expired: removed devices as well
   as devices that were not used again,
 - days of the statistics and entries of the error log after
   `APP_CONNECT_STATISTICS_RETENTION_DAYS` (90 days by default).
@@ -1194,7 +1196,7 @@ request and lives only in `app_connect_settings`.
 Switching on and off, creating or reusing the client, changing settings, web logins
 (requested, signed in, refused), creating or resetting the calendar key, and blocking or
 unblocking a person for the app are recorded in the Stud.IP event log (actions
-`APPCONNECT_*`) – with the person, never the link or the key. A change of the app check's
+`APPCONNECT_*`), with the person, never the link or the key. A change of the app check's
 mode names the new value (`APP_CONNECT_APP_ATTESTATION=enforce`).
 
 ### Privacy paragraph for your policy
@@ -1278,7 +1280,7 @@ itself. When you send it, the recipient receives your sender details, as with an
 and anything you add (for example the reason for the report). Feedback about barriers in the app goes
 to support@studapp2.de the same way.
 
-[If usage statistics are set up:] If you agree to usage statistics in the app, the app
+[Only when Matomo is set up. There is no setting for it, see `docs/dev/README.md`:] If you agree to usage statistics in the app, the app
 sends pseudonymous usage events (for example sections opened, app version, platform) to our
 Matomo instance. The legal basis is your consent (Art. 6(1)(a) GDPR, § 25(1) TDDDG). You can
 withdraw it in the app at any time.

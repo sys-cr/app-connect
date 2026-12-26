@@ -65,7 +65,7 @@
                         $_('Sperre aufheben'),
                         Icon::create('lock-unlocked'),
                         [
-                            'formaction' => $controller->link_for('manage/unblock/' . $entry['user_id']),
+                            'formaction' => $controller->url_for('manage/unblock/' . $entry['user_id']),
                             'data-confirm' => $_('Die Person kann die App danach wieder verbinden. Fortfahren?'),
                         ]
                     ) ?>

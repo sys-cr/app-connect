@@ -16,6 +16,7 @@
 # Dockerfile that ships with the core (docker/studip/Dockerfile), pinned
 # below. Environment:
 #   E2E_STUDIP_IMAGE  use this existing image instead of building one
+#   E2E_SQL_MODE      SQL mode of the database (default none, like the Docker setup of the core)
 #   E2E_PORT          host port (default 8460 + minor version, e.g. 8463)
 #   E2E_IMAGE_CACHE   directory with saved images (docker save), used by CI
 set -euo pipefail

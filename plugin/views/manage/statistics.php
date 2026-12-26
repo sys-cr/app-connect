@@ -19,7 +19,7 @@
  * @var string $attestation_mode off, observe or enforce
  * @var int|null $revocation_age days since Google's revocation list was fetched, null without one
  */
-$number = static fn (int $value): string => number_format($value, 0, ',', '.');
+$number = static fn (int $value): string => \AppConnect\Usage\UsageReport::number($value);
 $reasonLabel = static fn (string $reason): string => $reason === ''
     ? ''
     : (string) preg_replace('/^app-connect-/', '', $reason);

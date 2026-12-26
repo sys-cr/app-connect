@@ -199,6 +199,28 @@ switch ($args[0] ?? '') {
         );
         out(['ok' => true]);
         break;
+    case 'migrate-all':
+        // Every migration of the plugin down or up, as uninstalling and installing run them.
+        $down = $args[1] === 'down';
+        $files = glob(dirname((new ReflectionClass(Runtime::class))->getFileName(), 3) . '/migrations/*.php');
+        $down ? rsort($files) : sort($files);
+        foreach ($files as $file) {
+            (require $file)->migrate($down ? 'down' : 'up');
+        }
+        out(['migrations' => count($files)]);
+        break;
+    case 'schema':
+        $db = DBManager::get();
+        $tables = [];
+        foreach ($db->fetchFirst("SHOW TABLES LIKE 'app\\_connect\\_%'") as $table) {
+            $create = $db->fetchOne("SHOW CREATE TABLE `$table`")['Create Table'];
+            $tables[$table] = preg_replace('/ AUTO_INCREMENT=\d+/', '', $create);
+        }
+        out([
+            'tables' => $tables,
+            'config' => $db->fetchAll("SELECT `field`, `type`, `value`, `description` FROM `config` WHERE `field` LIKE 'APP\\_CONNECT\\_%' ORDER BY `field`"),
+        ]);
+        break;
     case 'without-hooks':
         // A change by root in a session without plugins: the core's row alone.
         [$sql, $values] = match ((string) $args[1]) {
@@ -315,7 +337,7 @@ switch ($args[0] ?? '') {
             'end_time' => $tomorrow + 10 * 86400 + 7200, 'date_typ' => 1, 'metadate_id' => $cycle->id,
             'content' => 'Ausfall',
         ])->store();
-        out(['course' => $course->id, 'name' => (string) $course->getFullName(), 'cycle' => (string) $cycle->toString()]);
+        out(['course' => $course->id, 'name' => (string) $course->getFullName(), 'cycle' => (string) $cycle->toString(), 'first' => $tomorrow]);
         break;
     case 'user-id':
         out(['id' => user((string) $args[1])->id]);

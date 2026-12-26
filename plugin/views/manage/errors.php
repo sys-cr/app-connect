@@ -51,7 +51,7 @@ $versions = static function (array $row) use ($_): string {
         </p>
         <? if ($retention > 0) : ?>
         <p>
-            <?= htmlReady(sprintf($_('Gespeichert bleibt der Log %1$u Tage. Zurzeit sind %2$s Einträge gespeichert.'), $retention, number_format($stored, 0, ',', '.'))) ?>
+            <?= htmlReady(sprintf($_('Gespeichert bleibt der Log %1$u Tage. Zurzeit sind %2$s Einträge gespeichert.'), $retention, \AppConnect\Usage\UsageReport::number($stored))) ?>
         </p>
         <? endif ?>
     </section>
@@ -78,7 +78,7 @@ $versions = static function (array $row) use ($_): string {
     <? endif ?>
     <? foreach ($entries as $row) : ?>
         <tr>
-            <td><?= htmlReady(date('Y-m-d H:i', $row['at'])) ?></td>
+            <td><?= htmlReady(date($_('d.m.Y H:i'), $row['at'])) ?></td>
             <td><?= htmlReady($row['method']) ?></td>
             <td>
                 <? if ($row['route'] === '') : ?>

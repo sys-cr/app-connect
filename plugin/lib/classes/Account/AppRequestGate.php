@@ -312,7 +312,7 @@ final class AppRequestGate
     /** Answers with the refusal, counts it with its reason and ends the request before the core routes it. */
     private static function refuseAndExit(?AccessTokenClaims $claims, int $status, string $code, string $title): never
     {
-        ErrorContext::note($status, $code, $title);
+        ErrorContext::note($code, $title);
         self::count($claims);
         http_response_code($status);
         header('Content-Type: application/vnd.api+json');

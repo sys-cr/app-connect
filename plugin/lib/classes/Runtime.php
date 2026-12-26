@@ -59,7 +59,9 @@ final class Runtime
     /** Base URL of the instance without trailing slash. */
     public static function baseUrl(): string
     {
-        return rtrim((string) $GLOBALS['ABSOLUTE_URI_STUDIP'], '/');
+        $url = rtrim((string) $GLOBALS['ABSOLUTE_URI_STUDIP'], '/');
+        // The apps compare host names in lower case.
+        return (string) preg_replace_callback('~^[a-z]+://[^/]+~i', static fn (array $m): string => strtolower($m[0]), $url);
     }
 
     /**
@@ -120,11 +122,12 @@ final class Runtime
      */
     public static function logo(?string $url = null): LogoService
     {
-        $host = (string) parse_url(self::baseUrl(), PHP_URL_HOST);
+        // The cron run has no request to derive the address from.
+        $instance = parse_url(self::canonicalBaseUrl());
         $proxy = self::proxyFor($url ?? self::configuredLogoUrl());
         return new LogoService(
             new DatabaseLogoStore(),
-            new LogoFetch(new CurlHttpFetcher($proxy), self::resolver(), $host)
+            new LogoFetch(new CurlHttpFetcher($proxy), self::resolver(), (string) ($instance['host'] ?? ''), (int) ($instance['port'] ?? 443))
         );
     }
 

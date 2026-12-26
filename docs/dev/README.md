@@ -7,10 +7,10 @@
 | Pfad | Inhalt |
 |---|---|
 | `plugin/plugin.manifest` | Name `app-connect`, Klasse `AppConnect`, Herkunft `studapp` |
-| `plugin/AppConnect.php` | Plugin-Klasse (`SystemPlugin`, `JsonApiPlugin`): Routen und Navigationseinträge (Admin, Profil-Einstellungen) |
+| `plugin/AppConnect.php` | Plugin-Klasse (`SystemPlugin`, `JsonApiPlugin`, `PrivacyPlugin`): Routen und Navigationseinträge (Admin, Profil-Einstellungen) |
 | `plugin/lib/classes/` | Namensraum `AppConnect\`, siehe Komponenten unten |
-| `plugin/controllers/`, `plugin/views/` | Profilseite (`connect`), öffentliche Landing-Page (`get`), Anmeldung im Web aus der App (`web`: `enter`, `redeem`, `confirm`); die Betreiber-Einstellungen sind Konfigurationseinträge der Sektion „Stud.App“ (`Settings\OperatorConfig`, Migration `004`) |
-| `plugin/migrations/` | Datenbank-Migrationen (`NNN_name.php`); `003` registriert den Aufräum-Cronjob, `010` und `011` setzen die Aufbewahrung der Ereignisprotokoll-Einträge zu Web-Anmeldung und Kalender-Schlüssel, `015` legt die Tabelle der Logo-Kopie an, `016` den Schalter der Web-Anmeldung für admin und root, `017` die Tabelle der Zähler, `018` die Sperrliste für die App, `019` und `024` Statistik und Fehler-Log, `022`, `023` und `026` den Hinweistext, `027` die verbrauchten Refresh-Tokens und die Höchstdauer einer Verbindung, `028` den App-Nachweis, `029` den Schalter für das Forum |
+| `plugin/controllers/`, `plugin/views/` | Profilseite (`connect`), öffentliche Landing-Page (`get`), Anmeldung im Web aus der App (`web`: `enter`, `redeem`, `confirm`), Dialog zum Logo (`logo`), Statistik, Fehler-Log und Sperrliste (`manage`); die Betreiber-Einstellungen sind Konfigurationseinträge der Sektion „Stud.App“ (`Settings\OperatorConfig`, Migration `004`) |
+| `plugin/migrations/` | Datenbank-Migrationen (`NNN_name.php`); `003` registriert den Aufräum-Cronjob, `010` und `011` setzen die Aufbewahrung der Ereignisprotokoll-Einträge zu Web-Anmeldung und Kalender-Schlüssel, `015` legt die Tabelle der Logo-Kopie an, `016` den Schalter der Web-Anmeldung für admin und root, `017` die Tabelle der Zähler, `018` die Sperrliste für die App, `019` und `024` Statistik und Fehler-Log, `022`, `023` und `026` den Hinweistext, `027` die verbrauchten Refresh-Tokens und die Höchstdauer einer Verbindung, `028` den App-Nachweis, `029` den Schalter für das Forum, `030` das Secret des App-Clients, `031` die Erneuerung nach einer verlorenen Antwort |
 | `plugin/cronjobs/` | `AppConnectCleanupJob` (tägliches Aufräumen, abgelaufene Zähler, Logo neu abrufen); lädt `bootstrap.php` selbst, weil der Cron-Runner das Plugin nicht lädt |
 | `plugin/tests/` | PHPUnit: `Unit` (Logik ohne Stud.IP), `Contract` (Schema, gemeinsame Test-Vektoren) `Integration` (gegen MariaDB) und `E2E` (gegen Stud.IP in Docker); `Fixtures/logo` mit kleinen Bildern, `Support/FakeHttpFetcher` beantwortet Abrufe ohne Netz, `Support/AttestationFactory` baut Nachweise wie Apple und Google unter eigenen Test-Wurzeln |
 | `LICENSE` | Kopie von `LICENSES/GPL-3.0-or-later.txt` im Hauptordner, wo GitHub die Lizenz sucht |
@@ -146,7 +146,7 @@ veraltet ist.
 
 ## Migrationen
 
-Eine Migration enthält die Werte, die sie anlegt – Konfigurationseinträge (`FIELDS`),
+Eine Migration enthält die Werte, die sie anlegt, also Konfigurationseinträge (`FIELDS`),
 Aktionen des Ereignisprotokolls (`ACTIONS`) –, statt sie aus den Klassen des Plugins zu
 lesen, wie die Migrationen des Kerns. Eine spätere Änderung an `OperatorConfig` oder
 `EventLog` braucht deshalb eine neue Migration. `MigrationsTest` prüft, dass alle
@@ -204,7 +204,14 @@ Wann die Routen antworten und wer sie aufrufen darf: [`contract/route-access.md`
 | `plugins.php/appconnect/web/enter`, `…/web/redeem`, `…/web/confirm` | keine | der Link von `web-login`: Das Skript schickt das Ticket aus dem Fragment an `redeem`, das es einlöst; ist dieselbe Person angemeldet, wird weitergeleitet, sonst bestätigt die Person „Als … anmelden?“, und `confirm` meldet an |
 | `plugins.php/appconnect/connect` | Sitzung, `autor` | „Stud.App Verbindung“ unter Profil → Einstellungen, über Drittanwendungen: Kopplungscode, Geräteliste. Admin und Root bei ausgeschaltetem `APP_CONNECT_WEB_LOGIN_PRIVILEGED` nur, solange sie noch Geräte zu entfernen haben |
 | `plugins.php/appconnect/logo/index`, `…/logo/reload`, `…/logo/upload`, `…/logo/remove` | Sitzung, `root` | Dialog zum Logo aus der Seitenleiste der Kern-Konfiguration (`Logo\ConfigurationSidebar`): Zustand, neu laden, hochladen, Hochgeladenes entfernen; zurück zur Konfiguration |
+| `plugins.php/appconnect/manage/statistics`, `…/statistics_csv`, `…/errors`, `…/blocked`, `…/block`, `…/unblock` | Sitzung, `root` | Statistik, Fehler-Log und Sperrliste unter Admin → System → Stud.App |
 | `plugins.php/appconnect/get` | keine | Landing-Page des QR-Codes; Code im Fragment `#p=` |
+
+Drei Blöcke der Discovery haben keine Einstellung in Stud.IP: `sync` und `pollIntervals` (Eintrag
+`intervals`) und `statistics` (Matomo, Eintrag `statistics`) erscheinen nur, wenn der Eintrag von
+Hand als JSON in der Tabelle `app_connect_settings` steht. Das Schema
+[`contract/discovery.schema.json`](../../contract/discovery.schema.json) nennt dazu Felder, die das
+Plugin noch nicht ausgibt, etwa `push`.
 
 ### Kopplungs-Grant
 
@@ -273,10 +280,10 @@ entfernt; das genannte Paar wird in jedem Fall widerrufen.
 | Path | Content |
 |---|---|
 | `plugin/plugin.manifest` | name `app-connect`, class `AppConnect`, origin `studapp` |
-| `plugin/AppConnect.php` | plugin class (`SystemPlugin`, `JsonApiPlugin`): routes and the navigation entries (admin, profile settings) |
+| `plugin/AppConnect.php` | plugin class (`SystemPlugin`, `JsonApiPlugin`, `PrivacyPlugin`): routes and the navigation entries (admin, profile settings) |
 | `plugin/lib/classes/` | namespace `AppConnect\`, see the components below |
-| `plugin/controllers/`, `plugin/views/` | profile page (`connect`), public landing page (`get`), web login from the app (`web`: `enter`, `redeem`, `confirm`); the operator settings are configuration entries of the section "Stud.App" (`Settings\OperatorConfig`, migration `004`) |
-| `plugin/migrations/` | database migrations (`NNN_name.php`); `003` registers the cleanup cronjob, `010` and `011` set the retention of the event log entries about the web login and the calendar key, `015` creates the table of the logo copy, `016` the switch of the web login for admin and root, `017` the table of the counters, `018` the block list for the app, `019` and `024` statistics and error log, `022`, `023` and `026` the notice text, `027` the used-up refresh tokens and the maximum age of a connection, `028` the app check, `029` the switch for the forum |
+| `plugin/controllers/`, `plugin/views/` | profile page (`connect`), public landing page (`get`), web login from the app (`web`: `enter`, `redeem`, `confirm`), logo dialog (`logo`), statistics, error log and block list (`manage`); the operator settings are configuration entries of the section "Stud.App" (`Settings\OperatorConfig`, migration `004`) |
+| `plugin/migrations/` | database migrations (`NNN_name.php`); `003` registers the cleanup cronjob, `010` and `011` set the retention of the event log entries about the web login and the calendar key, `015` creates the table of the logo copy, `016` the switch of the web login for admin and root, `017` the table of the counters, `018` the block list for the app, `019` and `024` statistics and error log, `022`, `023` and `026` the notice text, `027` the used-up refresh tokens and the maximum age of a connection, `028` the app check, `029` the switch for the forum, `030` the secret of the app client, `031` the refresh after a lost answer |
 | `plugin/cronjobs/` | `AppConnectCleanupJob` (daily retention cleanup, expired counters, fetching the logo again); loads `bootstrap.php` itself because the cron runner does not load the plugin |
 | `plugin/tests/` | PHPUnit: `Unit` (logic without Stud.IP), `Contract` (schema, shared test vectors) `Integration` (against MariaDB) and `E2E` (against Stud.IP in Docker); `Fixtures/logo` holds tiny pictures, `Support/FakeHttpFetcher` answers fetches without network, `Support/AttestationFactory` builds attestations as Apple and Google do below test roots of its own |
 | `LICENSE` | copy of `LICENSES/GPL-3.0-or-later.txt` in the root folder, where GitHub looks for the license |
@@ -412,8 +419,8 @@ translation, a translation is no longer used or the `.mo` file is out of date.
 
 ### Migrations
 
-A migration contains the values it creates – configuration entries (`FIELDS`), event log
-actions (`ACTIONS`) – instead of reading them from the plugin's classes, like the core's
+A migration contains the values it creates, that is configuration entries (`FIELDS`) and event log
+actions (`ACTIONS`), instead of reading them from the plugin's classes, like the core's
 migrations. A later change to `OperatorConfig` or `EventLog` therefore needs a new
 migration. `MigrationsTest` checks that all migrations together create exactly the entries
 and actions the code expects.
@@ -470,7 +477,14 @@ When the routes answer and who may call them: [`contract/route-access.md`](../..
 | `plugins.php/appconnect/web/enter`, `…/web/redeem`, `…/web/confirm` | none | the link of `web-login`: the script posts the ticket from the fragment to `redeem`, which claims it; the same person signed in is redirected, anyone else confirms "Als … anmelden?" and `confirm` signs in |
 | `plugins.php/appconnect/connect` | session, `autor` | "Stud.App connection" under Profile → Settings, above Drittanwendungen: pairing code, device list. Admin and root with `APP_CONNECT_WEB_LOGIN_PRIVILEGED` off only while they still have devices to remove |
 | `plugins.php/appconnect/logo/index`, `…/logo/reload`, `…/logo/upload`, `…/logo/remove` | session, `root` | logo dialog from the sidebar of the core's configuration (`Logo\ConfigurationSidebar`): state, fetch again, upload, remove the upload; back to the configuration |
+| `plugins.php/appconnect/manage/statistics`, `…/statistics_csv`, `…/errors`, `…/blocked`, `…/block`, `…/unblock` | session, `root` | statistics, error log and block list under Admin → System → Stud.App |
 | `plugins.php/appconnect/get` | none | landing page of the QR code; code in the fragment `#p=` |
+
+Three blocks of the discovery have no setting in Stud.IP: `sync` and `pollIntervals` (entry
+`intervals`) and `statistics` (Matomo, entry `statistics`) appear only when the entry was put into the
+table `app_connect_settings` by hand as JSON. The schema
+[`contract/discovery.schema.json`](../../contract/discovery.schema.json) also names fields the plugin
+does not send yet, such as `push`.
 
 #### Pairing grant
 
@@ -480,7 +494,9 @@ grant_type=urn:studip:app-connect:pairing&client_id=…&code=…
 &device_id=<uuid>&device_name=…&platform=ios|android
 ```
 
-The response is the usual token response. Errors: `invalid_grant` for an unknown, used or
+The response is the usual token response. When the person confirmed the disclaimer while
+creating the code, `app_connect_disclaimer` names its version
+([`contract/connect-link.md`](../../contract/connect-link.md)). Errors: `invalid_grant` for an unknown, used or
 expired code, `429 slow_down` after too many failures (also at the code exchange and the
 refresh, there after 1000 refused requests per address in 10 minutes). When the account may not use the app, the
 error additionally carries `app_connect_code`

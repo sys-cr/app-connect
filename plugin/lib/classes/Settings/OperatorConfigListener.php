@@ -91,6 +91,9 @@ final class OperatorConfigListener
         }
         (new ClientProvisioner(Runtime::settings()))->provision(Runtime::baseUrl() . '/');
         $this->allowRequestsWithoutSession();
+        if (!ConnectLink::isReachableByReleasedApps(Runtime::baseUrl())) {
+            \PageLayout::postWarning(htmlReady(Translation::text('Die Stud.App kann sich mit dieser Adresse nicht verbinden: Sie braucht einen Servernamen wie studip.example.org ohne eigenen Port. Das betrifft ABSOLUTE_URI_STUDIP.')));
+        }
     }
 
     /** Switches back off, which calls the hook again and revokes, and says why. */

@@ -53,7 +53,7 @@ final class UserEventsShow extends Route
             $this->courseEvents($userId, $window)
         );
 
-        $document = UserEvents::document($items, $page[0], $page[1]);
+        $document = UserEvents::document($items, $page[0], $page[1], $window);
         return JsonResponse::write($response, $document, 200, JsonResponse::JSON_API, JSON_UNESCAPED_UNICODE)
             ->withHeader('Cache-Control', 'private, no-store');
     }
@@ -93,9 +93,12 @@ final class UserEventsShow extends Route
      */
     private function courseEvents(string $userId, array $window): array
     {
+        // The core finds course dates by their start, so one that runs into
+        // the window is looked for a day earlier; inWindow() decides.
+        $begin = self::time(max(0, $window[0] - 86400));
         $dates = array_merge(
-            array_values(\CalendarCourseDate::getEvents(self::time($window[0]), self::time($window[1]), $userId)),
-            array_values(\CalendarCourseExDate::getEvents(self::time($window[0]), self::time($window[1]), $userId))
+            array_values(\CalendarCourseDate::getEvents($begin, self::time($window[1]), $userId)),
+            array_values(\CalendarCourseExDate::getEvents($begin, self::time($window[1]), $userId))
         );
         $courseIds = array_map(static fn ($date): string => (string) $date->range_id, $dates);
         $colors = $this->colorGroups($userId, $courseIds);

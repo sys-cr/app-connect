@@ -44,8 +44,8 @@ final class UserEvents
     /**
      * Whether an entry from $start to $end belongs in the window: it starts
      * before the window ends and has not ended when the window starts. The
-     * core reads personal entries by whole days and course dates exactly;
-     * this rule makes both end at the same instant, so paging from one
+     * core reads personal entries by whole days and course dates by their
+     * start; this rule makes both end at the same instant, so paging from one
      * window to the next neither loses nor repeats a day.
      *
      * @param array{0: int, 1: int} $window
@@ -160,14 +160,18 @@ final class UserEvents
      * the paging data of the core routes.
      *
      * @param list<array{0: int, 1: array<string, mixed>}> $items start time and resource
+     * @param array{0: int, 1: int} $window named in the answer, so a client knows where the next one starts
      * @return array<string, mixed>
      */
-    public static function document(array $items, int $offset, int $limit): array
+    public static function document(array $items, int $offset, int $limit, array $window): array
     {
         usort($items, static fn (array $a, array $b): int => [$a[0], $a[1]['id']] <=> [$b[0], $b[1]['id']]);
         return [
             'data' => array_column(array_slice($items, $offset, $limit), 1),
-            'meta' => ['page' => ['offset' => $offset, 'limit' => $limit, 'total' => count($items)]],
+            'meta' => [
+                'page' => ['offset' => $offset, 'limit' => $limit, 'total' => count($items)],
+                'window' => ['start' => $window[0], 'end' => $window[1]],
+            ],
         ];
     }
 }

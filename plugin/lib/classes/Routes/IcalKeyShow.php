@@ -61,11 +61,11 @@ final class IcalKeyShow extends Route
         $key = \IcalExport::getKeyByUser($userId);
         if (!IcalSubscription::isValidKey($key)) {
             $limit = new IcalKeyLimit(new DatabaseCounterStore());
-            if (!$limit->allows($userId)) {
+            $key = self::createdKey($userId, $limit);
+            if ($key === null && !$limit->allows($userId)) {
                 return JsonErrors::write($response, 429, 'app-connect-too-many-requests', 'Too many new calendar keys, try again later')
                     ->withHeader('Retry-After', (string) $limit->retryAfter());
             }
-            $key = self::createdKey($userId, $limit);
         }
         if (!IcalSubscription::isValidKey($key)) {
             return JsonErrors::write($response, 500, 'app-connect-ical-key-failed', 'The calendar key could not be prepared');
@@ -79,7 +79,8 @@ final class IcalKeyShow extends Route
 
     /**
      * A new key for $userId, or the one a request running at the same time
-     * stored first. Null when no lock or no unused key could be had.
+     * stored first. Null when no lock or no unused key could be had, or when
+     * the person had too many new keys.
      */
     private static function createdKey(string $userId, IcalKeyLimit $limit): ?string
     {
@@ -92,6 +93,9 @@ final class IcalKeyShow extends Route
             $stored = \ConfigValue::find(['ICAL_EXPORT_KEY', $userId])?->value;
             if (IcalSubscription::isValidKey($stored)) {
                 return (string) $stored;
+            }
+            if (!$limit->allows($userId)) {
+                return null;
             }
             $key = IcalKey::unused(static fn (string $candidate): bool => \IcalExport::getUserIdByKey($candidate) !== false);
             if ($key !== null) {

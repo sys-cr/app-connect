@@ -34,7 +34,7 @@ Dokument ist der Vorschlag dafür.
 | Widerruf unter „Drittanwendungen“ beendet die Kette (nur am Plugin-Endpunkt) | Der Widerruf in `api/oauth2/applications` widerruft Access- und Refresh-Token; die Regel gilt damit an jedem Endpunkt | Prüfung „Access-Token widerrufen, Refresh-Token gültig“ |
 | Widerruf beim Abmelden in der App `POST app-connect/revoke` (`OAuth2\TokenRevocation`, `OAuth2\TokenInspector`, `OAuth2\RefreshTokenCipher`) | Widerrufs-Endpunkt nach RFC 7009 im OAuth2-Server des Kerns, in der Discovery als `revocationEndpoint` | eigene Prüfung der JWT-Signatur, Entschlüsseln mit dem Schlüssel des Kerns |
 | Geräte `app_connect_devices`, Seite „Stud.App Verbindung“ (`controllers/connect`) | Kernmodell für Geräte, Liste und Kopplungscode auf der Seite „Drittanwendungen“ unter Profil → Einstellungen | eigener Navigationseintrag |
-| Kopplungscodes `app_connect_pairing_codes` (`Pairing\*`, `Connect\*`) | Kernmodell, Erzeugen auf derselben Seite | – |
+| Kopplungscodes `app_connect_pairing_codes` (`Pairing\*`, `Connect\*`) | Kernmodell, Erzeugen auf derselben Seite | keiner |
 | Seite „App holen“ `plugins.php/appconnect/get` | öffentlicher Kern-Controller (`dispatch.php/...`); die alte Adresse leitet weiter, weil gedruckte QR-Codes darauf zeigen | Rolle „Nobody“ für das Plugin |
 | Web-Anmeldung aus der App `POST app-connect/web-login`, `plugins.php/appconnect/web/*` | Einmal-Anmeldung in `Studip\Authentication`; das `Token`-Modell des Kerns wird gehärtet (Zufall aus `random_bytes`, nur der Hash wird gespeichert, atomares Einlösen) oder es kommt eine eigene Tabelle | Nachbau der Anmeldefolge in `WebLogin\WebSignIn` |
 | Kalender der Person `GET app-connect/user-events` | `users/{id}/events` des Kerns um Veranstaltungstermine und Ausfälle erweitert, wie es der iCal-Export des Kerns schon tut; Kursfarbe als `meta` oder über `course-memberships` | eigene Route, eigene Dokumentform |
@@ -49,7 +49,7 @@ Dokument ist der Vorschlag dafür.
 | Sperre für die App (`Account\AppBlockList`, `Account\AppRequestGate`, Seite für root) | Rechteprüfung des App-Scopes im Kern; Sperre in der Personenverwaltung | Prüfung jeder Anfrage in der Session-Middleware, Tabelle `app_connect_blocked_users` |
 | Statistik und Fehler-Log der App (`Usage\*`, Seiten unter Admin → System → Stud.App) | Zähler des Kerns für API-Aufrufe eines Clients | Tabellen `app_connect_usage` und `app_connect_errors`, eigene Zählung in der Session-Middleware |
 | Ereignisprotokoll `APPCONNECT_*` (`Audit\EventLog`) | Kern-Aktionen im `log_actions` | Registrierung als Plugin-Aktion |
-| Mail „Gerät verbunden“ (`Mail\ConnectedMail`) | Kern-Mail in der Sprache der empfangenden Person | zwei hart codierte Sprachfassungen |
+| Mail „Gerät verbunden“ (`Mail\ConnectedMail`) | Kern-Mail in der Sprache der empfangenden Person | Texte im Katalog des Plugins |
 | Aufräum-Cronjob (`AppConnectCleanupJob`) | Kern-Cronjob in `lib/cronjobs/`, zusätzlich: abgelaufene OAuth2-Tokens löschen | eigener Autoloader für den Cron-Runner |
 | Datenauskunft der Person | `PrivacyObject` am Gerätemodell | `PrivacyPlugin` am Plugin |
 
@@ -79,7 +79,7 @@ Die Tabellen sind von Anfang an so geschnitten, wie sie im Kern aussehen sollen.
 
 | Plugin | Kern |
 |---|---|
-| `app_connect_devices` | wird übernommen; Name bleibt oder bekommt das Präfix der OAuth2-Tabellen (`oauth2_devices`) – das entscheidet die Kernentwicklung |
+| `app_connect_devices` | wird übernommen; Name bleibt oder bekommt das Präfix der OAuth2-Tabellen (`oauth2_devices`); das entscheidet die Kernentwicklung |
 | `app_connect_pairing_codes` | wird übernommen (bzw. `oauth2_pairing_codes`) |
 | `app_connect_web_login_tickets` | wird übernommen oder geht in ein gehärtetes `Token` auf |
 | `app_connect_settings` | entfällt; Werte gehen in die Konfiguration |
@@ -219,7 +219,7 @@ Stud.IP e.V. This document is the proposal for that.
 | Revoking on "Drittanwendungen" ends the lineage (only at the plugin endpoint) | revoking in `api/oauth2/applications` revokes access and refresh token, so the rule holds at every endpoint | check "access token revoked, refresh token valid" |
 | Revocation when signing out in the app `POST app-connect/revoke` (`OAuth2\TokenRevocation`, `OAuth2\TokenInspector`, `OAuth2\RefreshTokenCipher`) | revocation endpoint per RFC 7009 in the core OAuth2 server, announced as `revocationEndpoint` | own JWT signature check, decryption with the core's key |
 | Devices `app_connect_devices`, page "Stud.App Verbindung" (`controllers/connect`) | core device model; list and pairing code on the page "Drittanwendungen" under Profile → Settings | own navigation entry |
-| Pairing codes `app_connect_pairing_codes` (`Pairing\*`, `Connect\*`) | core model, created on the same page | – |
+| Pairing codes `app_connect_pairing_codes` (`Pairing\*`, `Connect\*`) | core model, created on the same page | none |
 | Page "Get the app" `plugins.php/appconnect/get` | public core controller (`dispatch.php/...`); the old address redirects, because printed QR codes point to it | role "Nobody" for the plugin |
 | Web sign-in from the app `POST app-connect/web-login`, `plugins.php/appconnect/web/*` | one-time sign-in in `Studip\Authentication`; the core `Token` model is hardened (randomness from `random_bytes`, only the hash stored, atomic redemption) or gets a table of its own | rebuilt sign-in sequence in `WebLogin\WebSignIn` |
 | The person's calendar `GET app-connect/user-events` | core `users/{id}/events` extended by course dates and cancellations, as the core iCal export already does; course colour as `meta` or through `course-memberships` | own route, own document shape |
@@ -234,7 +234,7 @@ Stud.IP e.V. This document is the proposal for that.
 | Block for the app (`Account\AppBlockList`, `Account\AppRequestGate`, page for root) | permission check of the app scope in the core; block in the people administration | check of every request in the session middleware, table `app_connect_blocked_users` |
 | Statistics and error log of the app (`Usage\*`, pages under Admin → System → Stud.App) | core counters for the API requests of a client | tables `app_connect_usage` and `app_connect_errors`, own counting in the session middleware |
 | Event log `APPCONNECT_*` (`Audit\EventLog`) | core actions in `log_actions` | registration as plugin actions |
-| Mail "device connected" (`Mail\ConnectedMail`) | core mail in the recipient's language | two hard-coded language versions |
+| Mail "device connected" (`Mail\ConnectedMail`) | core mail in the recipient's language | texts in the plugin's catalogue |
 | Cleanup cronjob (`AppConnectCleanupJob`) | core cronjob in `lib/cronjobs/`, additionally deleting expired OAuth2 tokens | own autoloader for the cron runner |
 | The person's data export | `PrivacyObject` on the device model | `PrivacyPlugin` on the plugin |
 
@@ -264,7 +264,7 @@ The tables are cut from the start the way they should look in the core.
 
 | Plugin | Core |
 |---|---|
-| `app_connect_devices` | taken over; keeps its name or gets the prefix of the OAuth2 tables (`oauth2_devices`) – the core developers decide |
+| `app_connect_devices` | taken over; keeps its name or gets the prefix of the OAuth2 tables (`oauth2_devices`); the core developers decide |
 | `app_connect_pairing_codes` | taken over (or `oauth2_pairing_codes`) |
 | `app_connect_web_login_tickets` | taken over or merged into a hardened `Token` |
 | `app_connect_settings` | dropped; values move into the configuration |

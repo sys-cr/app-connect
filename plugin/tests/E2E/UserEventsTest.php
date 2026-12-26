@@ -34,6 +34,28 @@ final class UserEventsTest extends E2ETestCase
         self::assertSame([false, false, false, true], self::sorted(array_map(static fn (array $event): bool => $event['attributes']['is-cancelled'], $events)));
     }
 
+    public function testACourseDateRunningAtTheStartOfTheWindowIsPartOfIt(): void
+    {
+        $tokens = self::pair('e2e_autor');
+        $course = self::helper('course', 'e2e_autor');
+        $start = $course['first'] + 3600;
+
+        $answer = self::request(
+            'GET',
+            self::url('jsonapi.php/v1/app-connect/user-events?filter[timestamp]=' . $start . '&page[limit]=100'),
+            null,
+            ['Authorization: Bearer ' . $tokens['access_token']]
+        )->json();
+
+        self::assertSame($start, $answer['meta']['window']['start'] ?? null);
+        self::assertGreaterThan($start, $answer['meta']['window']['end']);
+        $own = array_filter(
+            $answer['data'],
+            static fn (array $event): bool => ($event['relationships']['owner']['data']['id'] ?? null) === $course['course']
+        );
+        self::assertCount(4, $own, 'the first date began an hour before the window');
+    }
+
     /**
      * @param list<bool> $values
      * @return list<bool>

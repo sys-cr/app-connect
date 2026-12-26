@@ -106,7 +106,7 @@ dem Store und verbinde sie neu.
 ## Was gespeichert wird
 
 Für jedes Gerät speichert Stud.IP den Gerätenamen, die Plattform, Art und Zeitpunkt der
-Verbindung und Verweise auf die Anmeldung der App – nie dein Passwort. Weist die App ihre
+Verbindung und Verweise auf die Anmeldung der App, nie dein Passwort. Weist die App ihre
 Echtheit nach, kommt der öffentliche Teil ihres Geräteschlüssels hinzu; er wird mit dem
 Gerät gelöscht. Kopplungscodes und
 Links zum Öffnen von Seiten werden nur als Hash gespeichert und einen Tag nach Ablauf
@@ -217,7 +217,7 @@ connect it again.
 ### What is stored
 
 For each device Stud.IP stores the device name, the platform, how and when it was connected
-and references to the app's sign-in – never your password. When the app proves that it is
+and references to the app's sign-in, never your password. When the app proves that it is
 genuine, the public part of its device key is added; it is deleted with the device. Pairing codes and the links for
 opening pages are stored only as a hash and deleted a day after they expire; a device entry
 is deleted a month after the app's sign-in on that device expired, also when you removed

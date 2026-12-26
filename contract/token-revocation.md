@@ -50,7 +50,8 @@ tables (`oauth2_access_tokens`, `oauth2_refresh_tokens`):
 
 If a device on "Stud.App Verbindung" is bound to that pair, it counts as
 removed, exactly as if the person had removed it there (successor tokens of a
-lineage refreshed at the core endpoint included). A pair that is revoked
+lineage that was refreshed at the core endpoint under a version before 1.3
+included). A pair that is revoked
 already stays revoked without an error. A token of an older step of the
 lineage ends only that step, not the device's current tokens.
 

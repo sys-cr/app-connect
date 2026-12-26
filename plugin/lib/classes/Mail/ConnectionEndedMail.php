@@ -65,7 +65,7 @@ final class ConnectionEndedMail
                     . "Verbinden Sie die App neu, wenn Sie sie weiter nutzen möchten. Waren Sie das nicht? Dann ändern Sie Ihr Passwort. Ihre verbundenen Geräte sehen Sie auf dieser Seite:\n"
                     . "%3\$s\n"
                 ),
-                $deviceName,
+                DeviceName::forMail($deviceName),
                 date(Translation::text('d.m.Y, H:i T'), $time),
                 $profileUrl
             ) . $calendar,

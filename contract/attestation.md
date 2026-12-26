@@ -86,10 +86,12 @@ app-connect-attestation-required`.
 The app client gets tokens only at the plugin's token endpoint. The core's
 endpoint `dispatch.php/api/oauth2/token` refuses every grant of the app
 client with `400 invalid_grant`: there neither the attestation nor the rules
-who may use the app would be checked.
+who may use the app would be checked. The core can also run a request without
+plugins; it then refuses the client by itself, because the client has a
+secret nobody knows, and answers with its error page.
 
 A refused attestation leaves the pairing code or the authorization code
-unused; a refused pairing counts as a failed attempt for the rate limit.
+unused and the challenge used; a refused pairing counts as a failed attempt for the rate limit.
 
 ## Refresh
 
