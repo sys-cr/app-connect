@@ -199,6 +199,16 @@ switch ($args[0] ?? '') {
         );
         out(['ok' => true]);
         break;
+    case 'end-tokens':
+        // The refresh tokens of the person's devices are revoked, the devices stay,
+        // as after a refresh at the core endpoint under a version before 1.3.
+        DBManager::get()->execute(
+            'UPDATE `oauth2_refresh_tokens` `r` JOIN `app_connect_devices` `d` ON `d`.`refresh_token_id` = `r`.`id`
+                SET `r`.`revoked` = 1 WHERE `d`.`user_id` = ? AND `d`.`revoked_at` IS NULL',
+            [user((string) $args[1])->id]
+        );
+        out(['ok' => true]);
+        break;
     case 'devices':
         out(DBManager::get()->fetchAll(
             'SELECT `id`, `device_id`, `paired_via`, `access_token_id`, `refresh_token_id`, `revoked_at`, `attest_format`

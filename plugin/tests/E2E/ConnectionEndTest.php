@@ -108,6 +108,19 @@ final class ConnectionEndTest extends E2ETestCase
         self::assertSame('Verbindung der App beendet', end($subjects));
     }
 
+    public function testADeviceWhoseTokensEndedConnectsAgain(): void
+    {
+        $old = self::pair(self::PERSON);
+        self::helper('end-tokens', self::PERSON);
+
+        $new = self::redeem(self::pairingCode(self::PERSON), $old['device_id']);
+
+        self::assertSame(200, $new->status, $new->body);
+        self::assertSame(200, self::me((string) $new->json()['access_token'])->status, 'the new connection works');
+        self::assertSame(200, self::refresh((string) $new->json()['refresh_token'])->status);
+        self::assertSame(401, self::me($old['access_token'])->status, 'the old one is over');
+    }
+
     public function testAConnectionPastTheMaximumAgeCannotBeRefreshed(): void
     {
         $tokens = self::pair(self::PERSON);
