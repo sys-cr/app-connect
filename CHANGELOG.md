@@ -36,6 +36,8 @@ ein. Bitte aktualisieren.
   Plugins prüft den App-Nachweis und die Regeln, wer die App nutzen darf. Unter `enforce` lehnt
   `POST devices` eine Anmeldung ohne geprüften Schlüssel ab
   (`403 app-connect-attestation-required`) (#117).
+  Der App-Client wird dabei wie im Kern an der Zahl seiner Client-ID erkannt, nicht an ihrer
+  Schreibweise. Das gilt auch für die Regeln, wer die App nutzen darf.
 - Sperrt root eine Person für die App, setzt das Plugin auch ihren Kalenderschlüssel zurück,
   wenn der Kalenderschlüssel eingeschaltet ist. Die Mail „Verbindung der App beendet“ nennt
   Personen mit Kalenderschlüssel die Seite, auf der sie ihn zurücksetzen (#121).
@@ -503,6 +505,8 @@ update.
   code exchange after the browser sign-in, not only the refresh. Only the plugin's endpoint checks
   the app attestation and the rules who may use the app. Under `enforce`, `POST devices` refuses a
   sign-in without a checked key (`403 app-connect-attestation-required`) (#117).
+  The app client is recognised by the number of its client id, as in the core, not by how it is
+  written. This also holds for the rules who may use the app.
 - When root blocks a person for the app, the plugin also resets their calendar key, if the
   calendar key is switched on. The mail "App connection ended" names the page to reset it to
   people who have a calendar key (#121).
