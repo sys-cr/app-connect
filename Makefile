@@ -53,8 +53,7 @@ test-integration: plugin/vendor
 	else \
 		id=$$(docker run -d --rm -e MARIADB_ROOT_PASSWORD=$(IT_DB_PASSWORD) -e MARIADB_DATABASE=app_connect_it -p 127.0.0.1::3306 mariadb:10.11) || exit 1; \
 		port=$$(docker port $$id 3306/tcp | head -1 | sed 's/.*://'); \
-		for i in $$(seq 1 60); do docker exec $$id mariadb-admin ping -uroot -p$(IT_DB_PASSWORD) --silent >/dev/null 2>&1 && break; sleep 1; done; \
-		sleep 2; \
+		for i in $$(seq 1 60); do docker exec $$id mariadb-admin ping -h127.0.0.1 --protocol=tcp -uroot -p$(IT_DB_PASSWORD) --silent >/dev/null 2>&1 && break; sleep 1; done; \
 		cd plugin && APP_CONNECT_TEST_DB="mysql:host=127.0.0.1;port=$$port;dbname=app_connect_it" \
 			APP_CONNECT_TEST_DB_USER=root APP_CONNECT_TEST_DB_PASSWORD=$(IT_DB_PASSWORD) \
 			vendor/bin/phpunit --testsuite integration; status=$$?; \
