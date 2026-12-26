@@ -73,14 +73,14 @@ Schlüssel anlegen lassen, siehe [Fehlerbehebung](#fehlerbehebung).
    | `APP_CONNECT_INSTANCE_NAME`, `APP_CONNECT_INSTANCE_SHORT_NAME` | Name und Kurzname in der App |
    | `APP_CONNECT_PRIVACY_POLICY_URL` | Adresse eurer Datenschutzerklärung |
    | `APP_CONNECT_STORE_APP_STORE`, `APP_CONNECT_STORE_GOOGLE_PLAY` | Store-Links auf der Seite „App holen“ |
-   | `APP_CONNECT_FEATURE_COURSE_CATALOGUE`, `…_BLUBBER`, `…_MENSA` | zusätzliche Funktionen der App |
+   | `APP_CONNECT_FEATURE_COURSE_CATALOGUE`, `APP_CONNECT_FEATURE_BLUBBER`, `APP_CONNECT_FEATURE_MENSA` | Veranstaltungssuche und Vorlesungsverzeichnis, Blubber-Chat und Mensa in der App (alle ab Werk aus) |
    | `APP_CONNECT_FEATURE_FORUM` | Foren der Veranstaltungen in der App (ab Werk aus), siehe [Forum](#forum) |
    | `APP_CONNECT_ROOM_FINDER_PROPERTY` | Name der Raumeigenschaft mit dem Link zu eurem Raumfinder (z. B. `Lageplan`); die Apps zeigen ihn neben dem Raum eines Termins (nur https) |
    | `APP_CONNECT_SUPPORT_EMAIL` | Support-Adresse eurer Einrichtung; die Apps bieten sie für Hilfe und zum Melden von Inhalten an (Barrieren in der App gehen an den Stud.App-Support). **Bitte eintragen:** Ohne Adresse gehen Meldungen von Inhalten an support@studapp2.de, den Support des Projekts Stud.App, und nicht an eure Hochschule. Solange die Adresse fehlt, zeigen die Konfiguration nach dem Speichern und Admin → System → Stud.App einen Hinweis |
    | `APP_CONNECT_DISCLAIMER`, `APP_CONNECT_DISCLAIMER_EN` | euer Hinweistext auf Deutsch und Englisch, etwa dass die Stud.App kein Angebot der Hochschule ist, siehe [Hinweistext](#hinweistext) |
    | `APP_CONNECT_LOGO_URL` | Adresse des Logos (https); das Plugin ruft das Bild ab und liefert es den Apps von diesem Server aus; hochladen geht auch, siehe [Logo](#logo) |
    | `APP_CONNECT_ACCENT_COLOR` | Akzentfarbe (`#RRGGBB`); die Apps leiten daraus ein kontrastsicheres Farbschema ab |
-   | `APP_CONNECT_LINK_HOMEPAGE`, `…_CAMPUS_MANAGEMENT`, `…_LIBRARY`, `…_IT_HELP` | Links in der App (https) |
+   | `APP_CONNECT_LINK_HOMEPAGE`, `APP_CONNECT_LINK_CAMPUS_MANAGEMENT`, `APP_CONNECT_LINK_LIBRARY`, `APP_CONNECT_LINK_IT_HELP` | Links in der App (https) |
    | `APP_CONNECT_MENSA_OPENMENSA_IDS`, `APP_CONNECT_MENSA_URL` | Quelle der Mensa: OpenMensa-IDs (durch Komma getrennt, die erste ist die Vorgabe) oder ein Link zum Speiseplan; nötig für `APP_CONNECT_FEATURE_MENSA` |
    | `APP_CONNECT_FEATURE_MESSAGES`, `APP_CONNECT_FEATURE_EVENT_PLACES` | Nachrichten und Orte von Terminen in der App (ab Werk an) |
    | `APP_CONNECT_FEATURE_COURSEWARE` | Courseware in der App lesen (ab Werk an; nur solange das Kernmodul Courseware aktiv ist) |
@@ -732,14 +732,14 @@ create the keys first, see [Troubleshooting](#troubleshooting).
    | `APP_CONNECT_INSTANCE_NAME`, `APP_CONNECT_INSTANCE_SHORT_NAME` | name and short name shown in the app |
    | `APP_CONNECT_PRIVACY_POLICY_URL` | address of your privacy policy |
    | `APP_CONNECT_STORE_APP_STORE`, `APP_CONNECT_STORE_GOOGLE_PLAY` | store links on the page "Get the app" |
-   | `APP_CONNECT_FEATURE_COURSE_CATALOGUE`, `…_BLUBBER`, `…_MENSA` | additional features of the app |
+   | `APP_CONNECT_FEATURE_COURSE_CATALOGUE`, `APP_CONNECT_FEATURE_BLUBBER`, `APP_CONNECT_FEATURE_MENSA` | course search and catalogue, Blubber chat and mensa in the app (all off by default) |
    | `APP_CONNECT_FEATURE_FORUM` | the courses' forums in the app (off by default), see [Forum](#forum-1) |
    | `APP_CONNECT_ROOM_FINDER_PROPERTY` | name of the room property that holds a link to your room finder (e.g. `Lageplan`); the apps show it next to the room of a course date (https only) |
    | `APP_CONNECT_SUPPORT_EMAIL` | support address of your institution; the apps offer it for help and for reporting content (barriers in the app go to the Stud.App support). **Please set it:** without an address, content reports go to support@studapp2.de, the support of the Stud.App project, and not to your university. While it is missing, the configuration after saving and Admin → System → Stud.App show a notice |
    | `APP_CONNECT_DISCLAIMER`, `APP_CONNECT_DISCLAIMER_EN` | your notice in German and English, for example that the Stud.App is not an offering of the university, see [Notice](#notice) |
    | `APP_CONNECT_LOGO_URL` | address of the logo (https); the plugin fetches the picture and serves it to the apps from this server; uploading works as well, see [Logo](#logo-1) |
    | `APP_CONNECT_ACCENT_COLOR` | accent colour (`#RRGGBB`); the apps derive a contrast-safe colour scheme from it |
-   | `APP_CONNECT_LINK_HOMEPAGE`, `…_CAMPUS_MANAGEMENT`, `…_LIBRARY`, `…_IT_HELP` | links shown in the app (https) |
+   | `APP_CONNECT_LINK_HOMEPAGE`, `APP_CONNECT_LINK_CAMPUS_MANAGEMENT`, `APP_CONNECT_LINK_LIBRARY`, `APP_CONNECT_LINK_IT_HELP` | links shown in the app (https) |
    | `APP_CONNECT_MENSA_OPENMENSA_IDS`, `APP_CONNECT_MENSA_URL` | mensa source: OpenMensa ids (comma separated, the first is the default) or a web menu link; needed for `APP_CONNECT_FEATURE_MENSA` |
    | `APP_CONNECT_FEATURE_MESSAGES`, `APP_CONNECT_FEATURE_EVENT_PLACES` | messages and places of course dates in the app (on by default) |
    | `APP_CONNECT_FEATURE_COURSEWARE` | reading Courseware in the app (on by default; only while the core module Courseware is active) |

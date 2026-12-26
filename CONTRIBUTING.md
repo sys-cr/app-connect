@@ -16,7 +16,7 @@ Das Projekt folgt dem
 2. Erstelle einen Branch von `main`: `feature/<kurzname>` oder `fix/<kurzname>`.
 3. Tests und Dokumentation gehören in denselben Pull Request. Eine Änderung an
    `contract/` kommt zusammen mit den passenden Tests des Plugins und beider Apps.
-4. `make lint`, `make test` und `make analyse` (PHPStan, braucht `STUDIP_CORE`, siehe
+4. `make lint`, `make headers`, `make test` und `make analyse` (PHPStan, braucht `STUDIP_CORE`, siehe
    [`docs/dev/README.md`](docs/dev/README.md)) müssen grün sein, jede neue Datei trägt ihren
    SPDX-Kopf, jeder Commit ist signiert.
 5. Bitte um ein Review. Vor dem Merge ist mindestens eine Freigabe nötig.

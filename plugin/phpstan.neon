@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Bodo Steffen
+# Additional terms under GPL-3.0 section 7: see SUPPLEMENTAL-TERMS.txt
 # Static analysis of the plugin (make analyse). The core's classes come from
 # a checkout of the core, named by STUDIP_CORE, so PHPStan knows their
 # signatures without loading them.

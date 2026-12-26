@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-FileCopyrightText: 2026 Bodo Steffen
 # Additional terms under GPL-3.0 section 7: see SUPPLEMENTAL-TERMS.txt
-.PHONY: help lint analyse locale test-plugin test-contract test test-integration test-e2e dist
+.PHONY: help lint headers analyse locale test-plugin test-contract test test-integration test-e2e dist
 
 VERSION := $(shell sed -n 's/^version=//p' plugin/plugin.manifest)
 
 help:
 	@echo "make lint               php -l over every plugin and test file"
+	@echo "make headers            licence header of every source file"
 	@echo "make analyse            PHPStan (plugin/phpstan.neon); STUDIP_CORE names a checkout of the core with its composer/ dependencies"
 	@echo "make test-plugin        PHPUnit unit tests (plugin/tests/Unit)"
 	@echo "make test-contract      schema and shared test vectors (plugin/tests/Contract)"
@@ -21,6 +22,15 @@ plugin/vendor:
 
 lint:
 	@find plugin tests -path plugin/vendor -prune -o -name '*.php' -print0 | xargs -0 -n1 php -l >/dev/null && echo "php -l: ok"
+
+headers:
+	@missing=$$(git ls-files '*.php' '*.js' '*.sh' '*.yml' '*.neon' '*.po' Makefile | while read -r f; do \
+		for part in 'SPDX-License-Identifier: GPL-3.0-or-later' 'SPDX-FileCopyrightText: ' 'SUPPLEMENTAL-TERMS.txt'; do \
+			head -8 "$$f" | grep -qF "$$part" || { echo "$$f"; break; }; \
+		done; \
+	done); \
+	if [ -n "$$missing" ]; then echo "No complete licence header in:"; echo "$$missing"; exit 1; fi; \
+	echo "headers: ok"
 
 # PHPStan needs the core's sources to know its classes; CI fetches the core
 # the end-to-end tests pin for 6.3.
