@@ -6,7 +6,7 @@ Alle nennenswerten Änderungen an diesem Projekt stehen in dieser Datei. Das For
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/).
 
-## [1.3.1] - 2026-12-25
+## [1.3.1] - 2026-12-28
 
 Diese Version schließt mehrere Sicherheitslücken und führt den Nachweis der echten Stud.App
 ein. Bitte aktualisieren.
@@ -520,7 +520,7 @@ All notable changes to this project are documented in this file. The format foll
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
-### [1.3.1] - 2026-12-25
+### [1.3.1] - 2026-12-28
 
 This version closes several security gaps and introduces proof of the genuine Stud.App. Please
 update.
