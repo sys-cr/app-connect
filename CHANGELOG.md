@@ -6,7 +6,11 @@ Alle nennenswerten Änderungen an diesem Projekt stehen in dieser Datei. Das For
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/).
 
+<a id="v1.3.1"></a>
+
 ## [1.3.1] - 2026-12-28
+
+Zum Ausprobieren: [Testfälle zu 1.3.1](TESTCASES.md#v1.3.1)
 
 Diese Version schließt mehrere Sicherheitslücken und führt den Nachweis der echten Stud.App
 ein. Bitte aktualisieren.
@@ -20,56 +24,64 @@ ein. Bitte aktualisieren.
   bekommt nur noch das Token des App-Clients, jeder Link gehört damit zu einer App-Verbindung und
   endet mit ihr. Die Grenze für falsche Passwörter an dieser Route entfällt
   (GHSA-v66h-vmp3-rpxj).
-- Gesperrte, abgelaufene, nicht aktivierte oder gelöschte Konten und Rollen ohne App-Zugang
+- <a id="zu-ac-004-1"></a>Gesperrte, abgelaufene, nicht aktivierte oder gelöschte Konten und Rollen ohne App-Zugang
   verlieren den Zugang mit der nächsten Anfrage (`401 app-connect-account-unavailable`), auch an
   den Kern-Routen, statt erst mit dem Ablauf des Access-Tokens. Eine Sperre durch root gilt auch,
   wenn der Widerruf des Tokens scheitert. Lässt sich der Zugang nicht prüfen, antwortet das Plugin
   `503 app-connect-check-failed`, statt die Anfrage durchzulassen (GHSA-x6jq-6733-5559).
+  Test: [AC-004](TESTCASES.md#ac-004).
 - Eine Browser-Anmeldung, die kein Gerät registriert, bekommt nur ihr erstes Access-Token. Die
   Erneuerung wird abgelehnt, das Token-Paar widerrufen, und die Person bekommt die Mail
   „Anmeldung der App beendet“. Web-Login und Kalenderschlüssel gibt es nur für ein Token mit
   registriertem Gerät (`403 app-connect-device-required`) (GHSA-5pc7-8cr6-6mxf).
-- Instanzen können den Nachweis der echten Stud.App verlangen, siehe „App-Nachweis“ unter
+- <a id="zu-ac-008-1"></a>Instanzen können den Nachweis der echten Stud.App verlangen, siehe „App-Nachweis“ unter
   „Neu“ (GHSA-7chq-75xx-cqmx).
-- Am Token-Endpunkt des Kerns lehnt das Plugin jetzt jeden Antrag des App-Clients ab, auch den
+  Test: [AC-008](TESTCASES.md#ac-008).
+- <a id="zu-ac-015-2"></a>Am Token-Endpunkt des Kerns lehnt das Plugin jetzt jeden Antrag des App-Clients ab, auch den
   Code-Tausch nach der Anmeldung im Browser, nicht nur die Erneuerung. Nur der Endpunkt des
   Plugins prüft den App-Nachweis und die Regeln, wer die App nutzen darf. Unter `enforce` lehnt
   `POST devices` eine Anmeldung ohne geprüften Schlüssel ab
   (`403 app-connect-attestation-required`) (#117).
   Der App-Client wird dabei wie im Kern an der Zahl seiner Client-ID erkannt, nicht an ihrer
   Schreibweise. Das gilt auch für die Regeln, wer die App nutzen darf.
-- Der App-Client trägt im Kern jetzt ein zufälliges Secret, das niemand kennt. Der Token-Endpunkt
+  Test: [AC-015](TESTCASES.md#ac-015).
+- <a id="zu-ac-015-1"></a>Der App-Client trägt im Kern jetzt ein zufälliges Secret, das niemand kennt. Der Token-Endpunkt
   des Kerns lehnt ihn damit auch dann ab, wenn eine Anfrage ohne das Plugin läuft: Stud.IP lässt
   sich je Sitzung ohne Plugins aufrufen. Bisher ließen sich dort mit einem eigenen Konto der
   App-Nachweis, die Bindung an ein Gerät und die Regeln zum App-Zugang umgehen. Bestehende
   Verbindungen bleiben erhalten. Der Endpunkt des Plugins verlangt bei der Anmeldung im Browser
   immer PKCE.
-- Wird ein Konto gesperrt oder verliert es die Berechtigung für die App, enden seine
+  Test: [AC-015](TESTCASES.md#ac-015).
+- <a id="zu-ac-003-2"></a>Wird ein Konto gesperrt oder verliert es die Berechtigung für die App, enden seine
   App-Verbindungen sofort. Bisher wies erst die Prüfung der nächsten Anfrage das Token ab.
+  Tests: [AC-003](TESTCASES.md#ac-003), [AC-004](TESTCASES.md#ac-004).
 - Ohne die PHP-Erweiterung sodium nimmt der Kern Access-Tokens in weiteren Schreibweisen an. Die
   Prüfung des App-Zugangs erkennt jetzt auch diese.
-- Sperrt root eine Person für die App, setzt das Plugin auch ihren Kalenderschlüssel zurück,
+- <a id="zu-ac-003-1"></a>Sperrt root eine Person für die App, setzt das Plugin auch ihren Kalenderschlüssel zurück,
   wenn der Kalenderschlüssel eingeschaltet ist. Die Mail „Verbindung der App beendet“ nennt
   Personen mit Kalenderschlüssel die Seite, auf der sie ihn zurücksetzen (#121).
+  Test: [AC-003](TESTCASES.md#ac-003).
 - Zu viele abgelehnte Token-Anfragen von einer Adresse beantwortet das Plugin mit `429`, ohne die
   Tokens zu öffnen. Jedes Öffnen kostet Rechenzeit.
 - Lassen sich die Einstellungen des Plugins nicht lesen, antwortet es auf Anfragen mit einem
   Access-Token `503 app-connect-check-failed`, statt sie ungeprüft durchzulassen.
-- Was root in einer Sitzung ohne Plugins ändert (App-Verbindung oder Plugin ausschalten, Konto
+- <a id="zu-ac-014-1"></a>Was root in einer Sitzung ohne Plugins ändert (App-Verbindung oder Plugin ausschalten, Konto
   sperren oder löschen), holt der tägliche Aufräum-Cronjob jetzt nach. Bei ausgeschalteter
   App-Verbindung weist das Plugin auch ein übersehenes Token ab.
+  Test: [AC-014](TESTCASES.md#ac-014).
 - Von zwei gleichzeitigen Einlösungen desselben Codes nach der Browser-Anmeldung bekommt nur noch
   eine Tokens.
 
 ### Neu
 
-- App-Verbindungen enden jetzt auch, wenn die Person in Stud.IP ein neues Passwort setzt, wenn
+- <a id="zu-ac-005-1"></a>App-Verbindungen enden jetzt auch, wenn die Person in Stud.IP ein neues Passwort setzt, wenn
   ein schon verbrauchtes Refresh-Token erneut vorgelegt wird (die Person bekommt dann die Mail
   „Verbindung der App beendet“) und nach einer einstellbaren Höchstdauer
   (`APP_CONNECT_MAX_CONNECTION_DAYS`, ab Werk keine) (#88). Ging die Antwort auf eine Erneuerung
   verloren, darf die App mit dem alten Refresh-Token noch einmal erneuern, solange niemand die
   neuen Tokens benutzt hat. Bisher war sie danach abgemeldet.
-- App-Nachweis: Instanzen können verlangen, dass sich die App bei Kopplung, Anmeldung im Browser
+  Tests: [AC-005](TESTCASES.md#ac-005), [AC-006](TESTCASES.md#ac-006).
+- <a id="zu-ac-007-1"></a>App-Nachweis: Instanzen können verlangen, dass sich die App bei Kopplung, Anmeldung im Browser
   und jeder Token-Erneuerung als echte Stud.App ausweist (App Attest unter iOS, Key Attestation
   unter Android). Das Plugin prüft selbst, ohne Apple oder Google anzurufen; der Cronjob lädt
   nur die öffentliche Sperrliste von Google. Der geprüfte Schlüssel wird am Gerät gespeichert,
@@ -83,35 +95,41 @@ ein. Bitte aktualisieren.
   KeyDescription trägt (#113) und der Schlüssel ein EC-Schlüssel ist (#131); fehlerhafte
   Zertifikate werden abgelehnt statt mit einem Serverfehler beantwortet (#115). Eigene Builds,
   Fork-Builds und Custom-ROMs werden nicht eigens unterstützt (#100).
+  Tests: [AC-007](TESTCASES.md#ac-007), [AC-008](TESTCASES.md#ac-008).
 
-- Schalter `APP_CONNECT_FEATURE_FORUM` für die Foren der Veranstaltungen in der App, ab Werk aus.
+- <a id="zu-ac-009-1"></a>Schalter `APP_CONNECT_FEATURE_FORUM` für die Foren der Veranstaltungen in der App, ab Werk aus.
   Solange er aus ist, zeigen die Apps nichts vom Forum an. Die Discovery meldet ihn als Funktion
   `forum`.
+  Test: [AC-009](TESTCASES.md#ac-009).
 
 ### Geändert
 
-- Die Grenze für fehlgeschlagene Kopplungen je Adresse steigt von 10 auf 100 in 10 Minuten. Teilen
+- <a id="zu-ac-013-1"></a>Die Grenze für fehlgeschlagene Kopplungen je Adresse steigt von 10 auf 100 in 10 Minuten. Teilen
   sich viele Personen eine Adresse, etwa im Campus-WLAN hinter NAT, konnte eine einzelne Person das
   Koppeln für alle blockieren (#85).
+  Tests: [AC-013](TESTCASES.md#ac-013), [AC-016](TESTCASES.md#ac-016).
 - Die Grenze für Challenges des App-Nachweises liegt bei 300 je Adresse in 10 Minuten, damit sich
   auch hinter NAT viele Personen kurz nacheinander verbinden können.
 - Für alle Grenzen je Adresse zählt eine IPv6-Adresse mit ihrem /64-Präfix. Ein einzelner
   Anschluss hat meist ein ganzes /64 und konnte so mit jeder Adresse einen neuen Zähler beginnen
   (#119).
-- Nach dem Speichern warnt die Konfiguration, wenn `APP_CONNECT_STATISTICS_RETENTION_DAYS` oder
+- <a id="zu-ac-010-1"></a>Nach dem Speichern warnt die Konfiguration, wenn `APP_CONNECT_STATISTICS_RETENTION_DAYS` oder
   `APP_CONNECT_MAX_CONNECTION_DAYS` keine ganze Zahl von 0 bis 3650 ist. Eine negative
   Aufbewahrung gilt als ab Werk (90 Tage) statt als 0, die Zählung und Fehler-Log gelöscht hätte
   (#125).
+  Test: [AC-010](TESTCASES.md#ac-010).
 
 ### Behoben
 
-- Verbindet sich ein Gerät neu, dessen Tokens schon beendet waren, bleiben die neuen Tokens
+- <a id="zu-ac-002-1"></a>Verbindet sich ein Gerät neu, dessen Tokens schon beendet waren, bleiben die neuen Tokens
   gültig. Bisher widerrief das Plugin sie gleich mit.
+  Tests: [AC-002](TESTCASES.md#ac-002), [AC-016](TESTCASES.md#ac-016), [AC-017](TESTCASES.md#ac-017).
 - Schickt die App die Registrierung nach der Browser-Anmeldung zweimal gleichzeitig, gilt die
   erste, die zweite bekommt `409`. Bisher kam `500`.
 - Der Kalender-Abruf nennt sein Zeitfenster (`meta.window`) und enthält auch Kurstermine, die zu
   Beginn des Fensters schon laufen.
-- Der Gerätename in den Mails kann keinen Link mehr enthalten.
+- <a id="zu-ac-002-2"></a>Der Gerätename in den Mails kann keinen Link mehr enthalten.
+  Test: [AC-002](TESTCASES.md#ac-002).
 - Ein Logo auf dem eigenen Server lädt der Cronjob auch dann, wenn `$ABSOLUTE_URI_STUDIP` fehlt.
   Ein Logo, das während eines Abrufs hochgeladen wird, bleibt erhalten.
 - Beim Einschalten warnt das Plugin, wenn die Apps die Adresse der Instanz nicht annehmen, etwa
@@ -149,11 +167,12 @@ ein. Bitte aktualisieren.
 
 ### Hinweise zum Update
 
-- Sechs Migrationen: `027` (verbrauchte Refresh-Tokens, Höchstdauer einer Verbindung), `028`
+- <a id="zu-ac-001-1"></a>Sechs Migrationen: `027` (verbrauchte Refresh-Tokens, Höchstdauer einer Verbindung), `028`
   (App-Nachweis), `029` (Schalter für das Forum), `030` (Secret des App-Clients) und `031`
   (Erneuerung nach einer verlorenen Antwort); `032` berichtigt eine Beschreibung. Von 1.2.2 oder 1.2.3 aus
   laufen dazu `021` bis `026` aus 1.3.0, von älteren 1.2-Versionen aus auch `018` bis
   `020`.
+  Test: [AC-001](TESTCASES.md#ac-001).
 - Der App-Nachweis ist ab Werk aus. Erst einige Wochen `observe` und die Tabelle „App-Nachweis“
   der Statistik ansehen, dann `enforce`. Unter `enforce` verbinden nur die Apps ab Version 1.1.
 - Der App-Nachweis braucht die PHP-Erweiterung OpenSSL, die Stud.IP für OAuth2 ohnehin
@@ -161,7 +180,11 @@ ein. Bitte aktualisieren.
 - Der Token-Endpunkt des Kerns gibt dem App-Client keine Tokens mehr. Die Apps nutzen ihn
   nicht und sind davon nicht betroffen.
 
+<a id="v1.3.0"></a>
+
 ## [1.3.0] - 2026-12-21
+
+Zum Ausprobieren: [Testfälle zu 1.3.0](TESTCASES.md#v1.3.0)
 
 Das Release 1.3.0 ist zurückgezogen. Sein Inhalt steckt vollständig in 1.3.1; bitte 1.3.1
 installieren.
@@ -178,7 +201,7 @@ Sie enthält auch die Änderung aus 1.2.3, die nicht einzeln veröffentlicht wur
 
 ### Neu
 
-- Konfigurierbarer Hinweistext auf der Seite „Stud.App Verbindung“ (`APP_CONNECT_DISCLAIMER`,
+- <a id="zu-ac-011-1"></a>Konfigurierbarer Hinweistext auf der Seite „Stud.App Verbindung“ (`APP_CONNECT_DISCLAIMER`,
   zweisprachig mit `APP_CONNECT_DISCLAIMER_EN`): Eine Hochschule kann damit klarstellen, dass
   die Stud.App eine Drittanwendung und kein Angebot der Hochschule ist. Leer: kein Hinweis. Der
   Text wird der App über die Discovery mitgegeben, damit sie ihn bei der ersten Nutzung einmalig
@@ -186,23 +209,26 @@ Sie enthält auch die Änderung aus 1.2.3, die nicht einzeln veröffentlicht wur
   2000 Zeichen; das Plugin warnt nach dem Speichern, wenn es ihn nicht verwenden kann (#72).
   Bestätigt wird er nur einmal: beim Koppeln durch das Erzeugen des QR-Codes, nach einer Anmeldung
   im Browser in der App (#83).
+  Test: [AC-011](TESTCASES.md#ac-011).
 - Die Statistik der App-Aufrufe (Admin → System → Stud.App) schlüsselt Aufrufe jetzt nach
   Route, Status und Grund auf und ordnet sie ein (ok, korrekt abgelehnt, Fehler, unklar), damit
   erkennbar wird, ob ein 4xx/5xx ein echtes Instanz-Problem oder eine korrekt abgelehnte Anfrage
   ist. Der Grund ist der Fehlercode des Plugins; Kernrouten zeigen nur den Status (#65).
-- Neuer anonymer Fehler-Log (eigene Unterseite): ein Eintrag je Aufruf, der wahrscheinlich ein
+- <a id="zu-ac-012-1"></a>Neuer anonymer Fehler-Log (eigene Unterseite): ein Eintrag je Aufruf, der wahrscheinlich ein
   Problem ist (5xx sowie vom Plugin wegen falscher App-Angaben abgelehnte 4xx), mit Zeit,
   Methode, Route-Schablone, Grund, Plattform, App-, Core- und Plugin-Version, kurzer Ursache und
   einer zufälligen Referenz, die die App anzeigt. Ohne Person, Gerät oder Token. Aufbewahrung wie
   die Statistik (`APP_CONNECT_STATISTICS_RETENTION_DAYS`) (#65). Gleichartige Fehler nimmt der
   Log höchstens 50 Mal je Stunde auf; ein Suchfeld findet Einträge über die Referenz (#71).
+  Test: [AC-012](TESTCASES.md#ac-012).
 - Lehnt der Token-Endpunkt ein Konto ab, das die App nicht nutzen darf, nennt der OAuth2-Fehler
   in `app_connect_code` den Grund. Die App kann damit eine Sperre von einem entfernten Gerät
   unterscheiden (#70).
-- Jeder protokollierte Fehler bekommt eine Referenz, auch ein Kern-5xx ohne Plugin-Fehlercode,
+- <a id="zu-ac-012-2"></a>Jeder protokollierte Fehler bekommt eine Referenz, auch ein Kern-5xx ohne Plugin-Fehlercode,
   und das Plugin schreibt dazu je eine Zeile ins Server-Log (`app-connect error [Referenz]
   Status Methode Route`). So lässt sich ein gemeldeter Fehler über die Referenz im Server-Log
   wiederfinden, bei einem Kern-5xx direkt neben dem Stacktrace des Kerns (#65).
+  Test: [AC-012](TESTCASES.md#ac-012).
 - Die App sendet ihre Version anonym im Kopf `X-App-Version` mit; sie erscheint nur im Fehler-Log
   und benennt den Build, nicht das Gerät oder die Person (#65).
 
@@ -222,6 +248,8 @@ Sie enthält auch die Änderung aus 1.2.3, die nicht einzeln veröffentlicht wur
   und den Schalter für Admin- und Root-Konten. **Bitte gleicht eure Datenschutzerklärung mit dem
   Textbaustein ab** (#73).
 
+<a id="v1.2.3"></a>
+
 ## [1.2.3] - 2026-12-17
 
 Nicht einzeln veröffentlicht, enthalten in 1.3.0.
@@ -236,6 +264,8 @@ Nicht einzeln veröffentlicht, enthalten in 1.3.0.
   ab und wird nach dem Wiedereinschalten neu verbunden. Noch verbundene Geräte lassen sich weiter
   entfernen. Bisher zeigte das Profil trotz „Aus“ einen QR-Code, und eine Verbindung war
   möglich (#60).
+
+<a id="v1.2.2"></a>
 
 ## [1.2.2] - 2026-12-15
 
@@ -269,6 +299,8 @@ Nicht einzeln veröffentlicht, enthalten in 1.3.0.
   Cronjob danach ab. Eine Migration stellt die Token-IDs des Plugins auf `latin1_bin` um;
   der Vergleich gelingt nun mit jeder Sortierung. Nach dem Update `plugin:migrate`
   ausführen und den Cronjob unter Admin → System → Cronjobs wieder aktivieren (#58).
+
+<a id="v1.2.1"></a>
 
 ## [1.2.1] - 2026-11-20
 
@@ -330,6 +362,8 @@ Version 1.2.1 setzt die Befunde eines zweiten externen Audits von Version 1.2.0
   und Widerruf, die Sperre des Refresh am Kern-Endpunkt, gesperrtes Konto, Ausschalten der
   App-Verbindung, Anmeldung im Web aus der App und der QR-Code im Profil. GitHub Actions
   führt sie für 6.0 und 6.3 aus (#12).
+
+<a id="v1.2.0"></a>
 
 ## [1.2.0] - 2026-11-13
 
@@ -407,6 +441,8 @@ Version 1.2.0 setzt die Befunde eines externen Audits von Version 1.1.1 um.
 - admin- und root-Konten öffnen Stud.IP-Seiten aus der App erst wieder ohne Anmeldung,
   wenn ihr `APP_CONNECT_WEB_LOGIN_PRIVILEGED` einschaltet.
 
+<a id="v1.1.1"></a>
+
 ## [1.1.1] - 2026-11-08
 
 ### Änderungen
@@ -416,6 +452,8 @@ Version 1.2.0 setzt die Befunde eines externen Audits von Version 1.1.1 um.
 - Der Widerruf lässt 300 statt 30 Anfragen je Adresse in 10 Minuten zu. Hinter einem
   gemeinsamen Netz der Hochschule (NAT, Proxy) teilen sich viele Personen eine Adresse;
   die Grenze für die ganze Instanz bleibt bei 300 je Minute.
+
+<a id="v1.1.0"></a>
 
 ## [1.1.0] - 2026-11-08
 
@@ -436,6 +474,8 @@ Version 1.2.0 setzt die Befunde eines externen Audits von Version 1.1.1 um.
 
 - Der Datenschutzbaustein nennt OpenMensa, Links, Web-Anmeldung, Ereignisprotokoll und den
   Meldeweg; die Grenze bei `REMOTE_ADDR` hinter Proxys ist beschrieben.
+
+<a id="v1.0.0"></a>
 
 ## [1.0.0] - 2026-11-02
 
@@ -520,7 +560,11 @@ All notable changes to this project are documented in this file. The format foll
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+<a id="v1.3.1-en"></a>
+
 ### [1.3.1] - 2026-12-28
+
+To try it out: [test cases for 1.3.1](TESTCASES.md#v1.3.1-en)
 
 This version closes several security gaps and introduces proof of the genuine Stud.App. Please
 update.
@@ -533,53 +577,61 @@ update.
 - `web-login` no longer accepts a password over HTTP Basic. Only a token of the app client gets a
   link for the web sign-in, so every link belongs to an app connection and ends with it. The limit
   for wrong passwords at this route is gone (GHSA-v66h-vmp3-rpxj).
-- Locked, expired, not activated or deleted accounts and roles without app access lose access with
+- <a id="zu-ac-004-1-en"></a>Locked, expired, not activated or deleted accounts and roles without app access lose access with
   the next request (`401 app-connect-account-unavailable`), also at the core's routes, instead of
   only when the access token expires. A block set by root holds even when revoking the token
   fails. When access cannot be checked, the plugin answers `503 app-connect-check-failed` instead
   of letting the request through (GHSA-x6jq-6733-5559).
+  Test: [AC-004](TESTCASES.md#ac-004-en).
 - A browser sign-in that registers no device gets only its first access token. The refresh is
   refused, the token pair revoked, and the person gets the mail "App sign-in ended". Web login and
   the calendar key are only available to a token with a registered device
   (`403 app-connect-device-required`) (GHSA-5pc7-8cr6-6mxf).
-- Instances can require proof of the genuine Stud.App, see "App check" under "Added"
+- <a id="zu-ac-008-1-en"></a>Instances can require proof of the genuine Stud.App, see "App check" under "Added"
   (GHSA-7chq-75xx-cqmx).
-- At the core's token endpoint the plugin now refuses every request of the app client, also the
+  Test: [AC-008](TESTCASES.md#ac-008-en).
+- <a id="zu-ac-015-2-en"></a>At the core's token endpoint the plugin now refuses every request of the app client, also the
   code exchange after the browser sign-in, not only the refresh. Only the plugin's endpoint checks
   the app attestation and the rules who may use the app. Under `enforce`, `POST devices` refuses a
   sign-in without a checked key (`403 app-connect-attestation-required`) (#117).
   The app client is recognised by the number of its client id, as in the core, not by how it is
   written. This also holds for the rules who may use the app.
-- In the core the app client now carries a random secret nobody knows. With it the core's token
+  Test: [AC-015](TESTCASES.md#ac-015-en).
+- <a id="zu-ac-015-1-en"></a>In the core the app client now carries a random secret nobody knows. With it the core's token
   endpoint refuses the client also when a request runs without the plugin: Stud.IP can be used
   without plugins per session. Before, someone with an account of their own could get past the app
   check, the binding to a device and the rules who may use the app there. Existing connections
   stay. The plugin's endpoint always requires PKCE for the browser sign-in.
-- When an account is locked or loses its permission to use the app, its app connections end at
+  Test: [AC-015](TESTCASES.md#ac-015-en).
+- <a id="zu-ac-003-2-en"></a>When an account is locked or loses its permission to use the app, its app connections end at
   once. Before, only the check of the next request turned the token away.
+  Tests: [AC-003](TESTCASES.md#ac-003-en), [AC-004](TESTCASES.md#ac-004-en).
 - Without the PHP extension sodium the core accepts access tokens in further spellings. The check
   of app access now recognises these as well.
-- When root blocks a person for the app, the plugin also resets their calendar key, if the
+- <a id="zu-ac-003-1-en"></a>When root blocks a person for the app, the plugin also resets their calendar key, if the
   calendar key is switched on. The mail "App connection ended" names the page to reset it to
   people who have a calendar key (#121).
+  Test: [AC-003](TESTCASES.md#ac-003-en).
 - Too many refused token requests from one address are answered with `429` without opening the
   tokens. Each opening costs computing time.
 - When the plugin's settings cannot be read, requests with an access token get
   `503 app-connect-check-failed` instead of passing unchecked.
-- What root changes in a session without plugins (switching off the app connection or the plugin,
+- <a id="zu-ac-014-1-en"></a>What root changes in a session without plugins (switching off the app connection or the plugin,
   locking or deleting an account), the daily cleanup cronjob now catches up on. While the app
   connection is switched off, the plugin also refuses a token that was missed.
+  Test: [AC-014](TESTCASES.md#ac-014-en).
 - Of two exchanges of the same code at once after the browser sign-in, only one gets tokens now.
 
 #### Added
 
-- App connections now also end when the person sets a new password in Stud.IP, when a refresh
+- <a id="zu-ac-005-1-en"></a>App connections now also end when the person sets a new password in Stud.IP, when a refresh
   token that was already used up is presented again (the person then gets the mail "App
   connection ended"), and after a configurable maximum age (`APP_CONNECT_MAX_CONNECTION_DAYS`,
   none by default) (#88). When the answer to a refresh got lost, the app may refresh with the
   old refresh token once more, as long as nobody has used the new tokens. Before, it was signed
   out.
-- App check: instances can require the app to prove at pairing, at the browser sign-in and at
+  Tests: [AC-005](TESTCASES.md#ac-005-en), [AC-006](TESTCASES.md#ac-006-en).
+- <a id="zu-ac-007-1-en"></a>App check: instances can require the app to prove at pairing, at the browser sign-in and at
   every token refresh that it is the genuine Stud.App (App Attest on iOS, Key Attestation on
   Android). The plugin verifies this itself, without calling Apple or Google; the cron job only
   downloads Google's public revocation list. The verified key is stored with the device, and
@@ -592,33 +644,39 @@ update.
   counts only when the key's certificate alone carries a KeyDescription (#113) and the key is an
   EC key (#131); malformed certificates are refused instead of answered with a server error
   (#115). Own builds, fork builds and custom ROMs are not specifically supported (#100).
+  Tests: [AC-007](TESTCASES.md#ac-007-en), [AC-008](TESTCASES.md#ac-008-en).
 
-- Switch `APP_CONNECT_FEATURE_FORUM` for the courses' forums in the app, off by default. While it
+- <a id="zu-ac-009-1-en"></a>Switch `APP_CONNECT_FEATURE_FORUM` for the courses' forums in the app, off by default. While it
   is off, the apps show nothing of the forum. The discovery announces it as the feature `forum`.
+  Test: [AC-009](TESTCASES.md#ac-009-en).
 
 #### Changed
 
-- The limit for failed pairings per address rises from 10 to 100 in 10 minutes. Where many people
+- <a id="zu-ac-013-1-en"></a>The limit for failed pairings per address rises from 10 to 100 in 10 minutes. Where many people
   share one address, such as a campus network behind NAT, a single person could block pairing for
   everyone (#85).
+  Tests: [AC-013](TESTCASES.md#ac-013-en), [AC-016](TESTCASES.md#ac-016-en).
 - The limit for challenges of the app check is 300 per address in 10 minutes, so that many people
   behind NAT can connect shortly after one another.
 - For every limit per address an IPv6 address counts by its /64 prefix. A single connection
   usually holds a whole /64 and could start a new counter with every address (#119).
-- After saving, the configuration warns when `APP_CONNECT_STATISTICS_RETENTION_DAYS` or
+- <a id="zu-ac-010-1-en"></a>After saving, the configuration warns when `APP_CONNECT_STATISTICS_RETENTION_DAYS` or
   `APP_CONNECT_MAX_CONNECTION_DAYS` is not a whole number from 0 to 3650. A negative retention
   counts as the default (90 days) instead of 0, which would have deleted the statistics and the
   error log (#125).
+  Test: [AC-010](TESTCASES.md#ac-010-en).
 
 #### Fixed
 
-- When a device whose tokens had already ended connects again, the new tokens stay valid. Before,
+- <a id="zu-ac-002-1-en"></a>When a device whose tokens had already ended connects again, the new tokens stay valid. Before,
   the plugin revoked them right away.
+  Tests: [AC-002](TESTCASES.md#ac-002-en), [AC-016](TESTCASES.md#ac-016-en), [AC-017](TESTCASES.md#ac-017-en).
 - When the app sends the registration after the browser sign-in twice at once, the first one
   counts and the second gets `409`. Before, it got `500`.
 - The calendar route names its window (`meta.window`) and also returns course dates that are
   already running when the window begins.
-- The device name in the mails can no longer contain a link.
+- <a id="zu-ac-002-2-en"></a>The device name in the mails can no longer contain a link.
+  Test: [AC-002](TESTCASES.md#ac-002-en).
 - The cronjob fetches a logo on the instance's own server also when `$ABSOLUTE_URI_STUDIP` is
   missing. A logo uploaded during a fetch stays.
 - When switched on, the plugin warns if the apps do not accept the instance's address, for example
@@ -655,10 +713,11 @@ update.
 
 #### Upgrade notes
 
-- Six migrations: `027` (used-up refresh tokens, maximum age of a connection), `028` (app
+- <a id="zu-ac-001-1-en"></a>Six migrations: `027` (used-up refresh tokens, maximum age of a connection), `028` (app
   check), `029` (switch for the forum), `030` (secret of the app client) and `031` (refresh after
   a lost answer); `032` corrects a description. From 1.2.2 or 1.2.3, `021` to
   `026` of 1.3.0 run as well, from earlier 1.2 versions also `018` to `020`.
+  Test: [AC-001](TESTCASES.md#ac-001-en).
 - The app check is off by default. Run `observe` for some weeks and look at the table "App check"
   in the statistics first, then `enforce`. Under `enforce` only the apps from version 1.1 on
   connect.
@@ -666,7 +725,11 @@ update.
 - The core's token endpoint no longer hands out tokens to the app client. The apps do not use it
   and are not affected.
 
+<a id="v1.3.0-en"></a>
+
 ### [1.3.0] - 2026-12-21
+
+To try it out: [test cases for 1.3.0](TESTCASES.md#v1.3.0-en)
 
 The release 1.3.0 is withdrawn. Its content is fully contained in 1.3.1; please install 1.3.1.
 
@@ -682,29 +745,32 @@ contains the change of 1.2.3, which was not released on its own (#60).
 
 #### Added
 
-- Configurable notice on the "Stud.App Verbindung" page (`APP_CONNECT_DISCLAIMER`, bilingual
+- <a id="zu-ac-011-1-en"></a>Configurable notice on the "Stud.App Verbindung" page (`APP_CONNECT_DISCLAIMER`, bilingual
   with `APP_CONNECT_DISCLAIMER_EN`): a university can state that the Stud.App is a third-party
   application and not an offering of the university. Empty: no notice. The text is announced to
   the app through the discovery, so the app can show it once on first use and have it confirmed
   (#62, #66). Page and app use the same text, at most 2000 characters; the plugin warns after
   saving when it cannot use it (#72). It is confirmed only once: by creating the QR code when
   pairing, in the app after signing in through the browser (#83).
+  Test: [AC-011](TESTCASES.md#ac-011-en).
 - The statistics of the app's requests (Admin → System → Stud.App) now break requests down by
   route, status and reason and sort each into a category (ok, correctly refused, error, unclear),
   so it is visible whether a 4xx/5xx is a real instance problem or a correctly refused request.
   The reason is the plugin's error code; core routes show only the status (#65).
-- A new anonymous error log (its own sub-page): one row per request that is likely a problem (any
+- <a id="zu-ac-012-1-en"></a>A new anonymous error log (its own sub-page): one row per request that is likely a problem (any
   5xx, and 4xx the plugin refused because the app sent something wrong), with the time, method,
   route pattern, reason, platform, app, core and plugin version, a short cause and a random
   reference the app shows. Without a person, device or token. Kept as long as the statistics
   (`APP_CONNECT_STATISTICS_RETENTION_DAYS`) (#65). Errors of the same kind enter the log at most
   50 times per hour; a search field finds entries by their reference (#71).
+  Test: [AC-012](TESTCASES.md#ac-012-en).
 - When the token endpoint refuses an account that may not use the app, the OAuth2 error names the
   reason in `app_connect_code`, so the app can tell a block from a removed device (#70).
-- Every logged error gets a reference, a core 5xx without a plugin error code included, and the
+- <a id="zu-ac-012-2-en"></a>Every logged error gets a reference, a core 5xx without a plugin error code included, and the
   plugin writes one line per error to the server log (`app-connect error [reference] status
   method route`). A reported error can thus be found again by its reference in the server log,
   for a core 5xx right next to the core's stack trace (#65).
+  Test: [AC-012](TESTCASES.md#ac-012-en).
 - The app sends its version anonymously in the `X-App-Version` header; it appears only in the
   error log and names the build, not the device or the person (#65).
 
@@ -723,6 +789,8 @@ contains the change of 1.2.3, which was not released on its own (#60).
   version, the notice and the switch for admin and root accounts. **Please check your privacy
   policy against the text** (#73).
 
+<a id="v1.2.3-en"></a>
+
 ### [1.2.3] - 2026-12-17
 
 Not released on its own, contained in 1.3.0.
@@ -736,6 +804,8 @@ Not released on its own, contained in 1.3.0.
   does not revoke the tokens; the Stud.App, however, signs out and is connected anew after
   switching back on. Devices still connected can be removed. Until now the profile showed a
   QR code despite "off", and a connection was possible (#60).
+
+<a id="v1.2.2-en"></a>
 
 ### [1.2.2] - 2026-12-15
 
@@ -769,6 +839,8 @@ Not released on its own, contained in 1.3.0.
   the plugin's token ids to `latin1_bin`; the comparison now works with any collation.
   After the update run `plugin:migrate` and switch the cron job back on under Admin →
   System → Cronjobs (#58).
+
+<a id="v1.2.1-en"></a>
 
 ### [1.2.1] - 2026-11-20
 
@@ -826,6 +898,8 @@ of 13 November).
   revocation, the refused refresh at the core endpoint, a locked account, switching the
   app connection off, the web login from the app and the QR code on the profile page.
   GitHub Actions runs them for 6.0 and 6.3 (#12).
+
+<a id="v1.2.0-en"></a>
 
 ### [1.2.0] - 2026-11-13
 
@@ -898,6 +972,8 @@ Version 1.2.0 addresses the findings of an external audit of version 1.1.1.
 - admin and root accounts open Stud.IP pages from the app without signing in again only
   once you switch `APP_CONNECT_WEB_LOGIN_PRIVILEGED` on.
 
+<a id="v1.1.1-en"></a>
+
 ### [1.1.1] - 2026-11-08
 
 #### Changes
@@ -907,6 +983,8 @@ Version 1.2.0 addresses the findings of an external audit of version 1.1.1.
 - Revocation allows 300 instead of 30 requests per address in 10 minutes. Behind a shared
   university network (NAT, proxy) many people share one address; the limit for the whole
   instance stays at 300 per minute.
+
+<a id="v1.1.0-en"></a>
 
 ### [1.1.0] - 2026-11-08
 
@@ -927,6 +1005,8 @@ Version 1.2.0 addresses the findings of an external audit of version 1.1.1.
 
 - The privacy paragraph names OpenMensa, links, the web login, the event log and the
   reporting path; the limit of `REMOTE_ADDR` behind proxies is described.
+
+<a id="v1.0.0-en"></a>
 
 ### [1.0.0] - 2026-11-02
 
