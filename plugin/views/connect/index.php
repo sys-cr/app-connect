@@ -103,7 +103,7 @@
                                     $_('Gerät entfernen'),
                                     Icon::create('trash'),
                                     [
-                                        'formaction' => $controller->link_for('connect/remove/' . $device->id),
+                                        'formaction' => $controller->url_for('connect/remove/' . $device->id),
                                         'data-confirm' => $_('Die App auf diesem Gerät verliert den Zugang zu Ihrem Konto. Ein Kalender-Abo und eine im Browser geöffnete Stud.IP-Sitzung bleiben bestehen. Fortfahren?'),
                                     ]
                                 ) ?>

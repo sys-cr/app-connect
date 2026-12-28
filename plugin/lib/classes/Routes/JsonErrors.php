@@ -32,7 +32,7 @@ final class JsonErrors
                 $reference = ErrorLog::referenceFor($status, $code);
                 $error = $reference === '' ? $error : ['id' => $reference] + $error;
             }
-            ErrorContext::note($status, $code, $title, $reference);
+            ErrorContext::note($code, $title, $reference);
         }
         return JsonResponse::write(
             $response,

@@ -56,8 +56,19 @@ final class LogoService
                 ? new StoredLogo($url, $previous->image, $previous->fetchedAt, $now, $rejected->reason)
                 : new StoredLogo($url, null, null, $now, $rejected->reason);
         }
+        // The fetch takes seconds; a picture uploaded meanwhile stays.
+        $meanwhile = $this->store->load();
+        if ($meanwhile !== null && $meanwhile->isUpload()) {
+            return $meanwhile;
+        }
         $this->store->save($logo);
         return $logo;
+    }
+
+    /** Whether the logo is an uploaded picture. */
+    public function hasUpload(): bool
+    {
+        return $this->store->load()?->isUpload() === true;
     }
 
     /**
@@ -80,7 +91,7 @@ final class LogoService
      */
     public function removeUpload(?string $url): ?StoredLogo
     {
-        if ($this->store->load()?->isUpload() === true) {
+        if ($this->hasUpload()) {
             $this->store->delete();
         }
         return $this->refresh($url);

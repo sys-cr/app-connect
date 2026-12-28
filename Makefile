@@ -1,26 +1,36 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-FileCopyrightText: 2026 Bodo Steffen
 # Additional terms under GPL-3.0 section 7: see SUPPLEMENTAL-TERMS.txt
-.PHONY: help lint analyse locale test-plugin test-contract test test-integration test-e2e dist
+.PHONY: help lint headers analyse locale test-plugin test-contract test test-integration test-e2e dist
 
 VERSION := $(shell sed -n 's/^version=//p' plugin/plugin.manifest)
 
 help:
-	@echo "make lint              – php -l over every plugin and test file"
-	@echo "make analyse           – PHPStan (plugin/phpstan.neon); STUDIP_CORE names a checkout of the core with its composer/ dependencies"
-	@echo "make test-plugin       – PHPUnit unit tests (plugin/tests/Unit)"
-	@echo "make test-contract     – schema and shared test vectors (plugin/tests/Contract)"
-	@echo "make test              – unit and contract tests (integration tests are skipped without a database)"
-	@echo "make test-integration  – integration tests against a throwaway MariaDB in Docker (plugin/tests/Integration)"
-	@echo "make test-e2e          end-to-end tests against Stud.IP in Docker, STUDIP=6.0 to 6.3, default 6.3 (plugin/tests/E2E)"
-	@echo "make locale            – compile the translations (plugin/locale/*/LC_MESSAGES/app-connect.po) with msgfmt"
-	@echo "make dist              – plugin ZIP of the committed plugin/ (without tests and Composer/PHPUnit files) in dist/"
+	@echo "make lint               php -l over every plugin and test file"
+	@echo "make headers            licence header of every source file"
+	@echo "make analyse            PHPStan (plugin/phpstan.neon); STUDIP_CORE names a checkout of the core with its composer/ dependencies"
+	@echo "make test-plugin        PHPUnit unit tests (plugin/tests/Unit)"
+	@echo "make test-contract      schema and shared test vectors (plugin/tests/Contract)"
+	@echo "make test               unit and contract tests (integration tests are skipped without a database)"
+	@echo "make test-integration   integration tests against a throwaway MariaDB in Docker (plugin/tests/Integration)"
+	@echo "make test-e2e           end-to-end tests against Stud.IP in Docker, STUDIP=6.0 to 6.3, default 6.3 (plugin/tests/E2E)"
+	@echo "make locale             compile the translations (plugin/locale/*/LC_MESSAGES/app-connect.po) with msgfmt"
+	@echo "make dist               plugin ZIP of the committed plugin/ (without tests and Composer/PHPUnit files) in dist/"
 
 plugin/vendor:
 	cd plugin && composer install --no-interaction --quiet
 
 lint:
 	@find plugin tests -path plugin/vendor -prune -o -name '*.php' -print0 | xargs -0 -n1 php -l >/dev/null && echo "php -l: ok"
+
+headers:
+	@missing=$$(git ls-files '*.php' '*.js' '*.sh' '*.yml' '*.neon' '*.po' Makefile | while read -r f; do \
+		for part in 'SPDX-License-Identifier: GPL-3.0-or-later' 'SPDX-FileCopyrightText: ' 'SUPPLEMENTAL-TERMS.txt'; do \
+			head -8 "$$f" | grep -qF "$$part" || { echo "$$f"; break; }; \
+		done; \
+	done); \
+	if [ -n "$$missing" ]; then echo "No complete licence header in:"; echo "$$missing"; exit 1; fi; \
+	echo "headers: ok"
 
 # PHPStan needs the core's sources to know its classes; CI fetches the core
 # the end-to-end tests pin for 6.3.
@@ -53,8 +63,7 @@ test-integration: plugin/vendor
 	else \
 		id=$$(docker run -d --rm -e MARIADB_ROOT_PASSWORD=$(IT_DB_PASSWORD) -e MARIADB_DATABASE=app_connect_it -p 127.0.0.1::3306 mariadb:10.11) || exit 1; \
 		port=$$(docker port $$id 3306/tcp | head -1 | sed 's/.*://'); \
-		for i in $$(seq 1 60); do docker exec $$id mariadb-admin ping -uroot -p$(IT_DB_PASSWORD) --silent >/dev/null 2>&1 && break; sleep 1; done; \
-		sleep 2; \
+		for i in $$(seq 1 60); do docker exec $$id mariadb-admin ping -h127.0.0.1 --protocol=tcp -uroot -p$(IT_DB_PASSWORD) --silent >/dev/null 2>&1 && break; sleep 1; done; \
 		cd plugin && APP_CONNECT_TEST_DB="mysql:host=127.0.0.1;port=$$port;dbname=app_connect_it" \
 			APP_CONNECT_TEST_DB_USER=root APP_CONNECT_TEST_DB_PASSWORD=$(IT_DB_PASSWORD) \
 			vendor/bin/phpunit --testsuite integration; status=$$?; \
@@ -73,6 +82,8 @@ test-e2e: plugin/vendor
 # texts at the repository root. Archiving a tree stamps the current time on
 # every entry; --mtime uses the commit time, so a tag always yields the same ZIP.
 dist:
+	@git diff --quiet HEAD -- plugin || { echo "plugin/ has uncommitted changes; the ZIP would not contain them"; exit 1; }
+	@grep -q "^## \[$(VERSION)\]" CHANGELOG.md || { echo "CHANGELOG.md has no entry for $(VERSION)"; exit 1; }
 	@cmp -s LICENSES/GPL-3.0-or-later.txt plugin/LICENSE \
 		|| { echo "plugin/LICENSE differs from LICENSES/GPL-3.0-or-later.txt"; exit 1; }
 	@cmp -s LICENSES/GPL-3.0-or-later.txt LICENSE \

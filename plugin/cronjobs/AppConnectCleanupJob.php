@@ -10,6 +10,7 @@ require_once __DIR__ . '/../bootstrap.php';
 use AppConnect\Attestation\AttestationFailure;
 use AppConnect\Attestation\DatabaseChallengeStore;
 use AppConnect\Attestation\RevocationStore;
+use AppConnect\CatchUp;
 use AppConnect\Devices\DeviceRetention;
 use AppConnect\Devices\PendingAttestations;
 use AppConnect\Devices\ReplacedTokens;
@@ -32,7 +33,8 @@ use AppConnect\WebLogin\WebLoginService;
  * so the plugin's copy follows a picture that changed at its address and a
  * copy whose address was removed is deleted. While app attestation is on it
  * fetches Google's revocation list of Android attestation keys and drops
- * used challenges and attestations no device took. Registered by migration 003;
+ * used challenges and attestations no device took. First it catches up on
+ * changes made while the plugin was not loaded ({@see CatchUp}). Registered by migration 003;
  * the cron runner loads this file on its own, hence the explicit bootstrap.
  */
 class AppConnectCleanupJob extends CronJob
@@ -55,6 +57,8 @@ class AppConnectCleanupJob extends CronJob
     {
         // The cron worker runs on; another process may have changed the table.
         Runtime::forgetSettings();
+        $info = PluginManager::getInstance()->getPluginInfo('AppConnect');
+        $caughtUp = (new CatchUp(Runtime::settings(), (bool) ($info['enabled'] ?? false)))->run();
         (new PairingService())->purge();
         (new WebLoginService(new DatabaseTicketStore()))->purge();
         DatabaseCounterStore::purge(time());
@@ -74,7 +78,8 @@ class AppConnectCleanupJob extends CronJob
             default => 'logo refresh failed: ' . $logo->problem,
         };
         return sprintf(
-            '%d device rows removed, %d statistics rows removed, %d error rows removed, %s, %s',
+            '%d changes made without the plugin caught up on, %d device rows removed, %d statistics rows removed, %d error rows removed, %s, %s',
+            $caughtUp,
             $removed,
             $statistics,
             $errors,

@@ -58,11 +58,13 @@ class ManageController extends PluginController
                 ->asDialog('size=auto');
             Sidebar::get()->addWidget($actions);
         }
+        if (in_array($action, ['statistics', 'errors', 'blocked'], true)) {
+            $this->postOperatorNotices();
+        }
     }
 
     public function statistics_action()
     {
-        $this->postOperatorNotices();
         $this->retention = UsageRetention::configured();
         $this->periods = UsageReport::periods($this->retention);
         $requested = Request::int('days', 30);

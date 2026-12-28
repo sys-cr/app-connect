@@ -55,7 +55,8 @@ configuration section "Stud.App".
   ends); a key that already exists is still returned.
 - Without sign-in → `401`. App connection switched off → `404
   app-connect-disabled`. Feature switched off → `404
-  app-connect-ical-key-disabled`.
+  app-connect-ical-key-disabled`. No key could be prepared, for instance under
+  heavy load → `500 app-connect-ical-key-failed`; the app may try again.
 
 ## Response
 

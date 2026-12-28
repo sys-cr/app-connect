@@ -18,7 +18,7 @@
         connected: status.dataset.textConnected
     };
     function format(text, values) {
-        return values.reduce((result, value) => result.replace('%s', value), text);
+        return text.split('%s').reduce((result, part, index) => result + values[index - 1] + part);
     }
     function remaining() {
         const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));

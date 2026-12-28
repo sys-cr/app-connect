@@ -35,7 +35,10 @@ configuration section "Stud.App"; the feature is then announced as `false`.
   is in the window when it starts before the window ends and has not ended
   when it starts, to the second, personal entries and course dates alike. A
   window that starts where the previous one ended therefore repeats only
-  entries that run across that instant.
+  entries that run across that instant. The end is two weeks later by the
+  server's clock, so an hour more or less across a change to or from summer
+  time; `meta.window` names both ends as Unix time. A course date longer than
+  a day may be missing when it began more than a day before the window.
 - `page[offset]`, `page[limit]`: default 0 and 30, the limit is capped at 100.
 
 | Status | `code` | When |
@@ -87,7 +90,8 @@ Resources are sorted by start time.
       "meta": { "calendar-date-id": "<calendar_date_id>" }
     }
   ],
-  "meta": { "page": { "offset": 0, "limit": 30, "total": 2 } }
+  "meta": { "page": { "offset": 0, "limit": 30, "total": 2 },
+            "window": { "start": 1793487600, "end": 1794697200 } }
 }
 ```
 

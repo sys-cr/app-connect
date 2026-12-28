@@ -70,7 +70,7 @@ final class AttestationTest extends E2ETestCase
     {
         self::helper('config', self::MODE, 'observe');
 
-        for ($i = 0; $i < 30; $i++) {
+        for ($i = 0; $i < 300; $i++) {
             self::assertSame(201, self::challenge()->status);
         }
         $limited = self::challenge();
@@ -142,6 +142,24 @@ final class AttestationTest extends E2ETestCase
         self::helper('config', self::MODE, 'observe');
         [$endpoint, $fields] = self::$lastExchange ?? ['', []];
         self::assertSame(200, self::request('POST', $endpoint, $fields)->status, 'the code is still unused');
+    }
+
+    public function testARefusedCodeExchangeUsesUpItsChallenge(): void
+    {
+        self::signInOnTheWeb(self::PERSON, $this->cookieJar);
+        self::helper('config', self::MODE, 'enforce');
+        $before = self::helper('open-challenges')['count'];
+        $challenge = (string) self::challenge()->json()['challenge'];
+
+        $refused = self::browserSignIn($this->cookieJar, [
+            'attestation_format' => 'apple-appattest',
+            'attestation_challenge' => $challenge,
+            'attestation' => 'o2NmbXQ',
+            'attestation_key_id' => 'a2V5',
+        ]);
+
+        self::assertSame('app_connect_attestation_invalid', $refused->json()['error'] ?? null, $refused->body);
+        self::assertSame($before, self::helper('open-challenges')['count']);
     }
 
     public function testTheCodeExchangeConnectsTheDeviceItNames(): void

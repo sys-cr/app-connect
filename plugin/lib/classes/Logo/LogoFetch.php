@@ -23,11 +23,13 @@ final class LogoFetch
     /**
      * @param Closure(string): list<string> $resolve the IP addresses of a host name
      * @param string $instanceHost host of the Stud.IP installation
+     * @param int $instancePort its port
      */
     public function __construct(
         private readonly HttpFetcher $http,
         private readonly Closure $resolve,
         private readonly string $instanceHost,
+        private readonly int $instancePort = 443,
     ) {
     }
 
@@ -77,7 +79,8 @@ final class LogoFetch
     /**
      * The address to connect to: every address of the host must be public,
      * so the request cannot be pointed at an internal service by a name that
-     * resolves to several addresses.
+     * resolves to several addresses. Only Stud.IP itself, on its own port, may
+     * have an internal one.
      *
      * @throws LogoRejected
      */
@@ -88,7 +91,8 @@ final class LogoFetch
         if ($addresses === []) {
             throw new LogoRejected(LogoRejected::UNREACHABLE);
         }
-        if ($host !== strtolower($this->instanceHost)) {
+        $port = (int) (parse_url($url, PHP_URL_PORT) ?? 443);
+        if ($host !== strtolower($this->instanceHost) || $port !== $this->instancePort) {
             foreach ($addresses as $address) {
                 if (!AddressGuard::isPublic($address)) {
                     throw new LogoRejected(LogoRejected::INTERNAL);

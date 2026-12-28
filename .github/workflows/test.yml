@@ -12,6 +12,31 @@ permissions:
   contents: read
 
 jobs:
+  contribution:
+    name: licence headers, DCO
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The DCO check reads the commits of the pull request.
+          fetch-depth: 0
+      - run: make headers
+      - name: Developer Certificate of Origin
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          failed=0
+          for commit in $(git rev-list --no-merges "$BASE..$HEAD"); do
+            if ! git log -1 --format=%B "$commit" | grep -qE '^Signed-off-by: .+ <.+>$'; then
+              echo "Commit $commit has no Signed-off-by line; sign off with 'git commit -s'."
+              failed=1
+            fi
+          done
+          exit "$failed"
+
   unit:
     runs-on: ubuntu-24.04
     strategy:

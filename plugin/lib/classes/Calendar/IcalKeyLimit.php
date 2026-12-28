@@ -14,8 +14,8 @@ use AppConnect\RateLimit\CounterStore;
  * How many calendar keys one person may have created from the app: at most
  * {@see MAX_CREATIONS} in a fixed window of {@see WINDOW} seconds. Reset and
  * create is the only way to a new key, so this bounds how many keys a
- * person – or a stolen app token – can churn through. Counters live in the
- * cache, so a flushed cache only resets them early.
+ * person, or a stolen app token, can churn through. The counter lives in the
+ * database under the person's id and goes with the account.
  */
 final class IcalKeyLimit
 {

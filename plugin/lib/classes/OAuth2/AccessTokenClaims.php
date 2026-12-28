@@ -18,7 +18,13 @@ final class AccessTokenClaims
     /** Longer values are no token of the core. */
     public const MAX_LENGTH = 8192;
 
-    private const JWT = '/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/';
+    /**
+     * The signature may be written in every way the core accepts: without the
+     * PHP extension sodium its JWT library also takes the standard Base64
+     * alphabet, padding and white space there. A stricter pattern would let
+     * such a token of the app pass as one of nobody.
+     */
+    private const JWT = '~^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_+/=\s-]+$~';
 
     /**
      * @param string $tokenId `jti`, the id in `oauth2_access_tokens`
@@ -65,10 +71,10 @@ final class AccessTokenClaims
     /** The bearer token of an `Authorization` header, null without one. */
     public static function bearer(mixed $header): ?string
     {
-        if (!is_string($header) || preg_match('/^\s*Bearer\s+(\S+)\s*$/i', $header, $match) !== 1) {
+        if (!is_string($header) || preg_match('/^\s*Bearer\s+(\S.*)$/is', $header, $match) !== 1) {
             return null;
         }
-        return $match[1];
+        return trim($match[1]);
     }
 
     /** The core writes a single audience as a string, some versions as a list of one. */

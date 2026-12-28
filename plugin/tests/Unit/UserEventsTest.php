@@ -124,10 +124,13 @@ final class UserEventsTest extends TestCase
             [200, ['id' => 'd', 'type' => 'x']],
         ];
 
-        $document = UserEvents::document($items, 1, 2);
+        $document = UserEvents::document($items, 1, 2, [50, 400]);
 
         self::assertSame(['b', 'd'], array_column($document['data'], 'id'));
-        self::assertSame(['page' => ['offset' => 1, 'limit' => 2, 'total' => 4]], $document['meta']);
+        self::assertSame(
+            ['page' => ['offset' => 1, 'limit' => 2, 'total' => 4], 'window' => ['start' => 50, 'end' => 400]],
+            $document['meta']
+        );
     }
 
     public function testRecordedBaseUrlMustBeAPlainAddress(): void

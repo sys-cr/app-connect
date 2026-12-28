@@ -145,7 +145,7 @@ final class OperatorConfig
             self::SUPPORT_EMAIL => ['type' => 'string', 'value' => '', 'description' =>
                 'E-Mail-Adresse des Supports der Hochschule für Hilfe und Meldungen von Inhalten in der App. Bitte eintragen: Ohne Adresse gehen Meldungen an support@studapp2.de (Projekt Stud.App).'],
             self::DISCLAIMER => ['type' => 'string', 'value' => '', 'description' =>
-                'Freier Hinweistext (deutsch) auf der Seite „Stud.App Verbindung" und in der App, z. B. dass die Stud.App eine Drittanwendung und kein Angebot der Hochschule ist. Leer: kein Hinweis.'],
+                'Freier Hinweistext (deutsch) auf der Seite „Stud.App Verbindung“ und in der App, z. B. dass die Stud.App eine Drittanwendung und kein Angebot der Hochschule ist. Leer: kein Hinweis.'],
             self::DISCLAIMER_EN => ['type' => 'string', 'value' => '', 'description' =>
                 'Englische Fassung des Hinweistextes. Leer: Es wird der deutsche Text verwendet.'],
             self::LOGO_URL => ['type' => 'string', 'value' => '', 'description' =>

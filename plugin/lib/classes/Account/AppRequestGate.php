@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace AppConnect\Account;
 
 use AppConnect\AfterResponse;
+use AppConnect\Devices\ReplacedTokens;
 use AppConnect\Devices\TokenLedger;
 use AppConnect\Http\RequestTarget;
 use AppConnect\OAuth2\AccessTokenClaims;
@@ -37,9 +38,14 @@ use Slim\Routing\RouteContext;
  *   expired, not activated, deleted, a role without app access;
  *   {@see AccountGate}) is refused with 401, so the app's refresh fails and
  *   it signs out;
- * - when these checks cannot be made, the request is refused with 503, so
- *   the app keeps its tokens and tries again later;
- * - otherwise the request is counted after the response, anonymously, with
+ * - while the app connection is switched off, a token that is still valid is
+ *   refused with 401;
+ * - when these checks cannot be made, or the plugin cannot tell whose token
+ *   it is, the request is refused with 503, so the app keeps its tokens and
+ *   tries again later;
+ * - a request let through shows that the app has its current tokens, so an
+ *   older refresh token may no longer be repeated ({@see ReplacedTokens});
+ * - the request is then counted after the response, anonymously, with
  *   the route pattern the JSON:API matched, the status it answered and the
  *   platform of the device ({@see UsageStore}).
  *
@@ -52,6 +58,9 @@ final class AppRequestGate
     public const ACCOUNT_UNAVAILABLE = 'app-connect-account-unavailable';
     /** The checks could not be made; the app keeps its tokens and tries again. */
     public const CHECK_FAILED = 'app-connect-check-failed';
+    /** Root switched the app connection off. */
+    public const SWITCHED_OFF = 'app-connect-disabled';
+    private const CHECK_FAILED_TITLE = 'App access could not be checked, try again later';
 
     public static function apply(): void
     {
@@ -62,9 +71,22 @@ final class AppRequestGate
         try {
             $claims = self::claims();
         } catch (\Throwable $exception) {
+            if (self::jwt() !== null) {
+                // The token may be the app's, so nobody may use it unchecked.
+                error_log('app-connect: app access could not be checked: ' . $exception->getMessage());
+                self::refuseAndExit(null, 503, self::CHECK_FAILED, self::CHECK_FAILED_TITLE);
+            }
             return;
         }
         if ($claims === null && !RouteLabel::isOwnRoute($target->path())) {
+            return;
+        }
+        if ($claims !== null && !Runtime::settings()->isConnected()) {
+            // Switching off ends every token; this one was missed. The
+            // plugin's own routes answer for themselves.
+            if (!RouteLabel::isOwnRoute($target->path())) {
+                self::refuseAndExit($claims, 401, self::SWITCHED_OFF, 'App connection is switched off');
+            }
             return;
         }
         if ($claims !== null) {
@@ -82,6 +104,7 @@ final class AppRequestGate
             if ($refusal !== null) {
                 self::refuseAndExit($claims, ...$refusal);
             }
+            self::claim($claims);
         }
         self::count($claims);
     }
@@ -104,7 +127,7 @@ final class AppRequestGate
             [$blocked, $roleAllowed, $accountUsable] = $facts();
         } catch (\Throwable $exception) {
             error_log('app-connect: app access could not be checked: ' . $exception->getMessage());
-            return [503, self::CHECK_FAILED, 'App access could not be checked, try again later'];
+            return [503, self::CHECK_FAILED, self::CHECK_FAILED_TITLE];
         }
         if ($blocked) {
             try {
@@ -133,17 +156,33 @@ final class AppRequestGate
         return $user === null || PrivilegedAccess::allows($user);
     }
 
+    /** A failure leaves the repeat open a little longer and never disturbs the request. */
+    private static function claim(AccessTokenClaims $claims): void
+    {
+        try {
+            (new ReplacedTokens())->claimByAccessToken($claims->tokenId);
+        } catch (\Throwable $exception) {
+            error_log('app-connect: use of the current tokens not noted (' . get_class($exception) . ')');
+        }
+    }
+
     /** The claims of the request's access token, if it is one of the app client. */
     private static function claims(): ?AccessTokenClaims
     {
-        $token = AccessTokenClaims::bearer(self::authorizationHeader());
-        if ($token === null || !AccessTokenClaims::looksLikeJwt($token)) {
+        $token = self::jwt();
+        if ($token === null) {
             return null;
         }
-        $settings = Runtime::settings();
-        $clientId = $settings->isConnected() ? (string) $settings->clientId() : '';
+        $clientId = (string) Runtime::settings()->clientId();
         $publicKey = $clientId !== '' ? self::publicKey() : null;
         return $publicKey !== null ? AccessTokenClaims::verify($token, $publicKey, $clientId) : null;
+    }
+
+    /** The request's access token as sent, null when it carries none. */
+    private static function jwt(): ?string
+    {
+        $token = AccessTokenClaims::bearer(self::authorizationHeader());
+        return $token !== null && AccessTokenClaims::looksLikeJwt($token) ? $token : null;
     }
 
     /**
@@ -271,9 +310,9 @@ final class AppRequestGate
     }
 
     /** Answers with the refusal, counts it with its reason and ends the request before the core routes it. */
-    private static function refuseAndExit(AccessTokenClaims $claims, int $status, string $code, string $title): never
+    private static function refuseAndExit(?AccessTokenClaims $claims, int $status, string $code, string $title): never
     {
-        ErrorContext::note($status, $code, $title);
+        ErrorContext::note($code, $title);
         self::count($claims);
         http_response_code($status);
         header('Content-Type: application/vnd.api+json');

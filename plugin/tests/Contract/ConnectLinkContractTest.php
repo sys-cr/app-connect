@@ -82,6 +82,9 @@ final class ConnectLinkContractTest extends TestCase
         self::assertSame('', ConnectLink::basePathOf('https://studip.example.org/'));
         self::assertSame('/studip', ConnectLink::basePathOf('https://example.org/studip/'));
         self::assertSame('/a/b', ConnectLink::basePathOf('https://example.org/a/b'));
+        self::assertTrue(ConnectLink::isReachableByReleasedApps('https://studip.example.org/studip'));
+        self::assertFalse(ConnectLink::isReachableByReleasedApps('https://studip.example.org:8443'));
+        self::assertFalse(ConnectLink::isReachableByReleasedApps('http://localhost:8080'));
         self::assertNull(ConnectLink::basePathOf('https://example.org/stud ip/'));
         self::assertNull(ConnectLink::basePathOf('https://example.org/a/../b'));
     }

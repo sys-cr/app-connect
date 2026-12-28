@@ -13,8 +13,11 @@ use AppConnect\Settings\Settings;
 use Studip\OAuth2\Models\Client;
 
 /**
- * Manages the one public OAuth2 client all app installations of the instance
- * share. The client is found by its stored id only, never by name.
+ * Manages the one OAuth2 client all app installations of the instance share.
+ * For the core it is a confidential client whose secret nobody knows; the
+ * plugin's token endpoint treats it as the public client it is
+ * ({@see AppClientRepository}). The client is found by its stored id only,
+ * never by name.
  */
 final class ClientProvisioner
 {
@@ -30,8 +33,8 @@ final class ClientProvisioner
 
     /**
      * Reuses the stored client (lifting a revocation, bringing name, owner,
-     * homepage and description up to date) or creates a new public PKCE
-     * client. Leaves the switch alone: it runs when root switched it on in
+     * homepage and description up to date, giving it a secret if it has none)
+     * or creates a new client. Leaves the switch alone: it runs when root switched it on in
      * the configuration.
      */
     public function provision(string $baseUrl): string
@@ -48,6 +51,9 @@ final class ClientProvisioner
             $client->owner = self::CLIENT_OWNER;
             $client->homepage = self::CLIENT_HOMEPAGE;
             $client->description = self::CLIENT_DESCRIPTION;
+            if (!$client->confidential()) {
+                $client->secret = self::unknownSecret();
+            }
             if ($client->isDirty()) {
                 $client->store();
             }
@@ -56,7 +62,7 @@ final class ClientProvisioner
             $client = Client::createClient(
                 self::CLIENT_NAME,
                 DiscoveryBuilder::REDIRECT_URI,
-                false,
+                true,
                 self::CLIENT_OWNER,
                 self::CLIENT_HOMEPAGE,
                 self::CLIENT_DESCRIPTION,
@@ -67,6 +73,15 @@ final class ClientProvisioner
         }
         EventLog::record(EventLog::ENABLE);
         return (string) $client->id;
+    }
+
+    /**
+     * The hash of a random secret that is kept nowhere. With it the core's
+     * token endpoint refuses the app client by itself.
+     */
+    public static function unknownSecret(): string
+    {
+        return password_hash(bin2hex(random_bytes(32)), PASSWORD_BCRYPT);
     }
 
     /**

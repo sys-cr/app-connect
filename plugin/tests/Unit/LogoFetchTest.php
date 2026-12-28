@@ -115,6 +115,12 @@ final class LogoFetchTest extends TestCase
         self::assertSame('10.0.0.5', $this->http->requests[0]['address']);
     }
 
+    public function testAnotherPortOfTheInstanceHostIsRefused(): void
+    {
+        $this->assertRejected(LogoRejected::INTERNAL, 'https://studip.example.org:9443/logo.png');
+        self::assertSame([], $this->http->requests);
+    }
+
     public function testAnUnknownHostIsUnreachable(): void
     {
         $this->assertRejected(LogoRejected::UNREACHABLE, 'https://nowhere.example.org/logo.png');

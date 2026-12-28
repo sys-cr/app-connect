@@ -22,6 +22,21 @@ final class AppAccessTest extends E2ETestCase
         self::helper('end-devices', self::ROOT);
     }
 
+    public function testWithoutItsSettingsThePluginLetsNoTokenPass(): void
+    {
+        $tokens = self::pair('e2e_autor');
+        self::helper('hide-settings', '1');
+        try {
+            $refused = self::me($tokens['access_token']);
+        } finally {
+            self::helper('hide-settings', '0');
+        }
+        self::assertSame(503, $refused->status, $refused->body);
+        self::assertSame('app-connect-check-failed', $refused->json()['errors'][0]['code'] ?? null);
+        self::assertSame(200, self::me($tokens['access_token'])->status);
+        self::helper('end-devices', 'e2e_autor');
+    }
+
     public function testNoSpellingOfTheAddressPassesTheGate(): void
     {
         $tokens = $this->rootTokensWithTheRoleKeptOut();
@@ -78,6 +93,31 @@ final class AppAccessTest extends E2ETestCase
         self::assertSame('app-connect-access-blocked', $refused->json()['app_connect_code'] ?? null, $refused->body);
         self::assertArrayNotHasKey('app_connect_code', self::refresh('not-a-token')->json(), 'only for a genuine token');
         self::assertArrayNotHasKey('app_connect_code', self::redeem('AAAA-AAAA', self::deviceId())->json(), 'only for a genuine code');
+    }
+
+    /** The core asks a client with a secret for no code challenge; the plugin's endpoint insists on PKCE. */
+    public function testACodeRequestedWithoutPkceGivesNoTokens(): void
+    {
+        $cookieJar = (string) tempnam(sys_get_temp_dir(), 'app-connect-e2e');
+        try {
+            self::signInOnTheWeb(self::AUTOR, $cookieJar);
+            $oauth = self::discovery()['oauth2'];
+            $withVerifier = self::authorizationCode(
+                $cookieJar,
+                (string) $oauth['clientId'],
+                (string) ($oauth['redirectUri'] ?? $oauth['redirectUris'][0]),
+                (string) $oauth['tokenEndpoint'],
+                [],
+                false
+            );
+            self::assertOAuthError('invalid_request', $withVerifier);
+            $exchange = self::$lastExchange[1];
+            unset($exchange['code_verifier']);
+            self::assertOAuthError('invalid_request', self::request('POST', (string) $oauth['tokenEndpoint'], $exchange));
+        } finally {
+            @unlink($cookieJar);
+            self::helper('end-devices', self::AUTOR);
+        }
     }
 
     public function testTheBrowserSignInGivesTokensOnlyToAnAccountThatMayUseTheApp(): void

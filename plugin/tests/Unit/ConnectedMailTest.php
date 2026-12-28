@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace AppConnect\Tests\Unit;
 
 use AppConnect\Mail\ConnectedMail;
+use AppConnect\Mail\DeviceName;
 use PHPUnit\Framework\TestCase;
 
 final class ConnectedMailTest extends TestCase
@@ -38,5 +39,13 @@ final class ConnectedMailTest extends TestCase
 
         self::assertDoesNotMatchRegularExpression('/[0-9A-HJKMNP-TV-Z]{26}/', $texts['body']);
         self::assertDoesNotMatchRegularExpression('/\b\d{1,3}(\.\d{1,3}){3}\b/', $texts['body']);
+    }
+
+    public function testADeviceNameBringsNoLinkIntoTheMail(): void
+    {
+        self::assertSame('Problem https evil example login', DeviceName::forMail('Problem: https://evil.example/login'));
+        self::assertSame('mail to me example org', DeviceName::forMail('mail to me@example.org'));
+        self::assertSame('www evil example', DeviceName::forMail("www.evil.example"));
+        self::assertSame('Adas iPhone 15.1 (St. Georg)', DeviceName::forMail('Adas iPhone 15.1 (St. Georg)'));
     }
 }

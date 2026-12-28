@@ -68,7 +68,7 @@ final class ConnectedMail
                     . "Waren Sie das nicht? Dann entfernen Sie das Gerät auf dieser Seite und ändern Sie Ihr Passwort:\n"
                     . "%5\$s\n"
                 ),
-                $deviceName,
+                DeviceName::forMail($deviceName),
                 $platformLabel,
                 date(Translation::text('d.m.Y, H:i T'), $time),
                 $viaLabel,

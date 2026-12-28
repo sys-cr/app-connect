@@ -4,7 +4,7 @@
 
 # Connect link and landing page URL
 
-How a Stud.IP instance hands its address – and optionally a pairing code – to the
+How a Stud.IP instance hands its address, and optionally a pairing code, to the
 app. The plugin produces these values, the iOS and Android apps parse them. The
 test vectors in [`test-vectors/connect-link.json`](test-vectors/connect-link.json) are
 shared by all three code bases; a change here goes together with the matching
@@ -67,7 +67,7 @@ That path is the **base path** (`/studip`); the root of the host has the empty b
 1. 26 characters of the Crockford Base32 alphabet
    `0123456789ABCDEFGHJKMNPQRSTVWXYZ` (no `I`, `L`, `O`, `U`), i.e. 130 random bits.
 2. Generated in upper case. Parsers accept lower case and normalise to upper case;
-   any other character – including `I`, `L`, `O`, `U`, `-` and spaces – is rejected.
+   any other character, including `I`, `L`, `O`, `U`, `-` and spaces, is rejected.
 3. Valid for 5 minutes and once. The first successful redemption wins.
 
 ## 5. Parameters

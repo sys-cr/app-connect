@@ -50,7 +50,8 @@ tables (`oauth2_access_tokens`, `oauth2_refresh_tokens`):
 
 If a device on "Stud.App Verbindung" is bound to that pair, it counts as
 removed, exactly as if the person had removed it there (successor tokens of a
-lineage refreshed at the core endpoint included). A pair that is revoked
+lineage that was refreshed at the core endpoint under a version before 1.3
+included). A pair that is revoked
 already stays revoked without an error. A token of an older step of the
 lineage ends only that step, not the device's current tokens.
 
@@ -83,6 +84,21 @@ encrypted or signed and cannot be guessed. Addresses are counted as a keyed
 HMAC in the table `app_connect_counters`, never in plain form. The address is `REMOTE_ADDR`;
 behind a reverse proxy the operator must make it the client's address (see
 the operator manual).
+
+## Refreshing again after a lost answer
+
+A refresh revokes the pair it replaces. When its answer never reaches the
+app, the app still holds the old refresh token and sends it again to the
+token endpoint, with a new `device_proof` if the device has a key. As long as
+nobody has used the pair issued for that token, the plugin revokes the unused
+pair and answers with a new one. This has no time limit other than the
+expiry of the old refresh token.
+
+The pair counts as used with the first request to the JSON:API that carries
+its access token, or with a refresh that carries its refresh token. From then
+on the old refresh token is refused; more than 60 seconds after the refresh
+its return points to a copy (RFC 9700, section 4.14.2) and ends the
+connection.
 
 ## Test vectors
 

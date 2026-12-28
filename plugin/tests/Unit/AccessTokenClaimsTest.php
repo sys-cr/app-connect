@@ -59,13 +59,28 @@ final class AccessTokenClaimsTest extends TestCase
         self::assertNull(AccessTokenClaims::verify(self::jwt(['jti' => 'tok1', 'aud' => '']), self::$publicKey, ''));
     }
 
+    /** Without the PHP extension sodium the core's JWT library accepts these spellings. */
+    public function testATokenCountsAsTheAppsInEverySpellingOfItsSignature(): void
+    {
+        $jwt = self::jwt(['jti' => 'tok1', 'sub' => 'user1', 'aud' => self::CLIENT]);
+        [$header, $payload, $signature] = explode('.', $jwt);
+        $standard = strtr($signature, '-_', '+/');
+        foreach ([$standard, $standard . '==', substr($signature, 0, 20) . ' ' . substr($signature, 20)] as $spelling) {
+            $token = AccessTokenClaims::bearer("Bearer $header.$payload.$spelling");
+            self::assertNotNull($token);
+            self::assertTrue(AccessTokenClaims::looksLikeJwt($token), $spelling);
+            self::assertNotNull(AccessTokenClaims::verify($token, self::$publicKey, self::CLIENT), $spelling);
+        }
+    }
+
     public function testTheBearerTokenIsTakenFromTheHeader(): void
     {
         self::assertSame('abc.def.ghi', AccessTokenClaims::bearer('Bearer abc.def.ghi'));
         self::assertSame('abc', AccessTokenClaims::bearer(' bearer  abc '));
         self::assertNull(AccessTokenClaims::bearer('Basic dXNlcjpwYXNz'));
         self::assertNull(AccessTokenClaims::bearer(null));
-        self::assertNull(AccessTokenClaims::bearer('Bearer a b'));
+        self::assertSame('a b', AccessTokenClaims::bearer('Bearer a b'));
+        self::assertNull(AccessTokenClaims::bearer('Bearer '));
     }
 
     /** @param array<string, mixed> $claims */

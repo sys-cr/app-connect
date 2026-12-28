@@ -28,10 +28,12 @@ final class DiscoveryShow extends Route
             return JsonErrors::write($response, 404, 'app-connect-disabled', 'App connection is switched off');
         }
 
-        $discovery = DiscoveryCache::response(
-            Runtime::baseUrl(),
-            static fn (): array => (new DiscoveryBuilder())->build($settings, Runtime::instanceInfo())
-        );
+        $build = static fn (): array => (new DiscoveryBuilder())->build($settings, Runtime::instanceInfo());
+        // Without ABSOLUTE_URI_STUDIP the address follows the Host header; only
+        // the recorded one goes into the cache, so nobody can fill it.
+        $discovery = Runtime::baseUrl() === Runtime::canonicalBaseUrl()
+            ? DiscoveryCache::response(Runtime::baseUrl(), $build)
+            : new DiscoveryResponse($build());
         $response = $response
             ->withHeader('ETag', $discovery->etag)
             ->withHeader('Cache-Control', DiscoveryResponse::CACHE_CONTROL);

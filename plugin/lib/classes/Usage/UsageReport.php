@@ -13,6 +13,13 @@ final class UsageReport
     /** Periods offered in the statistics, in days. */
     public const PERIODS = [7, 30, 90, 365];
 
+    /** A count with the thousands separator of the interface language. */
+    public static function number(int $value): string
+    {
+        $english = str_starts_with((string) ($_SESSION['_language'] ?? ''), 'en');
+        return number_format($value, 0, '.', $english ? ',' : '.');
+    }
+
     /**
      * The periods to choose from: those within the retention, and the retention itself.
      *

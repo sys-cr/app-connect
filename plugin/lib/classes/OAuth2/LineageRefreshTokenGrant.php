@@ -44,8 +44,10 @@ use Throwable;
  * expired, not activated, see {@see AccountGate}): the pair is revoked and
  * the device counts as removed.
  *
- * A refresh token the device already used up that comes back after the
- * short grace for a retry ({@see ReplacedTokens}) ends the connection, and
+ * When the answer to a refresh got lost, the app comes with the used-up
+ * refresh token again. As long as nobody has used the pair it missed, that
+ * pair is replaced as if it had been presented. Once it was used, a used-up
+ * token that comes back ({@see ReplacedTokens}) ends the connection, and
  * the person gets a mail ({@see ConnectionEndedMail}). A connection older
  * than the operator's maximum age ({@see ConnectionAge}) cannot be
  * refreshed either; its device counts as removed.
@@ -67,6 +69,12 @@ final class LineageRefreshTokenGrant extends RefreshTokenGrant
 {
     /** The device row locked for this refresh, null when the token belongs to no device. */
     private ?int $boundRowId = null;
+    /** The bound refresh token this refresh replaces. */
+    private string $replacedTokenId = '';
+    /** Whether the app came with a used-up token after a lost answer. */
+    private bool $retried = false;
+    /** @var array<string, string|null> tokens opened in this request, null for one that cannot be opened */
+    private array $opened = [];
     private ?string $newAccessTokenId = null;
     private ?string $newRefreshTokenId = null;
     private ?string $revokedInCore = null;
@@ -99,7 +107,13 @@ final class LineageRefreshTokenGrant extends RefreshTokenGrant
         try {
             $response = parent::respondToAccessTokenRequest($request, $responseType, $accessTokenTTL);
             if ($this->boundRowId !== null && $this->newAccessTokenId !== null) {
-                $this->lineage->rebind($this->boundRowId, $this->newAccessTokenId, $this->newRefreshTokenId);
+                $this->lineage->rebind(
+                    $this->boundRowId,
+                    $this->replacedTokenId,
+                    !$this->retried,
+                    $this->newAccessTokenId,
+                    $this->newRefreshTokenId
+                );
             }
             $db->commit();
             return $response;
@@ -139,8 +153,11 @@ final class LineageRefreshTokenGrant extends RefreshTokenGrant
         try {
             $data = parent::validateOldRefreshToken($request, $clientId);
         } catch (OAuthServerException $refused) {
-            $this->endOnReuse($request, (string) $clientId);
-            throw AccountRefusal::explain($refused, $this->ownerOf($request, (string) $clientId));
+            $data = $this->afterLostAnswer($request, (string) $clientId);
+            if ($data === null) {
+                $this->endOnReuse($request, (string) $clientId);
+                throw AccountRefusal::explain($refused, $this->ownerOf($request, (string) $clientId));
+            }
         }
         // A normal refresh revokes both tokens, so a revoked access token with
         // a valid refresh token means a revocation in the core.
@@ -166,7 +183,8 @@ final class LineageRefreshTokenGrant extends RefreshTokenGrant
         // Locks the device row and the refresh token row, then checks the
         // refresh token again: a removal or a parallel refresh that came
         // first has revoked it by now.
-        $this->boundRowId = $this->lineage->lock((string) $data['refresh_token_id']);
+        $this->replacedTokenId = (string) $data['refresh_token_id'];
+        $this->boundRowId = $this->lineage->lock($this->replacedTokenId);
         if ($this->boundRowId === null) {
             // A browser sign-in registers its device with the first access
             // token (POST devices). One that never did ends here, and the
@@ -183,6 +201,37 @@ final class LineageRefreshTokenGrant extends RefreshTokenGrant
             $this->checkDeviceProof($request, (string) $clientId, $device);
         }
         return $data;
+    }
+
+    /**
+     * The payload to go on with when a refused refresh token was used up and
+     * the pair issued for it never used: the token's own, naming that pair.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function afterLostAnswer(ServerRequestInterface $request, string $clientId): ?array
+    {
+        $data = $this->genuinePayload($request, $clientId);
+        if ($data === null || !is_string($data['refresh_token_id'] ?? null) || (int) ($data['expire_time'] ?? 0) < time()) {
+            return null;
+        }
+        $pair = $this->lineage->unclaimedPair($data['refresh_token_id']);
+        if ($pair === null) {
+            return null;
+        }
+        $this->retried = true;
+        return array_merge($data, $pair);
+    }
+
+    /** Opens each token once per request: every time costs a key derivation. */
+    protected function decrypt($encryptedData)
+    {
+        $token = (string) $encryptedData;
+        if (!array_key_exists($token, $this->opened)) {
+            $this->opened[$token] = null;
+            $this->opened[$token] = parent::decrypt($token);
+        }
+        return $this->opened[$token] ?? throw new \LogicException('The token cannot be opened');
     }
 
     /**
@@ -220,7 +269,7 @@ final class LineageRefreshTokenGrant extends RefreshTokenGrant
 
     /**
      * Notes a refused refresh token that the device had used up already:
-     * past the grace for a retry, its connection ends once the transaction
+     * past the grace, its connection ends once the transaction
      * is rolled back, and the person learns of it.
      */
     private function endOnReuse(ServerRequestInterface $request, string $clientId): void
@@ -228,7 +277,7 @@ final class LineageRefreshTokenGrant extends RefreshTokenGrant
         try {
             $data = $this->genuinePayload($request, $clientId);
             $replaced = is_string($data['refresh_token_id'] ?? null) ? (new ReplacedTokens())->find($data['refresh_token_id']) : null;
-            if ($replaced === null || !ReplacedTokens::isReuse($replaced['replaced_at'], time())) {
+            if ($replaced === null || !$replaced['successor_used'] || !ReplacedTokens::isReuse($replaced['replaced_at'], time())) {
                 return;
             }
             $device = DeviceRecord::findOneBySQL('`id` = ? AND `revoked_at` IS NULL', [$replaced['device_row_id']]);

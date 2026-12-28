@@ -187,4 +187,35 @@ final class LogoServiceTest extends TestCase
         }
         self::assertSame($first->image, $this->service()->current(null));
     }
+
+    public function testAPictureUploadedDuringTheFetchStays(): void
+    {
+        $upload = $this->service()->upload(FakeHttpFetcher::fixture('logo.png'));
+        $before = new InMemoryLogoStore();
+        $store = new class ($before, $upload) implements \AppConnect\Logo\LogoStore {
+            private int $loads = 0;
+
+            public function __construct(private readonly InMemoryLogoStore $before, private readonly \AppConnect\Logo\StoredLogo $upload)
+            {
+            }
+
+            public function load(): ?\AppConnect\Logo\StoredLogo
+            {
+                return $this->loads++ === 0 ? null : $this->upload;
+            }
+
+            public function save(\AppConnect\Logo\StoredLogo $logo): void
+            {
+                $this->before->save($logo);
+            }
+
+            public function delete(): void
+            {
+            }
+        };
+        $service = new LogoService($store, new LogoFetch($this->http, static fn (string $host): array => ['93.184.215.14'], 'studip.example.org'));
+
+        self::assertSame($upload, $service->refresh(self::URL));
+        self::assertNull($before->load(), 'the fetched state is not stored');
+    }
 }

@@ -58,7 +58,7 @@ and without a body. Answer `201`, `Cache-Control: no-store`:
 
 The challenge is valid for 300 seconds and once; the plugin keeps only its
 SHA-256. Errors: `404 app-connect-disabled`, `404 app-connect-attestation-off`,
-`429 app-connect-too-many-requests` with `Retry-After` (30 per address in
+`429 app-connect-too-many-requests` with `Retry-After` (300 per address in
 10 minutes, 3000 per minute for the instance). An app fetches a new
 challenge for every attestation.
 
@@ -86,10 +86,12 @@ app-connect-attestation-required`.
 The app client gets tokens only at the plugin's token endpoint. The core's
 endpoint `dispatch.php/api/oauth2/token` refuses every grant of the app
 client with `400 invalid_grant`: there neither the attestation nor the rules
-who may use the app would be checked.
+who may use the app would be checked. The core can also run a request without
+plugins; it then refuses the client by itself, because the client has a
+secret nobody knows, and answers with its error page.
 
 A refused attestation leaves the pairing code or the authorization code
-unused; a refused pairing counts as a failed attempt for the rate limit.
+unused and the challenge used; a refused pairing counts as a failed attempt for the rate limit.
 
 ## Refresh
 
@@ -101,8 +103,9 @@ Extra form fields with `grant_type=refresh_token`, once the device has a key:
 | `device_proof_time` | Unix seconds |
 | `device_proof` | see Encodings |
 
-The time may be off by 300 seconds at most. The refresh token is single-use
-anyway; App Attest counters must rise as well.
+The time may be off by 300 seconds at most. App Attest counters must rise.
+The refresh token is single-use, apart from a repeat after a lost answer
+(`token-revocation.md`); the app signs such a repeat anew.
 
 A device without a key (connected before, or under `off`) may add one under
 `observe`: instead of `device_proof*` the refresh carries the fields of an

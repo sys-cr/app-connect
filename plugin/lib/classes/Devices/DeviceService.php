@@ -40,7 +40,7 @@ final class DeviceService
         foreach ($this->activeRows($userId, $device->deviceId) as $previous) {
             // Same lock order as a refresh: device row first.
             if ($this->ledger->lockDeviceRow((int) $previous->id, $userId)) {
-                $this->revoke($previous);
+                $this->revoke($previous, $accessTokenId);
             }
         }
         $now = time();
@@ -64,12 +64,21 @@ final class DeviceService
     /**
      * Registration after a browser sign-in: binds the lineage of the calling
      * access token, with the key the app attested at the code exchange.
-     * Returns null when that token is already bound. With $keyRequired (the
-     * mode enforce) a sign-in without an attested key is refused.
+     * Returns null when that token is already bound, also by a request with
+     * the same token that ran at the same time. With $keyRequired (the mode
+     * enforce) a sign-in without an attested key is refused.
      *
      * @throws AttestationRefused when a key is required and there is none
      */
     public function registerBrowserSignIn(string $userId, string $accessTokenId, DeviceInput $device, bool $keyRequired = false): ?DeviceRecord
+    {
+        return $this->locked(function () use ($userId, $accessTokenId, $device, $keyRequired): ?DeviceRecord {
+            $this->ledger->lockAccessToken($accessTokenId);
+            return $this->bindSignIn($userId, $accessTokenId, $device, $keyRequired);
+        });
+    }
+
+    private function bindSignIn(string $userId, string $accessTokenId, DeviceInput $device, bool $keyRequired): ?DeviceRecord
     {
         if (DeviceRecord::countBySQL('`access_token_id` = ?', [$accessTokenId]) > 0) {
             return null;
@@ -192,14 +201,15 @@ final class DeviceService
      * token revoked, row still active, e.g. by a refresh at the core endpoint
      * before that was refused), the current tokens cannot be told apart, so
      * every valid sign-in of the person that belongs to no active device is
-     * ended too: more rather than fewer.
+     * ended too: more rather than fewer. Only the sign-in that is being
+     * connected right now ($connecting) stays.
      */
-    private function revoke(DeviceRecord $row): void
+    private function revoke(DeviceRecord $row, ?string $connecting = null): void
     {
         $accessTokenId = (string) $row->access_token_id;
         $refreshTokenId = $row->refresh_token_id !== null ? (string) $row->refresh_token_id : null;
         if ($refreshTokenId !== null && $this->ledger->lockRefreshTokenIsRevoked($refreshTokenId)) {
-            foreach ($this->unassignedTokens((string) $row->user_id) as $unbound) {
+            foreach (array_diff($this->unassignedTokens((string) $row->user_id), [$connecting]) as $unbound) {
                 $this->ledger->revokeLineageStep($unbound);
             }
         }

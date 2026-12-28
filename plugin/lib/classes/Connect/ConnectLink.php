@@ -37,6 +37,17 @@ final class ConnectLink
         return $path === '' || self::isBasePath($path) ? $path : null;
     }
 
+    /**
+     * Whether released apps accept $baseUrl's host in a connect link: a DNS
+     * name on the default port. Test instances on another port or with a bare
+     * address work with development builds only.
+     */
+    public static function isReachableByReleasedApps(string $baseUrl): bool
+    {
+        $parts = parse_url($baseUrl);
+        return is_array($parts) && self::hostReason((string) ($parts['host'] ?? ''), $parts['port'] ?? null, false) === null;
+    }
+
     public static function isBasePath(string $path): bool
     {
         return strlen($path) <= self::MAX_BASE_PATH && preg_match(self::BASE_PATH_PATTERN, $path) === 1;

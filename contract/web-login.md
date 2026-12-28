@@ -39,7 +39,7 @@ the browser).
   two followed only by `?`, `#` or nothing), consist of RFC 3986 characters and
   may carry one fragment (`#/structural_element/7`). Refused: schemes, a
   leading `/`, `//` anywhere, backslashes, control characters, `.` and `..`
-  segments – also percent-encoded or encoded several times. Without
+  segments, also percent-encoded or encoded several times. Without
   `return_to` the ticket leads to the start page.
 
 ## Response
@@ -81,7 +81,7 @@ now`; only the request that changed the row continues. It then requires:
 
 - the account exists and may sign in now (not locked, not expired, no pending
   e-mail activation, the admin/root IP range check, no maintenance mode unless
-  root) – the checks of the core password login; admin and root only while the
+  root): the checks of the core password login; admin and root only while the
   operator switch `APP_CONNECT_WEB_LOGIN_PRIVILEGED` is on (off by default);
 - app connection and web login still switched on;
 - the app sign-in behind the ticket is still there: the device row active and
@@ -114,7 +114,7 @@ pages send `Cache-Control: no-store`, `Referrer-Policy: no-referrer`,
 Tickets are 32 random bytes (`random_bytes`) as base64url, 43 characters. The
 table `app_connect_web_login_tickets` stores the SHA-256 hash, the person,
 `return_to`, the access token id and device row, and `created_at`,
-`expires_at`, `used_at` – never the ticket. The daily cleanup deletes tickets
+`expires_at`, `used_at`, never the ticket. The daily cleanup deletes tickets
 a day after they were issued; deleting an account deletes its tickets at once.
 Removing a device or revoking the app's token needs no extra step: the
 redeem check above refuses every ticket from that sign-in.

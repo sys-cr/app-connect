@@ -26,11 +26,15 @@ use Throwable;
 /**
  * The core's authorization code grant, plus:
  *
+ * - PKCE is mandatory: the core asks for a code challenge only from clients
+ *   without a secret, and the app client has one there. An exchange without a
+ *   verifier is refused, and league refuses a verifier for a code that was
+ *   requested without a challenge;
  * - the rule who may use the app: the browser sign-in gives no tokens to an
  *   account that pairing and refresh refuse as well;
  * - the app attestation of the instance ({@see AttestationPolicy}), checked
  *   once code, client and PKCE verifier are; a refusal leaves the code
- *   unused;
+ *   unused and the challenge used;
  * - with the device fields of a pairing (`device_id`, `device_name`,
  *   `platform`) the device is connected right away, with the attested key.
  *   Without them the key waits for the app's `POST devices`
@@ -46,6 +50,7 @@ final class GatedAuthCodeGrant extends AuthCodeGrant
     /** @var array<mixed> */
     private array $params = [];
     private ?DeviceKey $key = null;
+    private bool $attestationRefused = false;
     private ?string $userId = null;
     private ?string $accessTokenId = null;
     private ?string $refreshTokenId = null;
@@ -67,6 +72,9 @@ final class GatedAuthCodeGrant extends AuthCodeGrant
         DateInterval $accessTokenTTL
     ) {
         $this->params = (array) $request->getParsedBody();
+        if (!is_string($this->params['code_verifier'] ?? null)) {
+            throw OAuthServerException::invalidRequest('code_verifier');
+        }
         $db = \DBManager::get();
         $db->beginTransaction();
         try {
@@ -74,7 +82,10 @@ final class GatedAuthCodeGrant extends AuthCodeGrant
             $row = $this->bindDevice();
             $db->commit();
         } catch (Throwable $exception) {
-            if ($db->inTransaction()) {
+            if ($this->attestationRefused) {
+                // Nothing but the used-up challenge was written so far.
+                $db->commit();
+            } elseif ($db->inTransaction()) {
                 $db->rollBack();
             }
             throw $exception;
@@ -92,6 +103,7 @@ final class GatedAuthCodeGrant extends AuthCodeGrant
         $userIdentifier,
         array $scopes = []
     ) {
+        $this->claimCode();
         $user = \User::find((string) $userIdentifier);
         if (!AccountRefusal::mayHoldTokens($user)) {
             throw AccountRefusal::explain(OAuthServerException::invalidGrant(), $user);
@@ -99,6 +111,7 @@ final class GatedAuthCodeGrant extends AuthCodeGrant
         try {
             $this->key = $this->attestation?->attest(AttestationPolicy::POINT_CODE, $this->params);
         } catch (AttestationRefused $refused) {
+            $this->attestationRefused = true;
             throw AttestationError::from($refused);
         }
         $token = parent::issueAccessToken($accessTokenTTL, $client, $userIdentifier, $scopes);
@@ -106,6 +119,22 @@ final class GatedAuthCodeGrant extends AuthCodeGrant
         $this->accessTokenId = (string) $token->getIdentifier();
         $this->accessTokenExpiry = $token->getExpiryDateTime()->getTimestamp();
         return $token;
+    }
+
+    /**
+     * Locks the code and checks again that it is unused, so of two exchanges
+     * at once only one gets tokens; the grant marks it as used at the end.
+     */
+    private function claimCode(): void
+    {
+        $code = json_decode($this->decrypt((string) ($this->params['code'] ?? '')), true);
+        $revoked = \DBManager::get()->fetchColumn(
+            'SELECT `revoked` FROM `oauth2_auth_codes` WHERE `id` = ? FOR UPDATE',
+            [(string) ($code['auth_code_id'] ?? '')]
+        );
+        if ($revoked === false || $revoked === null || (int) $revoked === 1) {
+            throw OAuthServerException::invalidGrant();
+        }
     }
 
     protected function issueRefreshToken(AccessTokenEntityInterface $accessToken)

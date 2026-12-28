@@ -7,10 +7,10 @@
 | Pfad | Inhalt |
 |---|---|
 | `plugin/plugin.manifest` | Name `app-connect`, Klasse `AppConnect`, Herkunft `studapp` |
-| `plugin/AppConnect.php` | Plugin-Klasse (`SystemPlugin`, `JsonApiPlugin`): Routen und Navigationseinträge (Admin, Profil-Einstellungen) |
+| `plugin/AppConnect.php` | Plugin-Klasse (`SystemPlugin`, `JsonApiPlugin`, `PrivacyPlugin`): Routen und Navigationseinträge (Admin, Profil-Einstellungen) |
 | `plugin/lib/classes/` | Namensraum `AppConnect\`, siehe Komponenten unten |
-| `plugin/controllers/`, `plugin/views/` | Profilseite (`connect`), öffentliche Landing-Page (`get`), Anmeldung im Web aus der App (`web`: `enter`, `redeem`, `confirm`); die Betreiber-Einstellungen sind Konfigurationseinträge der Sektion „Stud.App“ (`Settings\OperatorConfig`, Migration `004`) |
-| `plugin/migrations/` | Datenbank-Migrationen (`NNN_name.php`); `003` registriert den Aufräum-Cronjob, `010` und `011` setzen die Aufbewahrung der Ereignisprotokoll-Einträge zu Web-Anmeldung und Kalender-Schlüssel, `015` legt die Tabelle der Logo-Kopie an, `016` den Schalter der Web-Anmeldung für admin und root, `017` die Tabelle der Zähler, `018` die Sperrliste für die App, `019` und `024` Statistik und Fehler-Log, `022`, `023` und `026` den Hinweistext, `027` die verbrauchten Refresh-Tokens und die Höchstdauer einer Verbindung, `028` den App-Nachweis, `029` den Schalter für das Forum |
+| `plugin/controllers/`, `plugin/views/` | Profilseite (`connect`), öffentliche Landing-Page (`get`), Anmeldung im Web aus der App (`web`: `enter`, `redeem`, `confirm`), Dialog zum Logo (`logo`), Statistik, Fehler-Log und Sperrliste (`manage`); die Betreiber-Einstellungen sind Konfigurationseinträge der Sektion „Stud.App“ (`Settings\OperatorConfig`, Migration `004`) |
+| `plugin/migrations/` | Datenbank-Migrationen (`NNN_name.php`); `003` registriert den Aufräum-Cronjob, `010` und `011` setzen die Aufbewahrung der Ereignisprotokoll-Einträge zu Web-Anmeldung und Kalender-Schlüssel, `015` legt die Tabelle der Logo-Kopie an, `016` den Schalter der Web-Anmeldung für admin und root, `017` die Tabelle der Zähler, `018` die Sperrliste für die App, `019` und `024` Statistik und Fehler-Log, `022`, `023` und `026` den Hinweistext, `027` die verbrauchten Refresh-Tokens und die Höchstdauer einer Verbindung, `028` den App-Nachweis, `029` den Schalter für das Forum, `030` das Secret des App-Clients, `031` die Erneuerung nach einer verlorenen Antwort |
 | `plugin/cronjobs/` | `AppConnectCleanupJob` (tägliches Aufräumen, abgelaufene Zähler, Logo neu abrufen); lädt `bootstrap.php` selbst, weil der Cron-Runner das Plugin nicht lädt |
 | `plugin/tests/` | PHPUnit: `Unit` (Logik ohne Stud.IP), `Contract` (Schema, gemeinsame Test-Vektoren) `Integration` (gegen MariaDB) und `E2E` (gegen Stud.IP in Docker); `Fixtures/logo` mit kleinen Bildern, `Support/FakeHttpFetcher` beantwortet Abrufe ohne Netz, `Support/AttestationFactory` baut Nachweise wie Apple und Google unter eigenen Test-Wurzeln |
 | `LICENSE` | Kopie von `LICENSES/GPL-3.0-or-later.txt` im Hauptordner, wo GitHub die Lizenz sucht |
@@ -23,7 +23,7 @@ Komponenten in `plugin/lib/classes/`:
 | `Settings` | Betreiber-Einstellungen (Konfigurationssektion „Stud.App“) und die eigene Einstellungstabelle, je Anfrage einmal gelesen (`CachedSettingsStore`); Prüfung von Adressen, Farben, IDs; Reaktion auf Änderungen in der Sektion (`OperatorConfigListener`) |
 | `Discovery` | die öffentliche Discovery aus einer Feld-Allowlist, `ETag`/`304`; eine Minute im Cache des Kerns (`DiscoveryCache`), verworfen bei Änderungen in der Sektion und am Logo |
 | `Logo` | das Logo der Hochschule auf dem eigenen Server: Abruf mit SSRF-Schutz (`LogoFetch`, `AddressGuard`, `CurlHttpFetcher` mit festgelegter Adresse), Prüfung an den Bytes (`LogoImage`: PNG, JPEG, WebP, 512 KB, 32 bis 2048 Pixel), Kopie in `app_connect_logo` (`DatabaseLogoStore`), letzte gute Kopie bei Fehlern und hochgeladenes Logo mit Vorrang (`LogoService`), Antwort der Route (`LogoResponse`) |
-| `OAuth2` | der eine öffentliche App-Client (`ClientProvisioner`), der Token-Endpunkt (`TokenServer`), der Kopplungs-Grant und der Refresh-Grant, der die Gerätebindung mitführt; der Widerruf nach RFC 7009 (`TokenRevocation`, `TokenInspector` prüft Access-Tokens gegen den öffentlichen Schlüssel des Kerns, `RefreshTokenCipher` entschlüsselt Refresh-Tokens mit dem Schlüssel des Kerns) |
+| `OAuth2` | der eine App-Client (`ClientProvisioner`, `AppClientRepository`), der Token-Endpunkt (`TokenServer`), der Kopplungs-Grant und der Refresh-Grant, der die Gerätebindung mitführt; der Widerruf nach RFC 7009 (`TokenRevocation`, `TokenInspector` prüft Access-Tokens gegen den öffentlichen Schlüssel des Kerns, `RefreshTokenCipher` entschlüsselt Refresh-Tokens mit dem Schlüssel des Kerns) |
 | `Pairing`, `Connect` | Kopplungscodes (nur Hash, fünf Minuten, die erste Einlösung gewinnt) und der Verbindungslink des QR-Codes |
 | `Devices` | Gerätezeilen, gebunden an eine Token-Kette (`DeviceService`); die Kette beim Erneuern sperren und weiterführen (`TokenLineage`); Entfernen und Widerruf in den Token-Tabellen des Kerns (`TokenLedger`), Aufbewahrung |
 | `WebLogin` | einmalige Tickets für die Anmeldung im Web, Prüfung von `return_to`, die Anmeldung wie im Kern-Login |
@@ -146,7 +146,7 @@ veraltet ist.
 
 ## Migrationen
 
-Eine Migration enthält die Werte, die sie anlegt – Konfigurationseinträge (`FIELDS`),
+Eine Migration enthält die Werte, die sie anlegt, also Konfigurationseinträge (`FIELDS`),
 Aktionen des Ereignisprotokolls (`ACTIONS`) –, statt sie aus den Klassen des Plugins zu
 lesen, wie die Migrationen des Kerns. Eine spätere Änderung an `OperatorConfig` oder
 `EventLog` braucht deshalb eine neue Migration. `MigrationsTest` prüft, dass alle
@@ -204,7 +204,14 @@ Wann die Routen antworten und wer sie aufrufen darf: [`contract/route-access.md`
 | `plugins.php/appconnect/web/enter`, `…/web/redeem`, `…/web/confirm` | keine | der Link von `web-login`: Das Skript schickt das Ticket aus dem Fragment an `redeem`, das es einlöst; ist dieselbe Person angemeldet, wird weitergeleitet, sonst bestätigt die Person „Als … anmelden?“, und `confirm` meldet an |
 | `plugins.php/appconnect/connect` | Sitzung, `autor` | „Stud.App Verbindung“ unter Profil → Einstellungen, über Drittanwendungen: Kopplungscode, Geräteliste. Admin und Root bei ausgeschaltetem `APP_CONNECT_WEB_LOGIN_PRIVILEGED` nur, solange sie noch Geräte zu entfernen haben |
 | `plugins.php/appconnect/logo/index`, `…/logo/reload`, `…/logo/upload`, `…/logo/remove` | Sitzung, `root` | Dialog zum Logo aus der Seitenleiste der Kern-Konfiguration (`Logo\ConfigurationSidebar`): Zustand, neu laden, hochladen, Hochgeladenes entfernen; zurück zur Konfiguration |
+| `plugins.php/appconnect/manage/statistics`, `…/statistics_csv`, `…/errors`, `…/blocked`, `…/block`, `…/unblock` | Sitzung, `root` | Statistik, Fehler-Log und Sperrliste unter Admin → System → Stud.App |
 | `plugins.php/appconnect/get` | keine | Landing-Page des QR-Codes; Code im Fragment `#p=` |
+
+Drei Blöcke der Discovery haben keine Einstellung in Stud.IP: `sync` und `pollIntervals` (Eintrag
+`intervals`) und `statistics` (Matomo, Eintrag `statistics`) erscheinen nur, wenn der Eintrag von
+Hand als JSON in der Tabelle `app_connect_settings` steht. Das Schema
+[`contract/discovery.schema.json`](../../contract/discovery.schema.json) nennt dazu Felder, die das
+Plugin noch nicht ausgibt, etwa `push`.
 
 ### Kopplungs-Grant
 
@@ -217,7 +224,9 @@ grant_type=urn:studip:app-connect:pairing&client_id=…&code=…
 Die Antwort ist die übliche Token-Antwort. Hat die Person beim Erzeugen des Codes den
 Hinweistext bestätigt, nennt `app_connect_disclaimer` dessen Fassung
 ([`contract/connect-link.md`](../../contract/connect-link.md)). Fehler: `invalid_grant` für einen unbekannten,
-benutzten oder abgelaufenen Code, `429 slow_down` nach zu vielen Fehlversuchen. Darf das Konto
+benutzten oder abgelaufenen Code, `429 slow_down` nach zu vielen Fehlversuchen (auch beim
+Code-Tausch und bei der Erneuerung, dort nach 1000 abgelehnten Anfragen je Adresse in
+10 Minuten). Darf das Konto
 die App nicht nutzen, trägt der Fehler zusätzlich `app_connect_code`
 ([`contract/route-access.md`](../../contract/route-access.md)).
 
@@ -230,7 +239,16 @@ Tokens. Der App-Client bekommt Tokens nur am Endpunkt des Plugins: Nur dort prü
 Plugin den App-Nachweis und die Regeln, wer die App nutzen darf, und nur dort bindet es das
 Gerät an die Kette. Am Token-Endpunkt des Kerns lehnt es deshalb jeden Antrag des App-Clients
 ab, Code-Tausch wie Erneuerung (`CoreTokenGuard`, als Systemplugin vor dem Controller des
-Kerns geladen). Ob eine Anfrage an die JSON:API geht, entscheidet das
+Kerns geladen). Der Kern kann eine Anfrage aber auch ohne Plugins ausführen (`disable_plugins`).
+Deshalb trägt der Client dort ein Secret, das niemand kennt, und der Kern lehnt ihn selbst ab;
+am Endpunkt des Plugins gilt er als öffentlicher Client mit PKCE (`AppClientRepository`). Aus
+demselben Grund widerruft das Plugin die Tokens eines Kontos, sobald es gesperrt wird
+(`AccountChange`), statt sich auf die Prüfung jeder Anfrage zu verlassen (`AppRequestGate`). Was
+ohne Kontoänderung eintritt, ein Ablaufdatum oder ein neuer Wert von
+`APP_CONNECT_WEB_LOGIN_PRIVILEGED`, greift in einer Sitzung ohne Plugins erst, wenn das
+Access-Token nach höchstens einer Stunde abläuft. Ändert root in einer Sitzung ohne Plugins etwas,
+das sonst ein Hook des Plugins behandelt (App-Verbindung oder Plugin ausschalten, Konto sperren
+oder löschen), holt der Aufräum-Cronjob das nach (`CatchUp`). Ob eine Anfrage an die JSON:API geht, entscheidet das
 ausgeführte Skript (`Http\RequestTarget`), nicht der Text der Adresse: Webserver und Kern
 dekodieren sie, bevor sie die Route wählen. Ist eine Kette trotzdem gebrochen (gebundenes Refresh-Token
 widerrufen, Gerät noch aktiv), beendet das Entfernen zusätzlich alle gültigen Anmeldungen
@@ -262,10 +280,10 @@ entfernt; das genannte Paar wird in jedem Fall widerrufen.
 | Path | Content |
 |---|---|
 | `plugin/plugin.manifest` | name `app-connect`, class `AppConnect`, origin `studapp` |
-| `plugin/AppConnect.php` | plugin class (`SystemPlugin`, `JsonApiPlugin`): routes and the navigation entries (admin, profile settings) |
+| `plugin/AppConnect.php` | plugin class (`SystemPlugin`, `JsonApiPlugin`, `PrivacyPlugin`): routes and the navigation entries (admin, profile settings) |
 | `plugin/lib/classes/` | namespace `AppConnect\`, see the components below |
-| `plugin/controllers/`, `plugin/views/` | profile page (`connect`), public landing page (`get`), web login from the app (`web`: `enter`, `redeem`, `confirm`); the operator settings are configuration entries of the section "Stud.App" (`Settings\OperatorConfig`, migration `004`) |
-| `plugin/migrations/` | database migrations (`NNN_name.php`); `003` registers the cleanup cronjob, `010` and `011` set the retention of the event log entries about the web login and the calendar key, `015` creates the table of the logo copy, `016` the switch of the web login for admin and root, `017` the table of the counters, `018` the block list for the app, `019` and `024` statistics and error log, `022`, `023` and `026` the notice text, `027` the used-up refresh tokens and the maximum age of a connection, `028` the app check, `029` the switch for the forum |
+| `plugin/controllers/`, `plugin/views/` | profile page (`connect`), public landing page (`get`), web login from the app (`web`: `enter`, `redeem`, `confirm`), logo dialog (`logo`), statistics, error log and block list (`manage`); the operator settings are configuration entries of the section "Stud.App" (`Settings\OperatorConfig`, migration `004`) |
+| `plugin/migrations/` | database migrations (`NNN_name.php`); `003` registers the cleanup cronjob, `010` and `011` set the retention of the event log entries about the web login and the calendar key, `015` creates the table of the logo copy, `016` the switch of the web login for admin and root, `017` the table of the counters, `018` the block list for the app, `019` and `024` statistics and error log, `022`, `023` and `026` the notice text, `027` the used-up refresh tokens and the maximum age of a connection, `028` the app check, `029` the switch for the forum, `030` the secret of the app client, `031` the refresh after a lost answer |
 | `plugin/cronjobs/` | `AppConnectCleanupJob` (daily retention cleanup, expired counters, fetching the logo again); loads `bootstrap.php` itself because the cron runner does not load the plugin |
 | `plugin/tests/` | PHPUnit: `Unit` (logic without Stud.IP), `Contract` (schema, shared test vectors) `Integration` (against MariaDB) and `E2E` (against Stud.IP in Docker); `Fixtures/logo` holds tiny pictures, `Support/FakeHttpFetcher` answers fetches without network, `Support/AttestationFactory` builds attestations as Apple and Google do below test roots of its own |
 | `LICENSE` | copy of `LICENSES/GPL-3.0-or-later.txt` in the root folder, where GitHub looks for the license |
@@ -278,7 +296,7 @@ Components in `plugin/lib/classes/`:
 | `Settings` | operator settings (configuration section "Stud.App") and the plugin's own settings table, read once per request (`CachedSettingsStore`); validation of addresses, colours, ids; reacting to changes in the section (`OperatorConfigListener`) |
 | `Discovery` | the public discovery payload from a field allowlist, `ETag`/`304`; a minute in the core's cache (`DiscoveryCache`), dropped on changes in the section and to the logo |
 | `Logo` | the institution logo on the instance's own server: fetch with SSRF protection (`LogoFetch`, `AddressGuard`, `CurlHttpFetcher` pinned to the checked address), checks on the bytes (`LogoImage`: PNG, JPEG, WebP, 512 KB, 32 to 2048 pixels), the copy in `app_connect_logo` (`DatabaseLogoStore`), the last good copy on failure and an uploaded logo that takes precedence (`LogoService`), the route's answer (`LogoResponse`) |
-| `OAuth2` | the one public app client (`ClientProvisioner`), the token endpoint (`TokenServer`), the pairing grant and the refresh grant that keeps the device binding; revocation per RFC 7009 (`TokenRevocation`; `TokenInspector` checks access tokens against the core's public key, `RefreshTokenCipher` decrypts refresh tokens with the core's key) |
+| `OAuth2` | the one app client (`ClientProvisioner`, `AppClientRepository`), the token endpoint (`TokenServer`), the pairing grant and the refresh grant that keeps the device binding; revocation per RFC 7009 (`TokenRevocation`; `TokenInspector` checks access tokens against the core's public key, `RefreshTokenCipher` decrypts refresh tokens with the core's key) |
 | `Pairing`, `Connect` | pairing codes (hash only, five minutes, first redemption wins) and the connect link of the QR code |
 | `Devices` | device rows bound to a token lineage (`DeviceService`); locking and moving the lineage on refresh (`TokenLineage`); removal and revocation in the core token tables (`TokenLedger`), retention |
 | `WebLogin` | one-time tickets for the web login, `return_to` checks, the sign-in like the core login |
@@ -401,8 +419,8 @@ translation, a translation is no longer used or the `.mo` file is out of date.
 
 ### Migrations
 
-A migration contains the values it creates – configuration entries (`FIELDS`), event log
-actions (`ACTIONS`) – instead of reading them from the plugin's classes, like the core's
+A migration contains the values it creates, that is configuration entries (`FIELDS`) and event log
+actions (`ACTIONS`), instead of reading them from the plugin's classes, like the core's
 migrations. A later change to `OperatorConfig` or `EventLog` therefore needs a new
 migration. `MigrationsTest` checks that all migrations together create exactly the entries
 and actions the code expects.
@@ -459,7 +477,14 @@ When the routes answer and who may call them: [`contract/route-access.md`](../..
 | `plugins.php/appconnect/web/enter`, `…/web/redeem`, `…/web/confirm` | none | the link of `web-login`: the script posts the ticket from the fragment to `redeem`, which claims it; the same person signed in is redirected, anyone else confirms "Als … anmelden?" and `confirm` signs in |
 | `plugins.php/appconnect/connect` | session, `autor` | "Stud.App connection" under Profile → Settings, above Drittanwendungen: pairing code, device list. Admin and root with `APP_CONNECT_WEB_LOGIN_PRIVILEGED` off only while they still have devices to remove |
 | `plugins.php/appconnect/logo/index`, `…/logo/reload`, `…/logo/upload`, `…/logo/remove` | session, `root` | logo dialog from the sidebar of the core's configuration (`Logo\ConfigurationSidebar`): state, fetch again, upload, remove the upload; back to the configuration |
+| `plugins.php/appconnect/manage/statistics`, `…/statistics_csv`, `…/errors`, `…/blocked`, `…/block`, `…/unblock` | session, `root` | statistics, error log and block list under Admin → System → Stud.App |
 | `plugins.php/appconnect/get` | none | landing page of the QR code; code in the fragment `#p=` |
+
+Three blocks of the discovery have no setting in Stud.IP: `sync` and `pollIntervals` (entry
+`intervals`) and `statistics` (Matomo, entry `statistics`) appear only when the entry was put into the
+table `app_connect_settings` by hand as JSON. The schema
+[`contract/discovery.schema.json`](../../contract/discovery.schema.json) also names fields the plugin
+does not send yet, such as `push`.
 
 #### Pairing grant
 
@@ -469,8 +494,11 @@ grant_type=urn:studip:app-connect:pairing&client_id=…&code=…
 &device_id=<uuid>&device_name=…&platform=ios|android
 ```
 
-The response is the usual token response. Errors: `invalid_grant` for an unknown, used or
-expired code, `429 slow_down` after too many failures. When the account may not use the app, the
+The response is the usual token response. When the person confirmed the disclaimer while
+creating the code, `app_connect_disclaimer` names its version
+([`contract/connect-link.md`](../../contract/connect-link.md)). Errors: `invalid_grant` for an unknown, used or
+expired code, `429 slow_down` after too many failures (also at the code exchange and the
+refresh, there after 1000 refused requests per address in 10 minutes). When the account may not use the app, the
 error additionally carries `app_connect_code`
 ([`contract/route-access.md`](../../contract/route-access.md)).
 
@@ -483,7 +511,16 @@ client gets tokens only at the plugin's endpoint: only there the plugin checks t
 attestation and the rules who may use the app, and only there it binds the device to the
 lineage. At the core's token endpoint it therefore refuses every request of the app client,
 code exchange and refresh alike (`CoreTokenGuard`, loaded as a system plugin before the
-core's controller). Whether a
+core's controller). The core can also run a request without plugins, though
+(`disable_plugins`). That is why the client carries a secret nobody knows there, and the core
+refuses it by itself; at the plugin's endpoint it counts as a public client with PKCE
+(`AppClientRepository`). For the same reason the plugin revokes the tokens of an account as soon
+as it is locked (`AccountChange`) instead of relying on the check of every request
+(`AppRequestGate`). What happens without a change of the account, an expiry date or a new value
+of `APP_CONNECT_WEB_LOGIN_PRIVILEGED`, takes effect in a session without plugins only when the
+access token expires after at most one hour. When root changes something in a session without
+plugins that a hook of the plugin would handle (switching off the app connection or the plugin,
+locking or deleting an account), the cleanup cronjob catches up on it (`CatchUp`). Whether a
 request goes to the JSON:API is decided by the script that runs (`Http\RequestTarget`), not by
 the text of the address: the web server and the core decode it before they pick the route. If a
 chain is broken all the same (bound refresh token revoked, device still active), removal

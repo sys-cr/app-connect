@@ -22,7 +22,10 @@ use AppConnect\Http\RequestTarget;
  *
  * The plugin is a system plugin: the core loads it in its session middleware
  * before the controller of `dispatch.php/api/oauth2/token` runs, so the
- * refusal comes first.
+ * refusal comes first. The core can run a request without the plugin, for
+ * example in a session with plugins switched off. There the secret of the app
+ * client keeps the endpoint closed ({@see AppClientRepository}); this class
+ * gives the clearer answer.
  *
  * The plugin's endpoint is a route of the JSON:API, so a token request of the
  * app client in any other script is refused, whatever the address looks

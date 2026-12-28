@@ -17,14 +17,12 @@ namespace AppConnect\Usage;
  */
 final class ErrorContext
 {
-    private static ?int $status = null;
     private static string $code = '';
     private static string $title = '';
     private static string $reference = '';
 
-    public static function note(int $status, string $code, string $title, string $reference = ''): void
+    public static function note(string $code, string $title, string $reference = ''): void
     {
-        self::$status = $status;
         self::$code = $code;
         self::$title = $title;
         self::$reference = $reference;
@@ -48,7 +46,6 @@ final class ErrorContext
     /** Forgets the noted error; for tests that run several in one process. */
     public static function reset(): void
     {
-        self::$status = null;
         self::$code = '';
         self::$title = '';
         self::$reference = '';

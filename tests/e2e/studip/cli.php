@@ -138,10 +138,26 @@ switch ($args[0] ?? '') {
         out(['code' => $code]);
         break;
     case 'lock':
+        // The plugin reacts to the changed account, as in a web request.
+        loadPlugin();
         $account = user((string) $args[1]);
         $account->locked = (int) ($args[2] ?? 1);
         $account->store();
         out(['locked' => (bool) $account->locked]);
+        break;
+    case 'client-as-before':
+        // The app client as versions up to 1.3.0 created it: without a secret.
+        $app = \Studip\OAuth2\Models\Client::find((string) Runtime::settings()->clientId());
+        $app->secret = null;
+        $app->store();
+        out(['confidential' => $app->confidential()]);
+        break;
+    case 'migrate-client':
+        loadPlugin();
+        $migration = require dirname((new ReflectionClass('AppConnect'))->getFileName()) . '/migrations/030_give_client_unknown_secret.php';
+        $migration->migrate('up');
+        $app = \Studip\OAuth2\Models\Client::find((string) Runtime::settings()->clientId());
+        out(['confidential' => $app->confidential()]);
         break;
     case 'foreign-client':
         // A second OAuth2 client of the core, as another app would register it.
@@ -180,6 +196,74 @@ switch ($args[0] ?? '') {
         DBManager::get()->execute(
             'UPDATE `app_connect_replaced_tokens` SET `replaced_at` = `replaced_at` - ?',
             [(int) $args[1]]
+        );
+        out(['ok' => true]);
+        break;
+    case 'migrate-all':
+        // Every migration of the plugin down or up, as uninstalling and installing run them.
+        $down = $args[1] === 'down';
+        $files = glob(dirname((new ReflectionClass(Runtime::class))->getFileName(), 3) . '/migrations/*.php');
+        $down ? rsort($files) : sort($files);
+        foreach ($files as $file) {
+            (require $file)->migrate($down ? 'down' : 'up');
+        }
+        out(['migrations' => count($files)]);
+        break;
+    case 'schema':
+        $db = DBManager::get();
+        $tables = [];
+        foreach ($db->fetchFirst("SHOW TABLES LIKE 'app\\_connect\\_%'") as $table) {
+            $create = $db->fetchOne("SHOW CREATE TABLE `$table`")['Create Table'];
+            $tables[$table] = preg_replace('/ AUTO_INCREMENT=\d+/', '', $create);
+        }
+        out([
+            'tables' => $tables,
+            'config' => $db->fetchAll("SELECT `field`, `type`, `value`, `description` FROM `config` WHERE `field` LIKE 'APP\\_CONNECT\\_%' ORDER BY `field`"),
+        ]);
+        break;
+    case 'without-hooks':
+        // A change by root in a session without plugins: the core's row alone.
+        [$sql, $values] = match ((string) $args[1]) {
+            'lock' => ['UPDATE `auth_user_md5` SET `locked` = 1 WHERE `user_id` = ?', [user((string) $args[2])->id]],
+            'switch' => [
+                'UPDATE `config_values` SET `value` = ? WHERE `field` = ? AND `range_id` = "studip"',
+                [(string) $args[2], OperatorConfig::ENABLED],
+            ],
+        };
+        out(['rows' => DBManager::get()->execute($sql, $values)]);
+        break;
+    case 'cleanup':
+        require_once dirname((new ReflectionClass(Runtime::class))->getFileName(), 3) . '/cronjobs/AppConnectCleanupJob.php';
+        out(['result' => (new AppConnectCleanupJob())->execute(null)]);
+        break;
+    case 'open-challenges':
+        out(['count' => (int) DBManager::get()->fetchColumn(
+            'SELECT COUNT(*) FROM `app_connect_attestation_challenges` WHERE `used_at` IS NULL'
+        )]);
+        break;
+    case 'fill-counter':
+        // The counters whose name starts with the given one stand at the given number; 0 deletes them.
+        DBManager::get()->execute(
+            (int) $args[2] === 0
+                ? 'DELETE FROM `app_connect_counters` WHERE `counter_key` LIKE CONCAT(?, "%") AND 0 = ?'
+                : 'UPDATE `app_connect_counters` SET `count` = ? WHERE `counter_key` LIKE CONCAT(?, "%")',
+            (int) $args[2] === 0 ? ['app-connect/' . $args[1], 0] : [(int) $args[2], 'app-connect/' . $args[1]]
+        );
+        out(['ok' => true]);
+        break;
+    case 'hide-settings':
+        DBManager::get()->exec(($args[1] ?? '1') === '1'
+            ? 'RENAME TABLE `app_connect_settings` TO `app_connect_settings_hidden`'
+            : 'RENAME TABLE `app_connect_settings_hidden` TO `app_connect_settings`');
+        out(['ok' => true]);
+        break;
+    case 'end-tokens':
+        // The refresh tokens of the person's devices are revoked, the devices stay,
+        // as after a refresh at the core endpoint under a version before 1.3.
+        DBManager::get()->execute(
+            'UPDATE `oauth2_refresh_tokens` `r` JOIN `app_connect_devices` `d` ON `d`.`refresh_token_id` = `r`.`id`
+                SET `r`.`revoked` = 1 WHERE `d`.`user_id` = ? AND `d`.`revoked_at` IS NULL',
+            [user((string) $args[1])->id]
         );
         out(['ok' => true]);
         break;
@@ -253,7 +337,7 @@ switch ($args[0] ?? '') {
             'end_time' => $tomorrow + 10 * 86400 + 7200, 'date_typ' => 1, 'metadate_id' => $cycle->id,
             'content' => 'Ausfall',
         ])->store();
-        out(['course' => $course->id, 'name' => (string) $course->getFullName(), 'cycle' => (string) $cycle->toString()]);
+        out(['course' => $course->id, 'name' => (string) $course->getFullName(), 'cycle' => (string) $cycle->toString(), 'first' => $tomorrow]);
         break;
     case 'user-id':
         out(['id' => user((string) $args[1])->id]);
